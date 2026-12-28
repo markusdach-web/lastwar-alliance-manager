@@ -709,7 +709,7 @@ function buildGrowthRow(m) {
     const tdPower = document.createElement('td');
     tdPower.style.fontWeight = '600';
     tdPower.style.color = 'var(--color-text)';
-    tdPower.textContent = m.current_power != null ? formatNumber(m.current_power) : '—';
+    tdPower.textContent = m.current_power > 0 ? formatNumber(m.current_power) : '—';
 
     const tdShort = growthCell(m.growth_short, growthWindows.short);
     const tdLong = growthCell(m.growth_long, growthWindows.long);
