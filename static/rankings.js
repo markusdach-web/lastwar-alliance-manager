@@ -1281,6 +1281,66 @@ window.addEventListener('numberstylechange', () => {
     if (charts.teamHistory) renderTeamHistoryChart();
 });
 
+// --- Top 20 over the last four complete weeks ---
+async function loadTop20() {
+    let boards;
+    try {
+        const res = await fetch(`${API_BASE}/top20`);
+        if (!res.ok) throw new Error('Failed to load the Top 20');
+        boards = await res.json();
+    } catch (error) {
+        console.error('Error:', error);
+        ['vs', 'donations'].forEach(key => { document.getElementById(`top20-${key}-note`).textContent = 'Failed to load data.'; });
+        return;
+    }
+    ['vs', 'donations'].forEach(key => {
+        if (boards[key]) renderTop20(key, boards[key]);
+        else document.getElementById(`top20-${key}`).remove();
+    });
+}
+
+function renderTop20(key, board) {
+    const table = document.getElementById(`top20-${key}-table`);
+    const recorded = board.recorded.filter(Boolean).length;
+    document.getElementById(`top20-${key}-note`).textContent = !recorded
+        ? 'None of the last 4 complete weeks is recorded yet.'
+        : recorded < board.weeks.length
+            ? `Only ${recorded} of the last 4 complete weeks recorded; the average counts those.`
+            : 'The average of the last 4 complete weeks, over members of every rank. A week without points counts as 0.';
+    table.parentElement.style.display = recorded ? '' : 'none';
+
+    const day = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'numeric', timeZone: 'UTC' });
+    board.weeks.forEach((week, i) => {
+        const th = table.tHead.rows[0].cells[3 + i];
+        const end = new Date(week + 'T12:00:00Z');
+        end.setUTCDate(end.getUTCDate() + (key === 'vs' ? 5 : 6));
+        th.textContent = `${day(week)}–${day(end.toISOString().slice(0, 10))}`;
+        th.dataset.exportText = week;
+    });
+
+    const numberCell = (value, place) => {
+        const td = document.createElement('td');
+        td.textContent = value === null ? '—' : formatCompact(value);
+        if (value !== null) td.dataset.exportValue = value;
+        if (place) {
+            const small = document.createElement('small');
+            small.className = 'top20-place';
+            small.textContent = `#${place}`;
+            td.append(' ', small);
+        }
+        return td;
+    };
+    table.tBodies[0].replaceChildren(...board.members.map(m => {
+        const tr = document.createElement('tr');
+        const place = document.createElement('td');
+        place.textContent = m.place;
+        const average = numberCell(m.average);
+        average.style.fontWeight = '600';
+        tr.append(place, ...buildNameRankCells(m.name, m.rank), ...m.weeks.map((v, i) => numberCell(v, m.places[i])), numberCell(m.total), average);
+        return tr;
+    }));
+}
+
 // --- Initialization ---
 document.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById('tab-growth')) {
@@ -1298,5 +1358,6 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('donations-legend')?.appendChild(DonationMarks.legend());
         document.getElementById('donations-week-select')?.addEventListener('change', e => loadDonations(e.target.value));
         wireDonationsEditing();
+        loadTop20();
     }
 });

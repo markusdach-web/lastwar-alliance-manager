@@ -112,3 +112,6 @@
     display: block;
     color: var(--color-text-muted);
 }
+
+/* A member's place that week, beside the week's points */
+.top20-place { color: var(--color-text-muted); }

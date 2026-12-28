@@ -467,6 +467,11 @@ function setupModalListeners() {
         joinHost.appendChild(joinDateWidget.row);
     }
 
+    const photosBtn = document.getElementById('photos-btn');
+    photosBtn.style.display = canManageRanks ? '' : 'none';
+    photosBtn.title = 'Choose several pictures at once, each named after its member';
+    photosBtn.addEventListener('click', () => document.getElementById('photos-files').click());
+    document.getElementById('photos-files').addEventListener('change', uploadPhotosByName);
     document.getElementById('member-photo-file').addEventListener('change', uploadMemberPhoto);
     document.getElementById('member-photo-remove').addEventListener('click', removeMemberPhoto);
 
@@ -484,21 +489,50 @@ function showMemberPhoto(member) {
 
 const MEMBER_PHOTO_PX = 256;
 
+async function squarePhoto(file) {
+    const img = await createImageBitmap(file);
+    const side = Math.min(img.width, img.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = MEMBER_PHOTO_PX;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'white';   // JPEG has no transparency
+    ctx.fillRect(0, 0, MEMBER_PHOTO_PX, MEMBER_PHOTO_PX);
+    ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, MEMBER_PHOTO_PX, MEMBER_PHOTO_PX);
+    return new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.88));
+}
+
+// Several pictures at once, each named after its member ("Name.jpg"). A name that fits no
+// active member, or more than one, is reported and left alone.
+async function uploadPhotosByName(event) {
+    const files = [...event.target.files];
+    event.target.value = '';
+    if (!files.length) return;
+    const missed = [];
+    let saved = 0;
+    for (const file of files) {
+        const name = file.name.replace(/\.[^.]+$/, '').trim();
+        const hits = allMembers.filter(m => m.rank !== 'EX' && foldSearch(m.name) === foldSearch(name));
+        try {
+            if (hits.length !== 1) throw new Error('no single member of that name');
+            const res = await fetch(`${API_URL}/${hits[0].id}/photo`, { method: 'PUT', body: await squarePhoto(file) });
+            if (!res.ok) throw new Error(await res.text());
+            saved++;
+        } catch (error) {
+            console.error('Photo not saved:', file.name, error);
+            missed.push(name);
+        }
+    }
+    await loadMembers();
+    showToast(`${saved} photos saved.`, saved ? 'success' : 'error');
+    if (missed.length) showToast(`Not saved: ${missed.join(', ')}`, 'error', 12000);
+}
+
 async function uploadMemberPhoto(event) {
     const file = event.target.files[0];
     const id = editingMemberId;
     if (!file || !id) return;
     try {
-        const img = await createImageBitmap(file);
-        const side = Math.min(img.width, img.height);
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = MEMBER_PHOTO_PX;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = 'white';   // JPEG has no transparency
-        ctx.fillRect(0, 0, MEMBER_PHOTO_PX, MEMBER_PHOTO_PX);
-        ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, MEMBER_PHOTO_PX, MEMBER_PHOTO_PX);
-        const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.88));
-        await saveMemberPhoto(id, 'PUT', blob);
+        await saveMemberPhoto(id, 'PUT', await squarePhoto(file));
         showToast('Photo saved.');
     } catch (error) {
         console.error('Error saving photo:', error);

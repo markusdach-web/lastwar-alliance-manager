@@ -159,3 +159,24 @@ func handleParticipationGridReport(w http.ResponseWriter, r *http.Request) {
 		return runParticipationGrid(q, participationGridParams{Range: rng}, time.Now())
 	})
 }
+
+// handleTop20 is GET /api/top20: the Tracking page's Top 20 boards. VS points keep their
+// own permission; without it that board is null.
+func handleTop20(w http.ResponseWriter, r *http.Request) {
+	withVS := userHasPermission(getAuthUser(r), "view_vs_points")
+	now := time.Now()
+	serveReport(w, "top20", func(q rowQueryer) (any, error) {
+		var out struct {
+			VS        *topBoard `json:"vs"`
+			Donations *topBoard `json:"donations"`
+		}
+		var err error
+		if withVS {
+			if out.VS, err = runTopVSReport(q, now); err != nil {
+				return nil, err
+			}
+		}
+		out.Donations, err = runTopDonationsReport(q, now)
+		return out, err
+	})
+}
