@@ -1039,6 +1039,7 @@ func buildRouter() *mux.Router {
 		"/comms":              "comms",
 		"/hive":               "hive",
 		"/member-map":         "member-map",
+		"/power-table":        "power-table",
 	}
 
 	for path, templateName := range pages {
@@ -1072,6 +1073,7 @@ func buildRouter() *mux.Router {
 				"files":              data.Permissions.ViewFiles,
 				"hive":               data.Permissions.ViewHive || data.Permissions.ManageHive,
 				"member-map":         data.Permissions.ViewMemberMap || data.Permissions.ManageMemberMap,
+				"power-table":        data.Permissions.ViewPowerTable,
 				"comms":              data.Permissions.ViewComms || data.Permissions.ViewPolls,
 			}
 

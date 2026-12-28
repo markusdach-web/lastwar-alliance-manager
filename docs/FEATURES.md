@@ -129,6 +129,9 @@ The **Duel League** tab of the VS Hub page tracks alliance-vs-alliance Duel Leag
 - **Strongest to the centre:** Re-seats the members already on a plan by total team power, keeping the spots.
 - **Image:** Save a plan as a PNG to share in the game chat.
 
+### 💪 Combat Power Table
+- **Everyone at a glance:** Every member's T1, T2 and T3 in millions with their sum, strongest T1 first, in two halves side by side (one list on a phone). An icon shows each team's weapon type (tank, aircraft or missile, with an H for a hybrid), medals mark the top three of each column, and T4 can be switched on. The figures are the latest ones from the Teams tab. Needs `view_power_table`, which no rank holds until an admin grants it.
+
 ### 🗺️ Member Map
 - **Where members live:** Pins for every member who shared a place, on a world map the app draws itself, so no map provider learns who looks at it. Members close together join into one pin that opens up as you zoom in; the ring shows the rank, a dashed ring that only the country is known. Needs `view_member_map`.
 - **List:** Member, rank, place, country and accuracy, searchable, sortable and exportable.

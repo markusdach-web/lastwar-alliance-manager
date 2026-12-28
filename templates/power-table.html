@@ -1,0 +1,31 @@
+{{define "head_tags"}}
+<link rel="stylesheet" href="{{asset "/power-table.css"}}">
+{{end}}
+
+{{define "header_text"}}
+    <h1>
+        <svg width="18" height="18" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-tank"/></svg>
+        Combat Power Table
+    </h1>
+    <h2>T1, T2 and T3 of every member at a glance</h2>
+{{end}}
+
+{{define "content"}}
+<section class="card kk-card">
+    <div class="kk-bar">
+        <p class="kk-sub"><span id="kk-count"></span><span id="kk-date"></span></p>
+        <div class="kk-legend">
+            <span><svg width="15" height="15" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-tank"/></svg> <span>Tank</span></span>
+            <span><svg width="15" height="15" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-plane-tilt"/></svg> <span>Aircraft</span></span>
+            <span><svg width="15" height="15" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-rocket"/></svg> <span>Missile</span></span>
+            <span><b class="kk-hybrid" translate="no">H</b> <span>Hybrid</span></span>
+        </div>
+        <button type="button" id="kk-t4" class="filter-chip" aria-pressed="false">Show T4</button>
+    </div>
+    <div id="kk-tables" class="kk-tables" translate="no"><p class="loading-msg">Loading team data...</p></div>
+</section>
+{{end}}
+
+{{define "scripts"}}
+<script src="{{asset "/power-table.js"}}"></script>
+{{end}}

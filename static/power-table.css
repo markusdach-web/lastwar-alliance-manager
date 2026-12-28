@@ -1,0 +1,142 @@
+/* Combat power table: two compact halves side by side, one below the other when narrow. */
+.kk-card { container-type: inline-size; padding: clamp(10px, 2vw, 20px); }
+
+.kk-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 20px;
+    margin-bottom: 12px;
+}
+.kk-sub {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 14px;
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 0.88rem;
+}
+.kk-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin-left: auto;
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+}
+#kk-t4 { font-family: inherit; }
+.kk-legend > span { display: inline-flex; align-items: center; gap: 4px; }
+
+.kk-tables {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: start;
+    overflow-x: auto;           /* a phone scrolls sideways once T4 is on */
+}
+.kk-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: clamp(0.74rem, 2.9cqi, 0.95rem);
+    font-variant-numeric: tabular-nums;
+}
+.kk-table th {
+    padding: 4px clamp(1px, 0.6cqi, 6px);
+    border-bottom: 2px solid var(--border-color);
+    color: var(--color-text-muted);
+    font-size: 0.88em;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+.kk-table td {
+    padding: 3px clamp(1px, 0.6cqi, 6px);
+    border-bottom: 1px solid var(--border-color);
+    white-space: nowrap;
+}
+.kk-table tbody tr:nth-child(even) { background: var(--bg-secondary); }
+
+.kk-table .kk-place { width: 2.2em; color: var(--color-text-muted); text-align: right; }
+.kk-table td.kk-name {
+    max-width: 0;              /* takes the space left over, and shortens rather than widens */
+    width: 100%;
+    overflow: hidden;
+    color: var(--text-primary);
+    font-weight: 600;
+    text-overflow: ellipsis;
+}
+.has-t4 th.kk-name { min-width: 7.5em; }
+.kk-table .kk-name { padding-left: clamp(4px, 1cqi, 12px); }
+.kk-table .kk-rank { color: var(--color-text-muted); font-size: 0.84em; text-align: right; }
+.kk-table .kk-num { padding-right: 7px; text-align: right; }
+
+.kk-cell { position: relative; display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; }
+.kk-value { min-width: 2.9em; font-weight: 600; text-align: right; }
+.kk-t1 .kk-value { color: var(--color-warning); font-weight: 700; }
+.kk-t2 .kk-value { color: var(--color-info); }
+.kk-t3 .kk-value { color: var(--color-success); }
+.kk-t4 .kk-value { color: var(--color-purple); }
+.kk-sum .kk-value { min-width: 3.4em; color: var(--text-primary); font-weight: 700; }
+.kk-table td.kk-sum { border-left: 1px solid var(--border-color); }
+
+.kk-type {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    width: 15px;
+    color: var(--text-secondary);
+}
+.kk-hybrid {
+    padding: 0 2px;
+    border-radius: 3px;
+    background: var(--color-primary);
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 11px;
+}
+.kk-type .kk-hybrid { position: absolute; top: -4px; left: -5px; font-size: 7px; line-height: 9px; }
+
+/* The medal sits on the number's corner; a wide page has room for it beside the number. */
+.kk-medal-gap { display: none; }
+.kk-medal {
+    position: absolute;
+    top: -5px;
+    right: -8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.35em;
+    height: 1.35em;
+    border-radius: 50%;
+    color: white;
+    font-size: 0.64em;
+    font-weight: 700;
+}
+.kk-medal-1 { background: #c8930a; }
+.kk-medal-2 { background: #8a93a3; }
+.kk-medal-3 { background: #b06a32; }
+
+/* One list has one header. */
+.kk-table + .kk-table thead { visibility: collapse; }
+
+@container (min-width: 900px) {
+    .kk-tables:not(.has-t4) { grid-template-columns: 1fr 1fr; column-gap: 24px; }
+    .kk-tables:not(.has-t4) .kk-table + .kk-table thead { visibility: visible; }
+    .kk-table { font-size: 0.9rem; }
+}
+@container (min-width: 1040px) {
+    .kk-tables.has-t4 { grid-template-columns: 1fr 1fr; column-gap: 24px; }
+    .kk-tables.has-t4 .kk-table + .kk-table thead { visibility: visible; }
+}
+@container (min-width: 1300px) {
+    .kk-medal, .kk-medal-gap { position: static; display: inline-flex; flex: none; width: 1.6em; font-size: 0.78em; }
+    .kk-medal { height: 1.6em; }
+    .kk-table th.kk-num { padding-right: calc(1.4em + 9px); }
+}
+@container (max-width: 480px) {
+    .kk-table .kk-rank { display: none; }
+    .kk-legend { margin-left: 0; }
+    .kk-cell { gap: 1px; }
+    .kk-type { width: 12px; }
+    .kk-type svg { width: 12px; height: 12px; }
+}

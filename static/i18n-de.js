@@ -4742,4 +4742,11 @@ window.I18N_DE = {
     "This member has no place on the map": "Dieses Mitglied hat keinen Ort auf der Karte",
     "T1–T4 history": "Verlauf T1–T4",
     "Show history": "Verlauf anzeigen",
+    "Combat Power Table": "Kampfkraft-Übersicht",
+    "T1, T2 and T3 of every member at a glance": "T1, T2 und T3 aller Mitglieder auf einen Blick",
+    "Show T4": "T4 anzeigen",
+    "Sum": "Ges.",
+    "Hybrid": "Hybrid",
+    "Sorted by T1 · {0} members · in millions": "Sortiert nach T1 · {0} Mitglieder · in Millionen",
+    "As of {0}": "Stand {0}",
 };
