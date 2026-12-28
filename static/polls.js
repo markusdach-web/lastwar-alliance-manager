@@ -293,7 +293,7 @@ function renderPollInstanceCard(pi) {
     }
     card.appendChild(progressWrap);
 
-    // Export row — available to anyone who can view the poll
+    // The files need export_data; the summary is for anyone who can view the poll
     const exportRow = document.createElement('div');
     exportRow.className = 'poll-export-row';
 
@@ -333,7 +333,8 @@ function renderPollInstanceCard(pi) {
         }
     });
 
-    exportRow.append(csvBtn, xlsxBtn, copyBtn);
+    if (TableExport.allowed()) exportRow.append(csvBtn, xlsxBtn);
+    exportRow.append(copyBtn);
     card.appendChild(exportRow);
 
     return card;

@@ -2573,6 +2573,9 @@ the button labels carry the row count. This is automatic for hide mode; a table
 filtered by re-rendering has no hidden rows to restore and would need to register a
 full-data provider.
 
+**Who may export**: `TableExport.attach` builds nothing without `export_data`, which it reads
+from `#layout-config`'s `data-can-export`. A hand-made CSV/XLSX button asks `TableExport.allowed()`.
+
 **Export options** (`TableExport`, `table-utils.js`). Every export group has an
 **Options** button: numbers **raw** (default — typed numbers a spreadsheet can sort
 and sum) or **as shown**, and which columns to include. Saved **per browser** per

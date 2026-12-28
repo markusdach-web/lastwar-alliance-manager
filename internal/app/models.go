@@ -971,6 +971,7 @@ type RankPermissions struct {
 	ViewMemberMap             bool `json:"view_member_map"`
 	ManageMemberMap           bool `json:"manage_member_map"`
 	ViewPowerTable            bool `json:"view_power_table"`
+	ExportData                bool `json:"export_data"`
 
 	// One key per report on the Reports page (reports.go → reportDefs).
 	ViewReportWeekly        bool `json:"view_report_weekly"`
@@ -1094,6 +1095,9 @@ var PermissionGroups = []PermissionGroup{
 	}},
 	{Feature: "Combat Power Table", Rows: []PermissionRow{
 		{Key: "view_power_table", Label: "View"},
+	}},
+	{Feature: "Table Exports", Rows: []PermissionRow{
+		{Key: "export_data", Label: "CSV and Excel"},
 	}},
 	{Feature: "Polls", Rows: []PermissionRow{
 		{Key: "view_polls", Label: "View"},

@@ -195,7 +195,7 @@ func TestImportDatedRosters(t *testing.T) {
 		t.Errorf("main squad rows = %d, want 3", n)
 	}
 
-	// T4 is new today: it raises the total, not the growth.
+	// T4 is new today: it raises the total but has no earlier power to have grown from.
 	now := member("R4", 45e6, 30e6)
 	now[0].TeamPowers[3] = 10e6
 	confirmRoster(t, ConfirmRequest{Members: now, Source: "csv"})
@@ -203,7 +203,8 @@ func TestImportDatedRosters(t *testing.T) {
 	getTeamPowerHistory(w, httptest.NewRequest("GET", "/api/team-power-history", nil))
 	var stats []TeamPowerStat
 	json.Unmarshal(w.Body.Bytes(), &stats)
-	if len(stats) != 1 || stats[0].Total != 85e6 || stats[0].Delta7d == nil || *stats[0].Delta7d != 3e6 || stats[0].Delta30d != nil {
+	if len(stats) != 1 || stats[0].Total != 85e6 || stats[0].Powers7d[0] == 0 || stats[0].Powers7d[3] != 0 ||
+		stats[0].Powers7d[0]+stats[0].Powers7d[1] != 72e6 || stats[0].Powers30d != [teamCount]int64{} {
 		t.Errorf("stats: %s", w.Body.String())
 	}
 

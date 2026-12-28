@@ -4747,6 +4747,10 @@ window.I18N_DE = {
     "Show T4": "T4 anzeigen",
     "Sum": "Ges.",
     "Hybrid": "Hybrid",
-    "Sorted by T1 · {0} members · in millions": "Sortiert nach T1 · {0} Mitglieder · in Millionen",
+    "{0} members · in millions": "{0} Mitglieder · in Millionen",
+    "Table Exports": "Tabellen-Export",
+    "CSV and Excel": "CSV und Excel",
     "As of {0}": "Stand {0}",
+    "Total %": "Gesamt %",
+    "Growth in": "Steigerung in",
 };

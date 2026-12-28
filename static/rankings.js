@@ -54,7 +54,7 @@ Chart.defaults.plugins.tooltip.bodyFont = { size: 13 };
 // --- Teams T1–T4 ---
 function teamsMessageRow(className, text) {
     const td = document.createElement('td');
-    td.colSpan = 10;
+    td.colSpan = 13;
     td.className = className;
     td.textContent = text;
     const tr = document.createElement('tr');
@@ -62,14 +62,39 @@ function teamsMessageRow(className, text) {
     return tr;
 }
 
+const teamSort = { col: 'total', asc: false };
+let teamStats = [];
+let teamWindow = '7';   // days of growth shown
+
+function renderTeams() {
+    const table = document.getElementById('teams-table');
+    // Both windows share a column, so an exported heading has to say which one it is.
+    table.querySelectorAll('th.team-growth').forEach(th => {
+        th.title = I18n.t(teamWindow === '7' ? '7-Day Growth' : '30-Day Growth');
+        th.dataset.exportText = `${th.dataset.exportKey.replace('_growth', '')} growth % (${teamWindow} days)`;
+    });
+    table.tBodies[0].replaceChildren(...(teamStats.length ? teamStats.map(buildTeamRow) : [teamsMessageRow('empty-state', 'No team power recorded yet.')]));
+    if (!teamStats.length) return;
+    TableSort.attach(table, { state: teamSort }).apply();
+    QuickSearch.apply('teams-search');
+}
+
+document.querySelectorAll('[data-team-window]').forEach(chip => chip.addEventListener('click', () => {
+    teamWindow = chip.dataset.teamWindow;
+    document.querySelectorAll('[data-team-window]').forEach(c => {
+        c.classList.toggle('active', c === chip);
+        c.setAttribute('aria-pressed', c === chip);
+    });
+    renderTeams();
+}));
+
 async function loadTeamData() {
     const tbody = document.getElementById('teams-tbody');
     try {
         const response = await fetch(`${API_BASE}/team-power-history`);
         if (!response.ok) throw new Error('Failed to load team data');
-        const data = await response.json();
-        tbody.replaceChildren(...(data.length ? data.map(buildTeamRow) : [teamsMessageRow('empty-state', 'No team power recorded yet.')]));
-        if (data.length) QuickSearch.apply('teams-search');
+        teamStats = await response.json();
+        renderTeams();
     } catch (error) {
         console.error('Error:', error);
         tbody.replaceChildren(teamsMessageRow('error', 'Failed to load data.'));
@@ -92,21 +117,35 @@ function buildTeamRow(s) {
     const powerCell = (power, title) => {
         const td = document.createElement('td');
         td.textContent = power ? formatCompact(power) : '—';
-        if (power) td.dataset.exportValue = power;
+        if (power) td.dataset.exportValue = td.dataset.sortValue = power;
         if (title) td.title = title;
         return td;
     };
     const tdTotal = powerCell(s.total);
     tdTotal.style.fontWeight = '600';
 
-    const deltaCell = (delta) => {
+    // Percent of what it was then; a team without a reading that old has no growth.
+    const growthCell = (cur, old) => {
         const td = document.createElement('td');
-        td.appendChild(formatKillDelta(delta));
+        td.className = 'team-growth';
+        const pct = cur && old ? (cur / old - 1) * 100 : null;
+        td.dataset.sortValue = td.dataset.exportValue = pct === null ? '' : pct.toFixed(2);
+        const shown = pct === null ? '—' : pct.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' }) + ' %';
+        const span = document.createElement('span');
+        span.className = !pct ? 'neutral-growth' : pct > 0 ? 'positive-growth' : 'negative-growth';
+        span.textContent = shown;
+        td.appendChild(span);
         return td;
     };
+    const then = teamWindow === '7' ? s.powers_7d : s.powers_30d;
+    // The total compares the teams that had a reading then, so a newly read team is no growth.
+    const oldTotal = then.reduce((a, p) => a + p, 0);
+    const curTotal = s.powers.reduce((a, p, i) => a + (then[i] ? p : 0), 0);
+    const tdUpdated = buildLastUpdatedCell(s.last_recorded_at);
+    tdUpdated.dataset.sortValue = s.last_recorded_at;
 
-    tr.append(tdName, tdRank, ...s.powers.map((p, i) => powerCell(p, s.types[i])), tdTotal,
-        deltaCell(s.delta_7d), deltaCell(s.delta_30d), buildLastUpdatedCell(s.last_recorded_at));
+    tr.append(tdName, tdRank, ...s.powers.flatMap((p, i) => [powerCell(p, s.types[i]), growthCell(p, then[i])]),
+        tdTotal, growthCell(curTotal, oldTotal), tdUpdated);
     return tr;
 }
 

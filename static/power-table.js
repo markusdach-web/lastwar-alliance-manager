@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const t4Button = document.getElementById('kk-t4');
     let rows = [];
     let showT4 = false;
+    const sort = { key: 't1', dir: -1 };
 
     const el = (tag, className, text) => {
         const node = document.createElement(tag);
@@ -44,12 +45,45 @@ document.addEventListener('DOMContentLoaded', () => {
         return td;
     }
 
+    // Numbers and ranks start with the largest on top, names with A.
+    function sortHeader(key, className, label) {
+        const th = el('th', className, label);
+        th.dataset.sort = key;
+        th.tabIndex = 0;
+        if (sort.key === key) {
+            th.classList.add(sort.dir > 0 ? 'sort-asc' : 'sort-desc');
+            th.setAttribute('aria-sort', sort.dir > 0 ? 'ascending' : 'descending');
+        }
+        const go = () => {
+            sort.dir = sort.key === key ? -sort.dir : (key === 'name' ? 1 : -1);
+            sort.key = key;
+            render();
+            box.querySelector(`th[data-sort="${key}"]`).focus({ preventScroll: true });
+        };
+        th.addEventListener('click', go);
+        th.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+        return th;
+    }
+
+    function sortRows() {
+        const byT1 = (a, b) => b.powers[0] - a.powers[0] || b.sum - a.sum;
+        const team = /^t([1-4])$/.exec(sort.key);
+        rows.sort((a, b) => {
+            if (sort.key === 'name') return sort.dir * a.member_name.localeCompare(b.member_name);
+            if (sort.key === 'rank') return sort.dir * a.member_rank.localeCompare(b.member_rank) || byT1(a, b);
+            const x = team ? a.powers[team[1] - 1] : a.sum, y = team ? b.powers[team[1] - 1] : b.sum;
+            if (!x !== !y) return x ? -1 : 1;                 // no reading goes last either way
+            return sort.dir * (x - y) || byT1(a, b);
+        });
+    }
+
     function buildTable(part, offset, cols) {
         const table = el('table', 'kk-table');
+        table.classList.add('sortable-table');
         const head = el('tr');
-        head.append(el('th', 'kk-place', '#'), el('th', 'kk-name', 'Name'), el('th', 'kk-rank', 'Rank'));
+        head.append(el('th', 'kk-place', '#'), sortHeader('name', 'kk-name', 'Name'), sortHeader('rank', 'kk-rank', 'Rank'));
         cols.forEach(c => {
-            const th = el('th', 'kk-num kk-' + c.key, c.label);
+            const th = sortHeader(c.key, 'kk-num kk-' + c.key, c.label);
             if (c.title) th.title = c.title;
             head.appendChild(th);
         });
@@ -72,6 +106,7 @@ document.addEventListener('DOMContentLoaded', () => {
             box.replaceChildren(el('p', 'empty-state', 'No team power recorded yet.'));
             return;
         }
+        sortRows();
         const cols = [0, 1, 2, ...(showT4 ? [3] : [])].map(i => ({ key: 't' + (i + 1), label: 'T' + (i + 1), team: i, value: r => r.powers[i] }));
         cols.push({ key: 'sum', label: showT4 ? 'T1–T3' : 'Sum', title: 'T1 + T2 + T3', value: r => r.sum });
         cols.forEach(c => { c.medals = medals(c.value); });
@@ -81,7 +116,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .map((part, i) => buildTable(part, i * half, cols)));
     }
 
-    t4Button.addEventListener('click', () => { showT4 = !showT4; render(); });
+    t4Button.addEventListener('click', () => { showT4 = !showT4; if (!showT4 && sort.key === 't4') Object.assign(sort, { key: 't1', dir: -1 }); render(); });
 
     (async () => {
         try {
@@ -89,10 +124,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok) throw new Error('HTTP ' + response.status);
             const data = await response.json();
             data.forEach(r => { r.sum = r.powers[0] + r.powers[1] + r.powers[2]; });
-            rows = data.filter(r => r.sum).sort((a, b) => b.powers[0] - a.powers[0] || b.sum - a.sum);
+            rows = data.filter(r => r.sum);
             render();
             if (!rows.length) return;
-            document.getElementById('kk-count').textContent = `Sorted by T1 · ${rows.length} members · in millions`;
+            document.getElementById('kk-count').textContent = `${rows.length} members · in millions`;
             const newest = new Date(Math.max(...rows.map(r => Date.parse(r.last_recorded_at))));
             document.getElementById('kk-date').textContent = `As of ${newest.toLocaleDateString(undefined, { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
         } catch (err) {

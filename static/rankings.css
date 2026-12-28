@@ -95,6 +95,11 @@
 
 .team-name-btn:hover { text-decoration: underline; }
 
+.team-window { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#teams-table th, #teams-table td { padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+#teams-table .team-growth { padding-left: 0; font-size: 0.86em; }
+.negative-growth { color: var(--color-danger); font-weight: 600; }
+
 .team-history-chart {
     position: relative;
     height: clamp(200px, 32vh, 320px);

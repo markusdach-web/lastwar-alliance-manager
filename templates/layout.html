@@ -396,6 +396,7 @@
        'self' only, so an inline block would be silently blocked in production. -->
   <div id="layout-config"
        data-can-manage-members="{{if .Permissions.ManageMembers}}true{{else}}false{{end}}"
+       data-can-export="{{if .Permissions.ExportData}}true{{else}}false{{end}}"
        data-translation-mode="{{.TranslationBackendMode}}"
        data-demo="{{if .DemoMode}}true{{else}}false{{end}}"
        data-update-available="{{.UpdateAvailable}}"

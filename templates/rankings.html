@@ -140,26 +140,34 @@
                     <input type="text" id="teams-search" class="form-input" placeholder="Search commander..." aria-label="Search commander..." autocomplete="off">
                     <button type="button" id="teams-search-clear" style="display:none;" aria-label="Clear search"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-x"/></svg></button>
                 </div>
+                <div class="team-window">
+                    <span class="filter-chip-label">Growth in</span>
+                    <button type="button" class="filter-chip active" data-team-window="7" aria-pressed="true">7 days</button>
+                    <button type="button" class="filter-chip" data-team-window="30" aria-pressed="false">30 days</button>
+                </div>
             </div>
 
             <div style="overflow-x: auto;">
                 <table class="analytics-table" id="teams-table" data-export-csv="team-power.csv" translate="no">
                     <thead>
                         <tr>
-                            <th>Commander</th>
-                            <th>Rank</th>
-                            <th>T1</th>
-                            <th>T2</th>
-                            <th>T3</th>
-                            <th>T4</th>
-                            <th>Total</th>
-                            <th>7-Day Delta</th>
-                            <th>30-Day Delta</th>
-                            <th>Last Updated</th>
+                            <th data-sort="name">Commander</th>
+                            <th data-sort="rank" data-sort-first="desc">Rank</th>
+                            <th data-sort="t1" data-sort-type="number" data-sort-first="desc">T1</th>
+                            <th data-sort="t1g" data-sort-type="number" data-sort-first="desc" data-export-key="t1_growth" class="team-growth">T1 %</th>
+                            <th data-sort="t2" data-sort-type="number" data-sort-first="desc">T2</th>
+                            <th data-sort="t2g" data-sort-type="number" data-sort-first="desc" data-export-key="t2_growth" class="team-growth">T2 %</th>
+                            <th data-sort="t3" data-sort-type="number" data-sort-first="desc">T3</th>
+                            <th data-sort="t3g" data-sort-type="number" data-sort-first="desc" data-export-key="t3_growth" class="team-growth">T3 %</th>
+                            <th data-sort="t4" data-sort-type="number" data-sort-first="desc">T4</th>
+                            <th data-sort="t4g" data-sort-type="number" data-sort-first="desc" data-export-key="t4_growth" class="team-growth">T4 %</th>
+                            <th data-sort="total" data-sort-type="number" data-sort-first="desc">Total</th>
+                            <th data-sort="totalg" data-sort-type="number" data-sort-first="desc" data-export-key="total_growth" class="team-growth">Total %</th>
+                            <th data-sort="updated" data-sort-first="desc">Last Updated</th>
                         </tr>
                     </thead>
                     <tbody id="teams-tbody">
-                        <tr><td colspan="10" class="loading-msg">Loading team data...</td></tr>
+                        <tr><td colspan="13" class="loading-msg">Loading team data...</td></tr>
                     </tbody>
                 </table>
             </div>

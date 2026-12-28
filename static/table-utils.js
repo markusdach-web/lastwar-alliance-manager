@@ -352,7 +352,7 @@
         const headers = [];
         tableEl.querySelectorAll('thead th').forEach((th, i) => {
             if ('noExport' in th.dataset || exclude.has(colKey(th))) { skip.add(i); return; }
-            headers.push(sourceText(th).trim());
+            headers.push((th.dataset.exportText || sourceText(th)).trim());
         });
         const rows = [headers];
         tableEl.querySelectorAll('tbody tr').forEach(tr => {
@@ -595,6 +595,13 @@
         return b;
     }
 
+    // Only ranks with export_data get export buttons. This hides the buttons, not the figures:
+    // whoever can open a page still sees what is on it.
+    function allowed() {
+        const cfg = document.getElementById('layout-config');
+        return !!cfg && cfg.dataset.canExport === 'true';
+    }
+
     // attach(opts) -> handle { group, setDownloads(enabled), refresh() }
     //   table       a real table (the auto-wire passes each data-export-csv table)
     //   bar         container for a detached export's buttons
@@ -604,6 +611,7 @@
     //   filename    file name without extension (default: key)
     //   numbers     'raw-only' hides the Numbers choice (an export that must re-import)
     function attach(opts) {
+        if (!allowed()) return { group: null, setDownloads() {}, refresh() {} };
         const table = opts.table || null;
         const key = opts.key || (table ? (table.dataset.exportCsv || '').replace(/\.csv$/i, '') : '') || 'export';
         const filename = opts.filename || (table ? (table.dataset.exportCsv || key + '.csv').replace(/\.csv$/i, '') : key);
@@ -729,6 +737,7 @@
 
     window.TableExport = {
         attach,
+        allowed,
         csv,
         xlsx,
         csvField,
@@ -743,7 +752,8 @@
 //
 //   TableSort.attach(table, { state, onChange, groups, value, types })
 //
-// A <th data-sort="key"> is sortable; data-sort-type is text (default), number or date. Rows
+// A <th data-sort="key"> is sortable; data-sort-type is text (default), number or date, and
+// data-sort-first="desc" makes the first click put the largest on top. Rows
 // are reordered in place — a row with inputs keeps what was typed — and each row's value is,
 // in order: the cell's data-sort-value, its input or select's value, its text. Text folds with
 // foldSearch; blanks sort last either way. `state` ({col, asc}) is the caller's object, so a
@@ -822,7 +832,7 @@
             th._tableSort = true;
             th.tabIndex = 0;
             const go = () => {
-                state.asc = state.col === th.dataset.sort ? !state.asc : true;
+                state.asc = state.col === th.dataset.sort ? !state.asc : th.dataset.sortFirst !== 'desc';
                 state.col = th.dataset.sort;
                 sortBy(table, opts, state.col, state.asc);
                 if (opts.onChange) opts.onChange(state);

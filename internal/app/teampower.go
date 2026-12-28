@@ -304,12 +304,12 @@ type TeamPowerStat struct {
 	Powers         [teamCount]int64  `json:"powers"`
 	Types          [teamCount]string `json:"types"`
 	Total          int64             `json:"total"`
-	Delta7d        *int64            `json:"delta_7d"` // nil without a reading that old
-	Delta30d       *int64            `json:"delta_30d"`
+	Powers7d       [teamCount]int64  `json:"powers_7d"` // as they were then; 0 = no reading that old
+	Powers30d      [teamCount]int64  `json:"powers_30d"`
 	LastRecordedAt string            `json:"last_recorded_at"`
 }
 
-// getTeamPowerHistory returns every active member's T1–T4 with 7- and 30-day growth.
+// getTeamPowerHistory returns every active member's T1–T4, now and 7 and 30 days ago.
 // GET /api/team-power-history
 func getTeamPowerHistory(w http.ResponseWriter, r *http.Request) {
 	types, err := teamTypes()
@@ -318,8 +318,6 @@ func getTeamPowerHistory(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Database error", http.StatusInternalServerError)
 		return
 	}
-	// Growth counts only teams with a reading that old, so a team recorded for the first
-	// time doesn't show as growth.
 	rows, err := db.Query(`
 		SELECT m.id, m.name, m.rank, t.team,
 			(SELECT power FROM team_power_history WHERE member_id = m.id AND team = t.team
@@ -357,8 +355,8 @@ func getTeamPowerHistory(w http.ResponseWriter, r *http.Request) {
 		m := &result[len(result)-1]
 		m.Powers[team-1] = cur
 		m.Total += cur
-		addGrowth(&m.Delta7d, cur, old7)
-		addGrowth(&m.Delta30d, cur, old30)
+		m.Powers7d[team-1] = old7
+		m.Powers30d[team-1] = old30
 	}
 	if err := rows.Err(); err != nil {
 		slog.Error("Failed to read team power history", "error", err)
@@ -369,14 +367,4 @@ func getTeamPowerHistory(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(result)
-}
-
-func addGrowth(delta **int64, cur, old int64) {
-	if old == 0 {
-		return
-	}
-	if *delta == nil {
-		*delta = new(int64)
-	}
-	**delta += cur - old
 }
