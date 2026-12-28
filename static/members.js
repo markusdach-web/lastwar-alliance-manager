@@ -1601,6 +1601,14 @@ function showCSVPreview(result) {
             s.append(svgIcon('bolt', 12), document.createTextNode(' ' + formatCompact(member.power)));
             memberInfo.appendChild(s);
         }
+        if (member.hero_power) {
+            const s = document.createElement('span');
+            s.className = 'member-power';
+            s.style.cssText = 'font-size:0.85em;';
+            s.title = 'Total Hero Power';
+            s.append(svgIcon('star', 12), document.createTextNode(' ' + formatCompact(member.hero_power)));
+            memberInfo.appendChild(s);
+        }
         const teams = teamPowerBadge(member, 'member-power');
         if (teams) {
             teams.style.cssText = 'font-size:0.85em;';

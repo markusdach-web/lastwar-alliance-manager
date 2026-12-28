@@ -43,6 +43,10 @@ func dashboardHandler(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/login", http.StatusTemporaryRedirect)
 		return
 	}
+	if !data.Permissions.ViewAlliance {
+		http.Redirect(w, r, "/profile", http.StatusTemporaryRedirect)
+		return
+	}
 
 	_, vsFlagDays := getVSAccountabilitySettings()
 	data.VsFlagDaysThreshold = vsFlagDays

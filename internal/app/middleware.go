@@ -161,6 +161,10 @@ func authMiddleware(next http.HandlerFunc) http.HandlerFunc {
 		// Refresh the session cookie expiration (rolling session).
 		session.Save(r, w)
 
+		if refuseProfileOnly(w, r, user) {
+			return
+		}
+
 		ctx := context.WithValue(r.Context(), authUserKey, user)
 		next(w, r.WithContext(ctx))
 	}

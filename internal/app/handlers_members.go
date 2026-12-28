@@ -774,6 +774,8 @@ func importCSV(w http.ResponseWriter, r *http.Request) {
 		lowerCol := strings.ToLower(strings.TrimSpace(col))
 		if team := teamFromHeader(col); team > 0 {
 			teamCols[team] = i
+		} else if lowerCol == "thp" || strings.Contains(lowerCol, "hero power") {
+			headerMap["hero_power"] = i
 		} else if strings.Contains(lowerCol, "name") || strings.Contains(lowerCol, "user") {
 			headerMap["name"] = i
 		} else if strings.Contains(lowerCol, "rank") || lowerCol == "rang" {
@@ -804,6 +806,7 @@ func importCSV(w http.ResponseWriter, r *http.Request) {
 
 	rankIdx, hasRank := headerMap["rank"]
 	powerIdx, hasPower := headerMap["power"]
+	heroIdx, hasHero := headerMap["hero_power"]
 	levelIdx, hasLevel := headerMap["level"]
 
 	validRanks := map[string]bool{"R1": true, "R2": true, "R3": true, "R4": true, "R5": true}
@@ -873,6 +876,13 @@ func importCSV(w http.ResponseWriter, r *http.Request) {
 			powerStr := regexp.MustCompile(`[^0-9]`).ReplaceAllString(record[powerIdx], "")
 			if p, err := strconv.ParseInt(powerStr, 10, 64); err == nil {
 				detected.Power = p
+			}
+		}
+
+		if hasHero && len(record) > heroIdx {
+			heroStr := regexp.MustCompile(`[^0-9]`).ReplaceAllString(record[heroIdx], "")
+			if p, err := strconv.ParseInt(heroStr, 10, 64); err == nil {
+				detected.HeroPower = p
 			}
 		}
 
@@ -1064,6 +1074,7 @@ func confirmMemberUpdates(w http.ResponseWriter, r *http.Request) {
 			}{
 				{"hq_level_history", "hq_level", int64(member.Level)},
 				{"power_history", "power", member.Power},
+				{"hero_power_history", "power", member.HeroPower},
 				{"squad_power_history", "power", member.SquadPower},
 			} {
 				if h.val <= 0 {

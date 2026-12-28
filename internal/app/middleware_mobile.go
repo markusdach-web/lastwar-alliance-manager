@@ -56,6 +56,9 @@ func mobileBearerMiddleware(next http.HandlerFunc) http.HandlerFunc {
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
 		}
+		if refuseProfileOnly(w, r, user) {
+			return
+		}
 		ctx := context.WithValue(r.Context(), mobileContextKey{}, claims)
 		ctx = context.WithValue(ctx, authUserKey, user)
 		next(w, r.WithContext(ctx))

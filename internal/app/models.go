@@ -471,6 +471,7 @@ type DetectedMember struct {
 	Rank         string           `json:"rank"`
 	Level        int              `json:"level,omitempty"`
 	Power        int64            `json:"power,omitempty"`
+	HeroPower    int64            `json:"hero_power,omitempty"` // total hero power
 	IsNew        bool             `json:"is_new"`
 	RankChanged  bool             `json:"rank_changed"`
 	OldRank      string           `json:"old_rank,omitempty"`
@@ -972,6 +973,8 @@ type RankPermissions struct {
 	ManageMemberMap           bool `json:"manage_member_map"`
 	ViewPowerTable            bool `json:"view_power_table"`
 	ExportData                bool `json:"export_data"`
+	// Off = the rank sees its own profile and nothing else, whatever it holds besides.
+	ViewAlliance bool `json:"view_alliance"`
 
 	// One key per report on the Reports page (reports.go → reportDefs).
 	ViewReportWeekly        bool `json:"view_report_weekly"`
@@ -1084,6 +1087,9 @@ var PermissionGroups = []PermissionGroup{
 	{Feature: "Comms", Rows: []PermissionRow{
 		{Key: "view_comms", Label: "View"},
 		{Key: "manage_comms", Label: "Manage"},
+	}},
+	{Feature: "Everything beyond the own profile", Rows: []PermissionRow{
+		{Key: "view_alliance", Label: "View"},
 	}},
 	{Feature: "Hive Planner", Rows: []PermissionRow{
 		{Key: "view_hive", Label: "View"},

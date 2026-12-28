@@ -4750,6 +4750,7 @@ window.I18N_DE = {
     "{0} members · in millions": "{0} Mitglieder · in Millionen",
     "Table Exports": "Tabellen-Export",
     "CSV and Excel": "CSV und Excel",
+    "Everything beyond the own profile": "Alles außer dem eigenen Profil",
     "As of {0}": "Stand {0}",
     "Total %": "Gesamt %",
     "Growth in": "Steigerung in",

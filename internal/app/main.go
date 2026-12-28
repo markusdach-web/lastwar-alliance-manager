@@ -90,6 +90,10 @@ func getPageData(r *http.Request, title, activePage string) PageData {
 			} else if user.Rank != "" {
 				data.Permissions = getRankPermissions(user.Rank)
 			}
+			// Limited to the own profile: no page and no menu entry follows from another key.
+			if !hasAllianceAccess(user) {
+				data.Permissions = RankPermissions{Rank: user.Rank}
+			}
 		}
 	}
 
@@ -971,7 +975,7 @@ func buildRouter() *mux.Router {
 			// forever: every page redirects here because !IsAuthenticated, and this
 			// handler redirected straight back to "/". Clear it and render the form.
 			if loadUserFromDB(userID) != nil {
-				http.Redirect(w, r, "/", http.StatusTemporaryRedirect)
+				http.Redirect(w, r, "/profile", http.StatusTemporaryRedirect)
 				return
 			}
 			delete(session.Values, "user_id")
@@ -1054,6 +1058,7 @@ func buildRouter() *mux.Router {
 			}
 
 			pagePermissions := map[string]bool{
+				"members":            data.Permissions.ViewAlliance,
 				"dyno":               data.Permissions.ViewDyno,
 				"rankings":           data.Permissions.ViewRankings,
 				"storm":              data.Permissions.ViewStorm,

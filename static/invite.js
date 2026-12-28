@@ -111,7 +111,7 @@ if (form) {
             }
 
             if (resp.ok || resp.status === 303) {
-                window.location.href = '/';
+                window.location.href = '/profile';
                 return;
             }
 

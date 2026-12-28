@@ -1,0 +1,35 @@
+package app
+
+import "net/http"
+
+// profileOnlyRoutes is all a user without view_alliance may call: what the My Profile page
+// loads and saves, and the admin's way out of a rank preview. Anything not listed is
+// refused, so a new route is closed to these users until it is added here.
+var profileOnlyRoutes = map[string]bool{
+	"GET /api/profile/me":          true,
+	"PUT /api/profile/me":          true,
+	"PUT /api/profile/me/skills":   true,
+	"PUT /api/profile/me/teams":    true,
+	"GET /api/participation/me":    true,
+	"GET /api/settings":            true, // answered with the profile page's fields alone
+	"POST /api/change-password":    true,
+	"POST /api/preview-rank":       true,
+	"DELETE /api/preview-rank":     true,
+	"GET /api/mobile/capabilities": true,
+}
+
+// hasAllianceAccess reports whether the user may see anything beyond their own profile.
+// An account linked to no member has no rank, and so no access.
+func hasAllianceAccess(user *AuthUser) bool {
+	return userHasPermission(user, "view_alliance")
+}
+
+// refuseProfileOnly answers 403 and returns true when the user is limited to their own
+// profile and the route is not part of it. Both the session and the mobile middleware call it.
+func refuseProfileOnly(w http.ResponseWriter, r *http.Request, user *AuthUser) bool {
+	if profileOnlyRoutes[r.Method+" "+r.URL.Path] || hasAllianceAccess(user) {
+		return false
+	}
+	http.Error(w, "Forbidden: You do not have permission to access this feature.", http.StatusForbidden)
+	return true
+}

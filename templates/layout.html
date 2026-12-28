@@ -17,6 +17,7 @@
 
   <!-- DRY nav links — rendered in sidebar AND more-sheet -->
   {{define "nav-links"}}
+    {{if .Permissions.ViewAlliance}}
     <a href="/" class="sidebar-link {{if eq .ActivePage "dashboard"}}active{{end}}">
       <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-home"/></svg>
       Dashboard
@@ -27,6 +28,7 @@
     </a>
 
     <div class="sidebar-section-label">Combat</div>
+    {{end}}
     {{if .Permissions.ViewVSPoints}}
     <a href="/vs" class="sidebar-link {{if eq .ActivePage "vs"}}active{{end}}">
       <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-swords"/></svg>
@@ -46,7 +48,7 @@
     </a>
     {{end}}
 
-    <div class="sidebar-section-label">Operations</div>
+    {{if .Permissions.ViewAlliance}}<div class="sidebar-section-label">Operations</div>{{end}}
     {{if .Permissions.ViewSchedule}}
     <a href="/schedule" class="sidebar-link {{if eq .ActivePage "schedule"}}active{{end}}">
       <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-calendar"/></svg>
@@ -72,7 +74,7 @@
     </a>
     {{end}}
 
-    <div class="sidebar-section-label">Alliance</div>
+    {{if .Permissions.ViewAlliance}}<div class="sidebar-section-label">Alliance</div>{{end}}
     {{if .Permissions.ViewAllies}}
     <a href="/allies" class="sidebar-link {{if eq .ActivePage "allies"}}active{{end}}">
       <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-heart"/></svg>
@@ -126,7 +128,7 @@
     </a>
     {{end}}
 
-    <div class="sidebar-section-label">Data</div>
+    {{if .Permissions.ViewAlliance}}<div class="sidebar-section-label">Data</div>{{end}}
     {{if .Permissions.ViewRankings}}
     <a href="/rankings" class="sidebar-link {{if eq .ActivePage "rankings"}}active{{end}}">
       <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-chart-bar"/></svg>
@@ -312,6 +314,7 @@
 
   <!-- Bottom tabs (mobile ≤768px) -->
   <nav class="bottom-tabs">
+    {{if .Permissions.ViewAlliance}}
     <a href="/" class="bottom-tab {{if eq .ActivePage "dashboard"}}active{{end}}">
       <svg viewBox="0 0 24 24" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-home"/></svg>
       Home
@@ -320,6 +323,12 @@
       <svg viewBox="0 0 24 24" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-users"/></svg>
       Members
     </a>
+    {{else}}
+    <a href="/profile" class="bottom-tab {{if eq .ActivePage "profile"}}active{{end}}">
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-user"/></svg>
+      My Profile
+    </a>
+    {{end}}
     {{if .Permissions.ViewVSPoints}}
     <a href="/vs" class="bottom-tab {{if eq .ActivePage "vs"}}active{{end}}">
       <svg viewBox="0 0 24 24" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-swords"/></svg>

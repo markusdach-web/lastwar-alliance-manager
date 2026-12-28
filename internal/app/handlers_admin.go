@@ -672,6 +672,20 @@ func getSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// My Profile needs the password rules and the HQ cap; the rest is alliance configuration.
+	if user := getAuthUser(r); user != nil && !hasAllianceAccess(user) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{
+			"max_hq_level":        s.MaxHQLevel,
+			"pwd_min_length":      s.PwdMinLength,
+			"pwd_require_upper":   s.PwdRequireUpper,
+			"pwd_require_lower":   s.PwdRequireLower,
+			"pwd_require_number":  s.PwdRequireNumber,
+			"pwd_require_special": s.PwdRequireSpecial,
+		})
+		return
+	}
+
 	// Season fields are owned by the seasons table (Season Hub).
 	// Use the most recently started season whose start_date has passed — this keeps
 	// the schedule day counter incrementing through the off-season without resetting.

@@ -2243,6 +2243,13 @@ preview is active (an unlinked admin has none).
   previewing a rank that holds `view_activity`.
 - The `rank_preview` activity rows are sensitive, so they show only after Exit.
 
+### `view_alliance` off means the own profile and nothing else
+
+`refuseProfileOnly` (`alliance_access.go`) runs inside `authMiddleware` and the mobile bearer
+middleware and answers 403 on every route outside `profileOnlyRoutes`; `getPageData` hands such a
+user empty `Permissions`, so pages and menu entries close with it. It overrides every other key.
+A new endpoint My Profile calls needs its row in `profileOnlyRoutes`; no other route belongs there.
+
 ### Pass `canManage` to the template, not the permission column name
 Handlers resolve the boolean server-side and pass it to the template. The column name never reaches the frontend.
 

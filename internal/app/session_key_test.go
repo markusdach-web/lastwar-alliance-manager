@@ -81,7 +81,8 @@ func TestTokensSignedWithTheRawKeyStillVerify(t *testing.T) {
 		t.Fatal(err)
 	}
 	sessionKeys = k
-	if _, err := db.Exec(`INSERT INTO users (id, username, password, is_active) VALUES (9, 'scanner', 'x', 1)`); err != nil {
+	member := seedMember(t, "Scanner", "R3") // an unlinked account reaches only its own profile
+	if _, err := db.Exec(`INSERT INTO users (id, username, password, is_active, member_id) VALUES (9, 'scanner', 'x', 1, ?)`, member); err != nil {
 		t.Fatal(err)
 	}
 

@@ -276,3 +276,18 @@ func TestImportTeamHistory(t *testing.T) {
 		t.Errorf("history = %+v, %v", got, err)
 	}
 }
+
+// THP is the total hero power, not the total power beside it.
+func TestImportHeroPowerColumn(t *testing.T) {
+	setupMobileTestDB(t)
+	for _, header := range []string{"THP", "Hero Power"} {
+		_, got := previewCSV(t, "Name,Rang,"+header+",Power\nNeu Eins,R4,153649012,200000000\n")
+		if len(got) != 1 || got[0].HeroPower != 153649012 || got[0].Power != 200000000 {
+			t.Fatalf("%s: %+v", header, got)
+		}
+		confirmRoster(t, ConfirmRequest{Members: got, Source: "csv"})
+	}
+	if n := countRows(t, `SELECT COUNT(*) FROM hero_power_history WHERE power = 153649012 AND source = 'csv'`); n != 1 {
+		t.Errorf("hero power rows = %d, want 1", n)
+	}
+}

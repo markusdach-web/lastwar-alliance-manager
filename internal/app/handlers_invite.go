@@ -281,7 +281,7 @@ func claimInvite(w http.ResponseWriter, r *http.Request) {
 	session.Values["is_admin"] = false
 	session.Save(r, w)
 
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, "/profile", http.StatusSeeOther)
 }
 
 func renderInvitePage(w http.ResponseWriter, data InvitePageData) {

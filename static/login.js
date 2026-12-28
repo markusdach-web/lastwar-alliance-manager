@@ -137,7 +137,7 @@ document.getElementById('login-form')?.addEventListener('submit', async (e) => {
             } else {
                 successDiv.textContent = 'Login successful! Redirecting...';
                 successDiv.style.display = 'block';
-                setTimeout(() => { window.location.href = '/'; }, 1000);
+                setTimeout(() => { window.location.href = '/profile'; }, 1000);
             }
         } else {
             errorDiv.textContent = 'Invalid username or password';
@@ -175,7 +175,7 @@ document.getElementById('force-password-form').addEventListener('submit', async 
         if (response.ok) {
             submitBtn.textContent = 'Success!';
             setTimeout(() => {
-                window.location.href = '/';
+                window.location.href = '/profile';
             }, 500);
         } else {
             const errorData = await response.json();
@@ -207,7 +207,7 @@ document.querySelectorAll('.demo-login-btn').forEach(btn => {
                 body: JSON.stringify({ account: btn.dataset.account }),
             });
             if (!res.ok) throw new Error((await res.text()).trim() || 'Sign-in failed.');
-            window.location.href = '/';
+            window.location.href = '/profile';
         } catch (e) {
             err.textContent = e.message;
             err.style.display = 'block';

@@ -367,7 +367,7 @@ func claimPasswordReset(w http.ResponseWriter, r *http.Request) {
 	}
 	session.Save(r, w)
 
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, "/profile", http.StatusSeeOther)
 }
 
 func renderResetPage(w http.ResponseWriter, data ResetPageData) {
