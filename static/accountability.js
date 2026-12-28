@@ -122,7 +122,7 @@ function applyVSWeekNotes(ctx) {
 // "2026-10-06" → "6 Oct", for naming a donation week in prose.
 function shortWeek(date) {
     const [y, m, d] = date.split('-').map(Number);
-    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(I18n.lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
 // The donation strikes to file, as the server built them: one per member and judged week
@@ -147,7 +147,7 @@ function renderDonationBanner(members, ctx) {
         names.appendChild(noTranslate(Object.assign(document.createElement('span'), { textContent: m.name })));
         const parts = m.donation_strikes.map(t => t.rules
             .map(r => r === 'daily' ? `daily, ${m.donation_days_below} days` : r).join(' and ') + `, week of ${shortWeek(t.week)}`);
-        names.appendChild(document.createTextNode(` (${parts.join('; ')})`));
+        names.appendChild(document.createTextNode(` (${parts.map(I18n.t).join('; ')})`));
     });
     // A minimum nobody recorded for its week is today's setting: say so, as an override is named.
     const heading = document.getElementById('donation-flag-heading');

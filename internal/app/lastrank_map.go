@@ -8,6 +8,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"strconv"
 	"strings"
@@ -175,4 +176,13 @@ func lastRankRankToString(r *int) string {
 // server-side while the handler returns a generic message to the client.
 func slogLastRank(msg string, err error) {
 	slog.Error(msg, "error", err)
+}
+
+// lastRankFailure is the message for a failed LastRank call: LastRank turning this app
+// away reads differently from LastRank being down, because retrying won't help.
+func lastRankFailure(err error, message string) string {
+	if errors.Is(err, lastrank.ErrAccessDenied) {
+		return "LastRank no longer allows this lookup without a paid plan — enter the values by hand"
+	}
+	return message
 }

@@ -630,8 +630,13 @@ function updateSummary() {
     if (!save) return;
     save.disabled = dups > 0;
     save.dataset.dupBlocked = dups > 0 ? '1' : '';
-    if (dups) status.textContent = 'A member or a rank is on the board twice — fix the marked rows to save.';
-    else if (status.textContent.includes('on the board twice')) status.textContent = '';
+    if (dups) {
+        status.textContent = 'A member or a rank is on the board twice — fix the marked rows to save.';
+        status.dataset.dup = '1';
+    } else if (status.dataset.dup) {
+        status.textContent = '';
+        delete status.dataset.dup;
+    }
 }
 
 function renderEntries() {

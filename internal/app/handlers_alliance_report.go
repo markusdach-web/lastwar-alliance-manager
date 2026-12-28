@@ -86,7 +86,7 @@ func allianceReport(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "LastRank is busy right now — try again in a moment", http.StatusServiceUnavailable)
 			return
 		}
-		http.Error(w, "Could not reach LastRank for that alliance", http.StatusBadGateway)
+		http.Error(w, lastRankFailure(err, "Could not reach LastRank for that alliance"), http.StatusBadGateway)
 		return
 	}
 
@@ -152,7 +152,7 @@ func allianceReportPlayer(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "LastRank is busy right now — try again in a moment", http.StatusServiceUnavailable)
 			return
 		}
-		http.Error(w, "Could not reach LastRank for that player", http.StatusBadGateway)
+		http.Error(w, lastRankFailure(err, "Could not reach LastRank for that player"), http.StatusBadGateway)
 		return
 	}
 

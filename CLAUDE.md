@@ -358,7 +358,9 @@ must never see more than 1 req/sec) and a 10s-timeout client.
 **The base URL, both HTTP clients and the limiter are unexported**, and every
 exported fetch goes through the package's `do`. That is the point of it being a
 package rather than a file: in one `package main` the limiter was a var any of
-eighty files could sidestep. Nothing outside can now issue a request that skips
+eighty files could sidestep. A 403 also wraps `lastrank.ErrAccessDenied` (LastRank reserves
+these endpoints for its own site since 2026-12); handlers word it with `lastRankFailure`.
+Nothing outside can now issue a request that skips
 the politeness budget, and there is no reason to add an escape hatch. CI's
 **"LastRank host isolation check"** greps for the host outside the package as a
 cheap early warning; the compiler-enforced boundary and the package tests
@@ -1814,6 +1816,22 @@ document.getElementById('notes-field').value = data.notes;
 trip is safe. Server-rendered `<textarea>{{...}}</textarea>` content is, and
 overwriting the original is silent — no error, no log line. `build-check.yml`
 fails the build on that pattern.
+
+### German interface: write English, add the line to `i18n-de.js`
+
+`static/i18n.js` (in `<head>` on every page) replaces the app's own texts with German as they
+reach the DOM, looking each text node and `placeholder` / `title` / `aria-label` / `alt` up in
+`static/i18n-de.js` (English → German, `{0}` for whatever the page fills in). German is the
+default; `UserPrefs` key `language` (`de` | `en`) holds the choice. Page code keeps building
+English.
+
+- **A new text needs a line in `i18n-de.js`**; without one it shows in English.
+- **Never compare or reuse rendered text** — it may be German. Keep state in a variable or a
+  `data-*` attribute. `I18n.source(el)` returns the English original; the export uses it.
+- **Canvas and chart labels** don't pass through the DOM: wrap them in `I18n.t('…')`. The
+  schedule pictures have their own translations (migration 092) and don't use this.
+- `translate="no"` on the element itself keeps it untouched; inside such a container only
+  whole known texts and the app's own words (headings, buttons) are translated.
 
 ### `translate="no"` on identifier surfaces, not on prose
 

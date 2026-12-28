@@ -229,7 +229,7 @@ function updatePointsChart() {
     pointsChart = new Chart(ctx, {
         type: 'doughnut',
         data: {
-            labels: ['Positive', 'Negative', 'Neutral'],
+            labels: ['Positive', 'Negative', 'Neutral'].map(I18n.t),
             datasets: [{
                 data: [positiveCount, negativeCount, neutralCount],
                 backgroundColor: [dp.success, dp.danger, dp.muted],
@@ -300,7 +300,7 @@ function updateMembersChart() {
         data: {
             labels: labels,
             datasets: [{
-                label: 'Net Points',
+                label: I18n.t('Net Points'),
                 data: data,
                 backgroundColor: colors,
                 borderColor: borderColors,
@@ -319,7 +319,7 @@ function updateMembersChart() {
                     callbacks: {
                         label: function(context) {
                             const value = context.parsed.x;
-                            return `Net Points: ${value > 0 ? '+' : ''}${value}`;
+                            return I18n.t('Net Points') + `: ${value > 0 ? '+' : ''}${value}`;
                         }
                     }
                 }
@@ -388,7 +388,7 @@ function updateTimelineChart() {
         data: {
             labels: labels,
             datasets: [{
-                label: 'Positive',
+                label: I18n.t('Positive'),
                 data: positiveData,
                 borderColor: tp.success,
                 backgroundColor: withAlpha(tp.success, 0.1),
@@ -397,7 +397,7 @@ function updateTimelineChart() {
                 pointRadius: 4,
                 pointHoverRadius: 6
             }, {
-                label: 'Negative',
+                label: I18n.t('Negative'),
                 data: negativeData,
                 borderColor: tp.danger,
                 backgroundColor: withAlpha(tp.danger, 0.1),

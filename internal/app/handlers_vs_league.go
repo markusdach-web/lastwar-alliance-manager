@@ -1456,7 +1456,7 @@ func vsLeagueOpponentLookup(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "LastRank is busy right now — try again in a moment", http.StatusServiceUnavailable)
 			return
 		}
-		http.Error(w, "Could not reach LastRank for that alliance", http.StatusBadGateway)
+		http.Error(w, lastRankFailure(err, "Could not reach LastRank for that alliance"), http.StatusBadGateway)
 		return
 	}
 	// Now that the network call is done, persist to the opponent cache (best-effort).
@@ -1485,7 +1485,7 @@ func vsLeagueOpponentRoster(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "LastRank is busy right now — try again in a moment", http.StatusServiceUnavailable)
 			return
 		}
-		http.Error(w, "Could not reach LastRank for that alliance", http.StatusBadGateway)
+		http.Error(w, lastRankFailure(err, "Could not reach LastRank for that alliance"), http.StatusBadGateway)
 		return
 	}
 	writeJSON(w, roster)
@@ -1881,7 +1881,7 @@ func refreshExternalAlliance(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "LastRank is busy right now — try again in a moment", http.StatusServiceUnavailable)
 		case errors.Is(err, lastrank.ErrUpstream):
 			slogLastRank("refreshExternalAlliance failed", err)
-			http.Error(w, "Could not reach LastRank for that alliance", http.StatusBadGateway)
+			http.Error(w, lastRankFailure(err, "Could not reach LastRank for that alliance"), http.StatusBadGateway)
 		default:
 			dbError(w, "refreshExternalAlliance update", err)
 		}
@@ -1950,7 +1950,7 @@ func lookupExternalAlliance(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "LastRank is busy right now — try again in a moment", http.StatusServiceUnavailable)
 			return
 		}
-		http.Error(w, "Could not reach LastRank for that alliance", http.StatusBadGateway)
+		http.Error(w, lastRankFailure(err, "Could not reach LastRank for that alliance"), http.StatusBadGateway)
 		return
 	}
 	writeJSON(w, snap)
@@ -2001,7 +2001,7 @@ func searchExternalAlliancesLastRank(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "LastRank is busy right now — try again in a moment", http.StatusServiceUnavailable)
 			return
 		}
-		http.Error(w, "Could not reach LastRank for that search", http.StatusBadGateway)
+		http.Error(w, lastRankFailure(err, "Could not reach LastRank for that search"), http.StatusBadGateway)
 		return
 	}
 	writeJSON(w, results)

@@ -343,7 +343,7 @@ func refreshNAP(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "LastRank is busy right now — try again in a moment", http.StatusServiceUnavailable)
 			return
 		}
-		http.Error(w, "Could not reach LastRank for the server ladder", http.StatusBadGateway)
+		http.Error(w, lastRankFailure(err, "Could not reach LastRank for the server ladder"), http.StatusBadGateway)
 		return
 	}
 	if len(rowsIn) == 0 {
@@ -456,7 +456,7 @@ func napMemberCount(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "LastRank is busy right now", http.StatusServiceUnavailable)
 			return
 		}
-		http.Error(w, "Could not reach LastRank for this alliance", http.StatusBadGateway)
+		http.Error(w, lastRankFailure(err, "Could not reach LastRank for this alliance"), http.StatusBadGateway)
 		return
 	}
 	if a.CurMember <= 0 {

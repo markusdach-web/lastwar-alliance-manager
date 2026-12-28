@@ -307,7 +307,10 @@
     const NUMERAL = /^[+-]?(?:0|[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d*)(?:\.\d+)?$/;
     const NULL_GLYPH = '—';
 
-    const colKey = th => (th.dataset.exportKey || th.textContent.trim());
+    // The text as the page wrote it, not its German rendering (i18n.js): column names and cells
+    // of an export stay the ones the imports read back, whatever language is on screen.
+    const sourceText = el => (window.I18n ? window.I18n.source(el) : el.textContent);
+    const colKey = th => (th.dataset.exportKey || sourceText(th).trim());
 
     // Keyed on the marker QuickSearch sets, not getComputedStyle/offsetParent — those would also
     // drop rows in an inactive tab and force layout per row.
@@ -322,7 +325,7 @@
         } else if (input) {
             val = input.type === 'checkbox' ? (input.checked ? 'Yes' : 'No') : input.value;
         } else {
-            val = td.textContent;
+            val = sourceText(td);
         }
         return String(val).trim();
     }
@@ -349,7 +352,7 @@
         const headers = [];
         tableEl.querySelectorAll('thead th').forEach((th, i) => {
             if ('noExport' in th.dataset || exclude.has(colKey(th))) { skip.add(i); return; }
-            headers.push(th.textContent.trim());
+            headers.push(sourceText(th).trim());
         });
         const rows = [headers];
         tableEl.querySelectorAll('tbody tr').forEach(tr => {

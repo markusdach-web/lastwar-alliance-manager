@@ -467,7 +467,7 @@ function renderCompositionCharts() {
     charts.troop = new Chart(troopCanvas, {
         type: 'doughnut',
         data: {
-            labels: Object.keys(troops),
+            labels: Object.keys(troops).map(I18n.t),
             datasets: [{
                 data: Object.values(troops),
                 backgroundColor: p.series,
@@ -486,7 +486,7 @@ function renderCompositionCharts() {
                         label: function(context) {
                             let label = context.label || '';
                             if (label) label += ': ';
-                            label += context.parsed + ' Commanders';
+                            label += I18n.t(context.parsed + ' Commanders');
                             return label;
                         }
                     }
@@ -511,7 +511,7 @@ function renderCompositionCharts() {
     charts.squad = new Chart(squadCanvas, {
         type: 'pie',
         data: {
-            labels: Object.keys(squads),
+            labels: Object.keys(squads).map(I18n.t),
             datasets: [{
                 data: Object.values(squads),
                 backgroundColor: [p.warning, p.info, p.danger, p.muted],
@@ -527,7 +527,7 @@ function renderCompositionCharts() {
                 tooltip: {
                     callbacks: {
                         label: function(context) {
-                            return ` ${context.label}: ${context.parsed} Commanders`;
+                            return ` ${context.label}: ` + I18n.t(`${context.parsed} Commanders`);
                         }
                     }
                 }
@@ -730,12 +730,12 @@ function renderVSWeek(weekDate) {
         data: {
             labels: chartData.map(v => v.member_name),
             datasets: [
-                { label: 'Mon (Radar)', data: chartData.map(v => v.monday), backgroundColor: vp.warning, borderRadius: 2 },
-                { label: 'Tue (Base)', data: chartData.map(v => v.tuesday), backgroundColor: vp.success, borderRadius: 2 },
-                { label: 'Wed (Tech)', data: chartData.map(v => v.wednesday), backgroundColor: vp.info, borderRadius: 2 },
-                { label: 'Thu (Hero)', data: chartData.map(v => v.thursday), backgroundColor: vp.accent, borderRadius: 2 },
-                { label: 'Fri (Train)', data: chartData.map(v => v.friday), backgroundColor: vp.purple, borderRadius: 2 },
-                { label: 'Sat (Kill)', data: chartData.map(v => v.saturday), backgroundColor: vp.danger, borderRadius: { topLeft: 4, topRight: 4 } }
+                { label: I18n.t('Mon (Radar)'), data: chartData.map(v => v.monday), backgroundColor: vp.warning, borderRadius: 2 },
+                { label: I18n.t('Tue (Base)'), data: chartData.map(v => v.tuesday), backgroundColor: vp.success, borderRadius: 2 },
+                { label: I18n.t('Wed (Tech)'), data: chartData.map(v => v.wednesday), backgroundColor: vp.info, borderRadius: 2 },
+                { label: I18n.t('Thu (Hero)'), data: chartData.map(v => v.thursday), backgroundColor: vp.accent, borderRadius: 2 },
+                { label: I18n.t('Fri (Train)'), data: chartData.map(v => v.friday), backgroundColor: vp.purple, borderRadius: 2 },
+                { label: I18n.t('Sat (Kill)'), data: chartData.map(v => v.saturday), backgroundColor: vp.danger, borderRadius: { topLeft: 4, topRight: 4 } }
             ]
         },
         options: {
@@ -752,7 +752,7 @@ function renderVSWeek(weekDate) {
                 },
                 y: {
                     stacked: true,
-                    title: { display: true, text: 'VS Points', font: { weight: 'bold' } },
+                    title: { display: true, text: I18n.t('VS Points'), font: { weight: 'bold' } },
                     ticks: {
                         callback: function(value) { return formatCompact(value); }
                     }

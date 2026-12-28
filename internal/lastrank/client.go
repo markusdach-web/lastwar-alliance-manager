@@ -65,6 +65,12 @@ const MinEnrichAge = time.Hour
 // Handlers log the detail and return a generic message — never this error's text.
 var ErrUpstream = errors.New("lastrank upstream error")
 
+// ErrAccessDenied additionally marks a 403. LastRank reserves its site endpoints for its
+// own website and answers other callers 403 (code "site_only", seen 2026-12-28), which no
+// retry fixes — so a handler can say that instead of "try again". It always comes wrapped
+// together with ErrUpstream.
+var ErrAccessDenied = errors.New("lastrank refuses this client")
+
 // ErrBadInput is returned when an id/URL cannot be parsed.
 var ErrBadInput = errors.New("could not parse a LastRank alliance id/URL")
 
@@ -259,6 +265,9 @@ func do(ctx context.Context, method, path string, out interface{}) error {
 	if resp.StatusCode != http.StatusOK {
 		// Drain a little so the body close is clean; ignore content.
 		io.CopyN(io.Discard, resp.Body, 512)
+		if resp.StatusCode == http.StatusForbidden {
+			return fmt.Errorf("%w: %w: status 403 for %s", ErrUpstream, ErrAccessDenied, path)
+		}
 		return fmt.Errorf("%w: status %d for %s", ErrUpstream, resp.StatusCode, path)
 	}
 

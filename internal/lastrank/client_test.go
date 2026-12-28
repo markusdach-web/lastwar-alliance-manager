@@ -306,3 +306,22 @@ func TestUpstreamFailureIsWrapped(t *testing.T) {
 		t.Errorf("error %v does not wrap ErrUpstream", err)
 	}
 }
+
+// TestForbiddenIsAccessDenied — a 403 means LastRank turns this client away, which a
+// handler words differently from an outage; any other failure must not claim that.
+func TestForbiddenIsAccessDenied(t *testing.T) {
+	withFastLimiter(t)
+	status := http.StatusForbidden
+	withServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "nope", status)
+	}))
+
+	_, err := FetchAlliance(context.Background(), "abc")
+	if !errors.Is(err, ErrUpstream) || !errors.Is(err, ErrAccessDenied) {
+		t.Errorf("403: error %v must wrap ErrUpstream and ErrAccessDenied", err)
+	}
+	status = http.StatusBadGateway
+	if _, err = FetchAlliance(context.Background(), "abc"); errors.Is(err, ErrAccessDenied) {
+		t.Errorf("502: error %v must not wrap ErrAccessDenied", err)
+	}
+}

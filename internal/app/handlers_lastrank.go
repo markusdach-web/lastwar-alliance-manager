@@ -175,7 +175,7 @@ func lastRankPlayerSearch(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "LastRank is busy right now — try again in a moment", http.StatusServiceUnavailable)
 			return
 		}
-		http.Error(w, "Could not reach LastRank for that search", http.StatusBadGateway)
+		http.Error(w, lastRankFailure(err, "Could not reach LastRank for that search"), http.StatusBadGateway)
 		return
 	}
 	writeJSON(w, results)
@@ -197,7 +197,7 @@ func lastRankPreview(w http.ResponseWriter, r *http.Request) {
 	alliance, err := lastrank.FetchAlliance(r.Context(), allianceID)
 	if err != nil {
 		slogLastRank("lastrank alliance fetch failed", err)
-		http.Error(w, "Couldn't reach LastRank. Try again later.", http.StatusBadGateway)
+		http.Error(w, lastRankFailure(err, "Couldn't reach LastRank. Try again later."), http.StatusBadGateway)
 		return
 	}
 
@@ -607,7 +607,7 @@ func lastRankSyncPlayer(w http.ResponseWriter, r *http.Request) {
 		}
 		if errors.Is(err, lastrank.ErrUpstream) {
 			slogLastRank("lastrank player fetch failed", err)
-			http.Error(w, "Couldn't reach LastRank for this player.", http.StatusBadGateway)
+			http.Error(w, lastRankFailure(err, "Couldn't reach LastRank for this player."), http.StatusBadGateway)
 			return
 		}
 		slog.Error("lastrank player sync failed", "member_id", req.MemberID, "error", err)
@@ -884,7 +884,7 @@ func lastRankProspectLookup(w http.ResponseWriter, r *http.Request) {
 	out, err := refreshOneProspect(r.Context(), req.ProspectID, pubID, req.Bulk)
 	if err != nil {
 		slogLastRank("lastrank prospect lookup failed", err)
-		http.Error(w, "Couldn't reach LastRank for this player.", http.StatusBadGateway)
+		http.Error(w, lastRankFailure(err, "Couldn't reach LastRank for this player."), http.StatusBadGateway)
 		return
 	}
 

@@ -8,6 +8,8 @@
   <title>{{.Title}}</title>
   <link rel="stylesheet" href="{{asset "/styles.css"}}">
   <script src="{{asset "/theme.js"}}"></script>
+  <script src="{{asset "/i18n-de.js"}}"></script>
+  <script src="{{asset "/i18n.js"}}"></script>
   {{block "head_tags" .}}{{end}}
 </head>
 <body>
@@ -180,6 +182,16 @@
     <a href="#" class="sidebar-link number-style-option" data-suffixes="metric">
       <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-letter-g"/></svg>
       1.2G — as in game
+    </a>
+    <div class="dropdown-divider"></div>
+    <div class="sidebar-section-label">Language</div>
+    <a href="#" class="sidebar-link language-option" data-language="de" translate="no">
+      <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-language"/></svg>
+      Deutsch
+    </a>
+    <a href="#" class="sidebar-link language-option" data-language="en" translate="no">
+      <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-language"/></svg>
+      English
     </a>
     {{if and .PreviewRanks (not .PreviewRank)}}
     <div class="dropdown-divider"></div>
