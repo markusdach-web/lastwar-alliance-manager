@@ -136,7 +136,8 @@ func buildBoardDetail(q rowQueryer, eventID int) (*ptBoardDetail, error) {
 		Statuses: statuses, Suggestions: store.suggestions(bd, statuses),
 		Roster: activeRoster(store.Roster), GameDate: gameDate(),
 	}
-	if bd.Type != nil && bd.Type.AbsenceRule == ruleRole && (bd.Board == nil || len(bd.Roles) == 0) {
+	// The planner holds the Desert Storm lineup only, so no other role type is offered it.
+	if bd.Type != nil && bd.Type.Short == "DS" && bd.Type.AbsenceRule == ruleRole && (bd.Board == nil || len(bd.Roles) == 0) {
 		// A battle belongs to one task force, so only that task force's lineup is
 		// offered; a legacy battle with none gets the whole planner to choose from.
 		// A board with no roles yet — one first saved from the phone, which carries

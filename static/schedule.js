@@ -799,7 +799,7 @@ function buildParticipationLink(evt) {
 // Names for an event on the exports. A Desert Storm battle carries its task force
 // — two can share a date — and the canvases draw it in the storm colours.
 function isStormEvent(evt) {
-    return evt.type_short === 'DS';
+    return evt.type_short === 'DS' || (evt.type_short === 'CS' && !!evt.task_force);
 }
 
 function eventExportNames(evt, X = IMG_EN) {
@@ -967,11 +967,11 @@ function updateEventModalForType() {
     const carriesLevel = !!(et && et.has_level);
     lvlGroup.style.display = carriesLevel ? '' : 'none';
 
-    // Task force: Desert Storm only. Cleared on a switch away, like the level, so a
+    // Task force: the two storms only. Cleared on a switch away, like the level, so a
     // hidden value can never ride along onto another type.
-    const isDS = !!(et && et.short_name === 'DS');
-    document.getElementById('event-tf-group').style.display = isDS ? '' : 'none';
-    if (!isDS) document.getElementById('event-tf-select').value = '';
+    const hasTF = !!(et && (et.short_name === 'DS' || (et.short_name === 'CS' && et.is_system)));
+    document.getElementById('event-tf-group').style.display = hasTF ? '' : 'none';
+    if (!hasTF) document.getElementById('event-tf-select').value = '';
     checkEventDayRule();
 
     // Clearing the input is load-bearing, not tidiness. The group only HIDES, and

@@ -121,7 +121,7 @@ func loadScheduleTypeRules(q rowQuerier, typeID int) (scheduleTypeRules, error) 
 type eventCandidate struct {
 	Date      string
 	Time      string
-	TaskForce *string // Desert Storm only: "A" or "B"
+	TaskForce *string // Desert Storm and Canyon Storm: "A" or "B"
 	// KeepMissingTaskForce lets an UPDATE of a legacy Desert Storm row (migrated
 	// from storm_attendance with no task force) through without supplying one —
 	// the level rule grandfathers an untouched value the same way. Never set on a
@@ -134,8 +134,8 @@ type eventCandidate struct {
 }
 
 func validateEventRules(q rowQuerier, tr scheduleTypeRules, c eventCandidate, excludeID int) (string, error) {
-	if c.TaskForce != nil && tr.Short != "DS" {
-		return "Only Desert Storm events carry a task force", nil
+	if c.TaskForce != nil && !carriesTaskForce(tr) {
+		return "Only Desert Storm and Canyon Storm events carry a task force", nil
 	}
 	if tr.IsSystem {
 		if msg, err := validateSystemEventRules(q, tr.Short, c, excludeID); err != nil || msg != "" {
@@ -146,6 +146,12 @@ func validateEventRules(q rowQuerier, tr scheduleTypeRules, c eventCandidate, ex
 		return validateEncounterWindow(q, tr.Name, *tr.ServerEventID, c.Date)
 	}
 	return "", nil
+}
+
+// carriesTaskForce reports whether a type's battles are fought per task force. Canyon Storm
+// needs the system flag too: a custom type may already use the short name CS.
+func carriesTaskForce(tr scheduleTypeRules) bool {
+	return tr.Short == "DS" || (tr.Short == "CS" && tr.IsSystem)
 }
 
 func validateSystemEventRules(q rowQuerier, short string, c eventCandidate, excludeID int) (string, error) {
@@ -163,6 +169,8 @@ func validateSystemEventRules(q rowQuerier, short string, c eventCandidate, excl
 		return validateZSGap(q, excludeID, date)
 	case "DS":
 		return validateDesertStorm(q, c, excludeID)
+	case "CS":
+		return validateStormTaskForce(q, "CS", "Canyon Storm", c, excludeID)
 	}
 	return "", nil
 }
@@ -184,26 +192,32 @@ func validateDesertStorm(q rowQuerier, c eventCandidate, excludeID int) (string,
 				c.Date, d.Weekday(), next.Format("2006-01-02")), nil
 		}
 	}
+	return validateStormTaskForce(q, "DS", "Desert Storm", c, excludeID)
+}
+
+// validateStormTaskForce is the part both storms share: the battle names its task force,
+// and a task force fights at most one battle of that type per date.
+func validateStormTaskForce(q rowQuerier, short, name string, c eventCandidate, excludeID int) (string, error) {
 	if c.TaskForce == nil {
 		if c.KeepMissingTaskForce {
 			return "", nil
 		}
-		return "Desert Storm needs a task force, A or B", nil
+		return name + " needs a task force, A or B", nil
 	}
 	tf := *c.TaskForce
 	if tf != "A" && tf != "B" {
-		return "Desert Storm's task force must be A or B", nil
+		return name + "'s task force must be A or B", nil
 	}
 	var n int
 	if err := q.QueryRow(`SELECT COUNT(*) FROM schedule_events se
 		JOIN schedule_event_types t ON t.id = se.event_type_id
-		WHERE t.short_name = 'DS' AND se.event_date = ? AND se.task_force = ? AND se.id != ?
+		WHERE t.short_name = ? AND se.event_date = ? AND se.task_force = ? AND se.id != ?
 		  AND se.status != 'cancelled'`,
-		c.Date, tf, excludeID).Scan(&n); err != nil {
+		short, c.Date, tf, excludeID).Scan(&n); err != nil {
 		return "", err
 	}
 	if n > 0 {
-		return "Desert Storm Task Force " + tf + " is already scheduled on " + c.Date, nil
+		return name + " Task Force " + tf + " is already scheduled on " + c.Date, nil
 	}
 	return "", nil
 }
@@ -1271,7 +1285,7 @@ func insertScheduleEvent(actor *AuthUser, req scheduleEventCreate) (id int64, us
 		req.SeasonID, req.Status, boolToInt(req.LeadershipOnly), boolToInt(showOnMain), req.ReferenceURL)
 	if isUniqueViolation(err) && req.TaskForce != nil {
 		// Lost a race with an identical create; the index is the backstop.
-		return 0, "Desert Storm Task Force " + *req.TaskForce + " is already scheduled on " + req.EventDate, http.StatusBadRequest, nil
+		return 0, typeName + " Task Force " + *req.TaskForce + " is already scheduled on " + req.EventDate, http.StatusBadRequest, nil
 	}
 	if err != nil {
 		slog.Error("insertScheduleEvent insert", "error", err)
@@ -1413,16 +1427,16 @@ func updateScheduleEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// A Desert Storm row keeps its task force unless the request names another; a
+	// A Desert Storm or Canyon Storm row keeps its task force unless the request names another; a
 	// row of any other type has none. Only an untouched legacy row may stay blank.
 	keepMissingTF := false
-	if tr.Short == "DS" {
+	if carriesTaskForce(tr) {
 		if req.TaskForce == nil {
 			req.TaskForce = old.TaskForce
 			keepMissingTF = old.TaskForce == nil && req.EventTypeID == old.EventTypeID
 		}
 	} else if req.TaskForce != nil && req.EventTypeID == old.EventTypeID {
-		// Stale client field on a non-DS row: the validator names the rule.
+		// Stale client field on a row without one: the validator names the rule.
 	} else {
 		req.TaskForce = nil
 	}
@@ -1533,7 +1547,7 @@ func updateScheduleEvent(w http.ResponseWriter, r *http.Request) {
 		    season_id=?, status=?, leadership_only=?, show_on_main=?, reference_url=? WHERE id=?`,
 		req.EventDate, req.EventTypeID, req.EventTime, newAllDayInt, req.Level, req.Notes, req.TaskForce, now,
 		newSeason, newStatus, boolToInt(newLeader), boolToInt(newShow), newURL, id); isUniqueViolation(err) && req.TaskForce != nil {
-		http.Error(w, "Desert Storm Task Force "+*req.TaskForce+" is already scheduled on "+req.EventDate, http.StatusBadRequest)
+		http.Error(w, typeName+" Task Force "+*req.TaskForce+" is already scheduled on "+req.EventDate, http.StatusBadRequest)
 		return
 	} else if err != nil {
 		slog.Error("updateScheduleEvent update", "error", err)

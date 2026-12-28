@@ -199,7 +199,7 @@ type seasonConflict struct {
 }
 
 // scheduleConflictShorts are the system events a season event must keep clear of.
-var scheduleConflictShorts = map[string]bool{"MG": true, "LS": true, "ZS": true, "DS": true}
+var scheduleConflictShorts = map[string]bool{"MG": true, "LS": true, "ZS": true, "DS": true, "CS": true}
 
 func hhmmMinutes(s string) (int, bool) {
 	t, err := time.Parse("15:04", s)
