@@ -136,8 +136,9 @@ func buildBoardDetail(q rowQueryer, eventID int) (*ptBoardDetail, error) {
 		Statuses: statuses, Suggestions: store.suggestions(bd, statuses),
 		Roster: activeRoster(store.Roster), GameDate: gameDate(),
 	}
-	// The planner holds the Desert Storm lineup only, so no other role type is offered it.
-	if bd.Type != nil && bd.Type.Short == "DS" && bd.Type.AbsenceRule == ruleRole && (bd.Board == nil || len(bd.Roles) == 0) {
+	// The battle's own storm week is offered first. Without one, Desert Storm falls back to the
+	// planner, which holds no other storm's lineup.
+	if bd.Type != nil && stormKinds[bd.Type.Short].Name != "" && bd.Type.AbsenceRule == ruleRole && (bd.Board == nil || len(bd.Roles) == 0) {
 		// A battle belongs to one task force, so only that task force's lineup is
 		// offered; a legacy battle with none gets the whole planner to choose from.
 		// A board with no roles yet — one first saved from the phone, which carries
@@ -146,7 +147,10 @@ func buildBoardDetail(q rowQueryer, eventID int) (*ptBoardDetail, error) {
 		if bd.Event.TaskForce != nil {
 			tf = *bd.Event.TaskForce
 		}
-		prefill, err := loadRolePrefill(q, tf)
+		prefill, err := stormWeekRoles(q, bd.Type.Short, bd.Event.EventDate, tf)
+		if err == nil && len(prefill) == 0 && bd.Type.Short == "DS" {
+			prefill, err = loadRolePrefill(q, tf)
+		}
 		if err != nil {
 			return nil, err
 		}

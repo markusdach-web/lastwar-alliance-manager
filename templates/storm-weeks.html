@@ -1,0 +1,175 @@
+{{define "head_tags"}}
+<link rel="stylesheet" href="{{asset "/table-utils.css"}}">
+<link rel="stylesheet" href="{{asset "/storm-weeks.css"}}">
+{{end}}
+
+{{define "header_text"}}
+    <h1>
+        {{if eq .ActivePage "canyon-storm"}}
+        <svg width="18" height="18" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-mountain"/></svg>
+        Canyon Storm
+        {{else}}
+        <svg width="18" height="18" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-bolt"/></svg>
+        Desert Storm
+        {{end}}
+    </h1>
+    <h2>Weekly lineups for both teams</h2>
+{{end}}
+
+{{define "content"}}
+{{if .Permissions.ManageStorm}}
+<div class="action-bar sw-bar">
+    <button type="button" id="sw-bans" class="btn btn-secondary"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-ban"/></svg> Bans</button>
+    <button type="button" id="sw-rel" class="btn btn-secondary"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-chart-bar"/></svg> <span id="sw-rel-label">Reliability</span></button>
+    <button type="button" id="sw-new" class="btn btn-primary"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-plus"/></svg> New week</button>
+</div>
+{{end}}
+
+<div id="sw-lineup">
+    <div class="sw-nav" id="sw-nav" style="display:none;">
+        <button type="button" id="sw-prev" class="btn btn-secondary" aria-label="Previous week"><svg width="16" height="16" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-chevron-left"/></svg></button>
+        <div class="sw-week"><strong id="sw-week-no"></strong><span id="sw-week-date"></span></div>
+        <button type="button" id="sw-next" class="btn btn-secondary" aria-label="Next week"><svg width="16" height="16" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-chevron-right"/></svg></button>
+    </div>
+    <p id="sw-empty" class="sw-empty">Loading...</p>
+    {{if .Permissions.ManageStorm}}
+    <div class="sw-state" id="sw-state" style="display:none;">
+        <span id="sw-saved" class="sw-pill" role="status"></span>
+        <span id="sw-booked" class="sw-pill"></span>
+        <button type="button" id="sw-apply" class="btn btn-secondary btn-sm"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-alert-triangle"/></svg> <span id="sw-apply-label"></span></button>
+        <button type="button" id="sw-notes" class="btn btn-secondary btn-sm">Notes</button>
+        <button type="button" id="sw-delete" class="btn btn-danger btn-sm">Delete week</button>
+        <p id="sw-notes-text" class="sw-notes-text"></p>
+    </div>
+    <p class="sw-legend" id="sw-legend" style="display:none;">
+        <span>🟢 reliability</span>
+        <span>📅 deployments in the last 6 weeks</span>
+        <span>▶ other weeks as starter</span>
+        <span>⇄ other weeks as substitute</span>
+        <span>⛔ banned</span>
+        <span>⏳ team power not updated for 14+ days (d = days, — = never)</span>
+    </p>
+    {{end}}
+    <div id="sw-teams" class="sw-teams"></div>
+</div>
+
+{{if .Permissions.ManageStorm}}
+<section id="sw-reliability" class="card" style="display:none;">
+    <h3>Reliability by player</h3>
+    <p class="sw-legend">Only weeks whose absences were booked count. Green from 80%, yellow from 50%, red below.</p>
+    <div class="tab-toolbar">
+        <div class="filter-search-wrap quick-search">
+            <input type="text" id="sw-rel-search" class="form-input" placeholder="Search members..." aria-label="Search members..." autocomplete="off">
+            <button type="button" id="sw-rel-search-clear" style="display:none;" aria-label="Clear search"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-x"/></svg></button>
+        </div>
+    </div>
+    <div class="table-scroll">
+        <table class="data-table" id="sw-rel-table" data-export-csv="storm-reliability.csv" translate="no">
+            <thead><tr>
+                <th data-sort="rank">Rank</th>
+                <th data-sort="name">Member</th>
+                <th data-sort="starts" data-sort-type="number" data-sort-first="desc">As starter</th>
+                <th data-sort="subs" data-sort-type="number" data-sort-first="desc">As substitute</th>
+                <th data-sort="counted" data-sort-type="number" data-sort-first="desc">Counted weeks</th>
+                <th data-sort="present" data-sort-type="number" data-sort-first="desc">Present</th>
+                <th data-sort="absent" data-sort-type="number" data-sort-first="desc">Absent</th>
+                <th data-sort="trust" data-sort-type="number" data-sort-first="desc">Reliability</th>
+            </tr></thead>
+            <tbody id="sw-rel-tbody"></tbody>
+        </table>
+    </div>
+</section>
+{{end}}
+{{end}}
+
+{{define "scripts"}}
+<div id="sw-config" data-kind="{{if eq .ActivePage "canyon-storm"}}CS{{else}}DS{{end}}"
+     data-can-manage="{{if .Permissions.ManageStorm}}true{{else}}false{{end}}"
+     data-can-hive="{{if or .Permissions.ViewHive .Permissions.ManageHive}}true{{else}}false{{end}}"
+     data-today="{{.GameToday}}" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.mini.min.js"></script>
+<script src="{{asset "/table-utils.js"}}"></script>
+<script src="{{asset "/storm-weeks.js"}}"></script>
+{{end}}
+
+{{define "modals"}}
+{{if .Permissions.ManageStorm}}
+<div id="sw-week-modal" class="modal">
+    <div class="modal-content">
+        <h2 id="sw-week-title">New week</h2>
+        <form id="sw-week-form">
+            <div class="form-group" id="sw-week-pick">
+                <label for="sw-week-date-input">Calendar week</label>
+                <select id="sw-week-date-input" class="form-input"></select>
+            </div>
+            <div class="form-group">
+                <label for="sw-week-notes">Notes</label>
+                <textarea id="sw-week-notes" class="form-input" rows="4" maxlength="2000"></textarea>
+            </div>
+            <div class="modal-actions">
+                <button type="submit" class="btn btn-primary">Save</button>
+                <button type="button" class="btn btn-secondary sw-close">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="sw-hive-modal" class="modal">
+    <div class="modal-content">
+        <h2>Compare with hive plan</h2>
+        <div class="form-group">
+            <label for="sw-hive-plan">Plan</label>
+            <select id="sw-hive-plan" class="form-input" translate="no"></select>
+        </div>
+        <div id="sw-hive-result"></div>
+        <div class="modal-actions">
+            <a href="/hive" class="btn btn-secondary">Hive Planner</a>
+            <button type="button" class="btn btn-secondary sw-close">Close</button>
+        </div>
+    </div>
+</div>
+
+<div id="sw-ban-modal" class="modal">
+    <div class="modal-content sw-wide">
+        <h2>Bans for Desert and Canyon Storm</h2>
+        <p class="help-text">Banned members can still be placed, but they are marked with ⛔ in the lists and their place turns red. A ban applies to every week its dates touch.</p>
+        <form id="sw-ban-form" class="sw-ban-form">
+            <div class="form-group"><label for="sw-ban-member">Member</label><select id="sw-ban-member" class="form-input" translate="no" required></select></div>
+            <div class="form-group"><label for="sw-ban-from">From</label><input type="date" id="sw-ban-from" class="form-input" required></div>
+            <div class="form-group"><label for="sw-ban-length">Duration</label><select id="sw-ban-length" class="form-input">
+                <option value="7">1 week</option><option value="14" selected>2 weeks</option><option value="28">4 weeks</option><option value="">Own end date</option>
+            </select></div>
+            <div class="form-group"><label for="sw-ban-to">To</label><input type="date" id="sw-ban-to" class="form-input" required></div>
+            <div class="form-group sw-ban-kinds">
+                <label><input type="checkbox" id="sw-ban-desert" checked> Desert Storm</label>
+                <label><input type="checkbox" id="sw-ban-canyon" checked> Canyon Storm</label>
+            </div>
+            <div class="form-group sw-ban-reason"><label for="sw-ban-reason">Reason (optional)</label><input type="text" id="sw-ban-reason" class="form-input" maxlength="300"></div>
+            <button type="submit" class="btn btn-primary">Add ban</button>
+        </form>
+        <div class="tab-toolbar">
+            <div class="filter-search-wrap quick-search">
+                <input type="text" id="sw-ban-search" class="form-input" placeholder="Search members..." aria-label="Search members..." autocomplete="off">
+                <button type="button" id="sw-ban-search-clear" style="display:none;" aria-label="Clear search"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-x"/></svg></button>
+            </div>
+            <label><input type="checkbox" id="sw-ban-old"> Show expired</label>
+        </div>
+        <div class="table-scroll">
+            <table class="data-table" id="sw-ban-table" data-export-csv="storm-bans.csv" translate="no">
+                <thead><tr>
+                    <th data-sort="name">Member</th>
+                    <th data-sort="kinds">Applies to</th>
+                    <th data-sort="from">From</th>
+                    <th data-sort="to">To</th>
+                    <th data-sort="status">Status</th>
+                    <th data-sort="reason">Reason</th>
+                    <th data-no-export></th>
+                </tr></thead>
+                <tbody id="sw-ban-tbody"></tbody>
+            </table>
+        </div>
+        <div class="modal-actions"><button type="button" class="btn btn-secondary sw-close">Close</button></div>
+    </div>
+</div>
+{{end}}
+{{end}}

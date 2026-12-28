@@ -900,6 +900,18 @@ func buildRouter() *mux.Router {
 	router.HandleFunc("/api/storm-assignments/{taskForce}", authMiddleware(requirePermission("manage_storm", deleteStormAssignments))).Methods("DELETE")
 
 	// Storm TF config
+	// Storm weeks: Desert and Canyon Storm lineups by week, reliability, bans.
+	router.HandleFunc("/api/storm-weeks", authMiddleware(requireAnyPermission([]string{"view_storm", "manage_storm"}, getStormWeeks))).Methods("GET")
+	router.HandleFunc("/api/storm-weeks", authMiddleware(requirePermission("manage_storm", createStormWeek))).Methods("POST")
+	router.HandleFunc("/api/storm-weeks/reliability", authMiddleware(requirePermission("manage_storm", getStormReliability))).Methods("GET")
+	router.HandleFunc("/api/storm-weeks/{id:[0-9]+}", authMiddleware(requireAnyPermission([]string{"view_storm", "manage_storm"}, getStormWeek))).Methods("GET")
+	router.HandleFunc("/api/storm-weeks/{id:[0-9]+}", authMiddleware(requirePermission("manage_storm", updateStormWeek))).Methods("PUT")
+	router.HandleFunc("/api/storm-weeks/{id:[0-9]+}", authMiddleware(requirePermission("manage_storm", deleteStormWeek))).Methods("DELETE")
+	router.HandleFunc("/api/storm-weeks/{id:[0-9]+}/apply", authMiddleware(requirePermission("manage_storm", applyStormWeek))).Methods("POST")
+	router.HandleFunc("/api/storm-bans", authMiddleware(requirePermission("manage_storm", getStormBans))).Methods("GET")
+	router.HandleFunc("/api/storm-bans", authMiddleware(requirePermission("manage_storm", createStormBan))).Methods("POST")
+	router.HandleFunc("/api/storm-bans/{id:[0-9]+}", authMiddleware(requirePermission("manage_storm", deleteStormBan))).Methods("DELETE")
+
 	router.HandleFunc("/api/storm/config",
 		authMiddleware(getStormConfig)).Methods("GET")
 	router.HandleFunc("/api/storm/config",
@@ -1036,6 +1048,8 @@ func buildRouter() *mux.Router {
 		"/dyno":               "dyno",
 		"/rankings":           "rankings",
 		"/storm":              "storm",
+		"/desert-storm":       "desert-storm",
+		"/canyon-storm":       "canyon-storm",
 		"/vs":                 "vs",
 		"/upload":             "upload",
 		"/settings":           "settings",
@@ -1073,6 +1087,8 @@ func buildRouter() *mux.Router {
 				"dyno":               data.Permissions.ViewDyno,
 				"rankings":           data.Permissions.ViewRankings,
 				"storm":              data.Permissions.ViewStorm,
+				"desert-storm":       data.Permissions.ViewStorm || data.Permissions.ManageStorm,
+				"canyon-storm":       data.Permissions.ViewStorm || data.Permissions.ManageStorm,
 				"vs":                 data.Permissions.ViewVSPoints,
 				"upload":             data.Permissions.ViewUpload,
 				"settings":           data.Permissions.ManageSettings,
@@ -1102,7 +1118,11 @@ func buildRouter() *mux.Router {
 				return
 			}
 
-			renderTemplate(w, r, tmpl+".html", data)
+			file := tmpl
+			if tmpl == "desert-storm" || tmpl == "canyon-storm" {
+				file = "storm-weeks" // one page for both; ActivePage says which
+			}
+			renderTemplate(w, r, file+".html", data)
 		}).Methods("GET")
 
 		router.HandleFunc(p+".html", func(w http.ResponseWriter, r *http.Request) {

@@ -129,6 +129,14 @@ The **Duel League** tab of the VS Hub page tracks alliance-vs-alliance Duel Leag
 - **Dashboard Integration**: The Overview Dashboard's Diplomacy Card surfaces active allies and their tags at a glance without navigating to the full page.
 - **Permission-Gated Access**: Separate `view_allies` (R4/R5 default) and `manage_allies` (R5 default) permissions control read vs. write access.
 
+### 🏜️ Desert and Canyon Storm Weeks
+- **Weekly lineups:** Each storm has its own page with one lineup per week: Team A and Team B with 20 starters and 10 substitutes each. The member lists show reliability, recent deployments, T1 power and how old that figure is; a member can be placed only once a week. Edits save by themselves, and a save never overwrites one somebody else made in the meantime. Needs `view_storm` to see the lineup and results, `manage_storm` for everything else.
+- **Results and absences:** Mark a win or loss per team and who did not show up, then book the week. Only booked weeks count towards reliability, and a booking can be taken back.
+- **Reliability:** Per member: weeks as starter and substitute, present, absent and the percentage present, sortable and exportable.
+- **Bans:** Ban a member from one or both storms for a period. A ban only warns: the member is marked in the lists and their place turns red.
+- **Hive plan comparison:** Lists starters missing on a hive plan and members on the plan who are not starting.
+- **Battle recording:** Recording a battle's result offers that week's lineup as the roles.
+
 ### 🐝 Hive Planner
 - **Hive plans:** Lay out where every member's base stands around a centre, on the game's tile grid (a base covers 3×3 tiles). Drag bases to move or swap them, place members from the list, add buildings and reserved spots, and undo. Keep several plans side by side; a save never overwrites one somebody else saved in the meantime. Needs `view_hive` to look, `manage_hive` to change.
 - **Coordinates:** Enter the centre's map coordinates and every base shows its own, on the plan and in an exportable table.

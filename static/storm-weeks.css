@@ -1,0 +1,92 @@
+/* Desert Storm and Canyon Storm: one week's lineup for both teams. */
+.sw-bar { justify-content: flex-end; flex-wrap: wrap; }
+
+.sw-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(16px, 6vw, 56px);
+    margin-bottom: 14px;
+}
+.sw-week { display: flex; flex-direction: column; align-items: center; min-width: 8.5em; }
+.sw-week strong { color: var(--color-primary); font-size: 1.25rem; }
+.sw-empty { padding: 30px 0; color: var(--color-text-muted); text-align: center; }
+
+.sw-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.sw-pill {
+    padding: 4px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--bg-primary);
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+}
+.sw-pill.good { border-color: var(--color-success); color: var(--color-success); }
+.sw-pill.bad { border-color: var(--color-danger); color: var(--color-danger); }
+.sw-notes-text { flex-basis: 100%; margin: 0; color: var(--text-secondary); white-space: pre-wrap; }
+.sw-notes-text:empty { display: none; }
+.sw-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    margin: 0 0 14px;
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+}
+
+.sw-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px; }
+.sw-team { min-width: 0; margin: 0; padding: clamp(12px, 2vw, 20px); }
+.sw-team-head, .sw-role-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sw-team-head h3 { margin: 0 auto 0 0; }
+.sw-result.win { border-color: var(--color-success); background: var(--color-success-bg); color: var(--color-success); }
+.sw-result.loss { border-color: var(--color-danger); background: var(--color-danger-bg); color: var(--color-danger); }
+.sw-count { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.sw-hive { margin-top: 10px; }
+
+.sw-role-head { margin: 16px 0 6px; }
+.sw-role-head h4 { margin: 0 auto 0 0; }
+.sw-ranks { display: flex; flex-wrap: wrap; gap: 4px; font-size: 0.8rem; }
+.sw-ranks span { padding: 1px 6px; border: 1px solid var(--border-color); border-radius: 4px; }
+.sw-ranks .none { opacity: 0.45; }
+
+.sw-slot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+    padding: 3px 6px;
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--border-color);
+    border-radius: 6px;
+}
+.sw-slot .sw-no { width: 1.9em; color: var(--color-text-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.sw-slot select { flex: 1; min-width: 0; padding: 5px 6px; font-size: 0.88rem; font-weight: 600; text-overflow: ellipsis; }
+.sw-slot select option { color: var(--text-primary); }
+.sw-slot .sw-name { flex: 1; padding: 4px 0; font-weight: 600; }
+.sw-slot.good select { color: var(--color-success); }
+.sw-slot.mid select { color: var(--color-warning); }
+.sw-slot.low select { color: var(--color-danger); }
+.sw-slot.absent, .sw-slot.banned { border-left-color: var(--color-danger); background: var(--color-danger-bg); }
+.sw-absent { flex: none; }
+.sw-absent[aria-pressed="true"] { background: var(--color-danger); color: var(--bg-primary); }
+
+.sw-sums { width: 100%; margin-top: 14px; font-variant-numeric: tabular-nums; }
+.sw-trust { font-weight: 600; }
+.sw-trust.good { color: var(--color-success); }
+.sw-trust.mid { color: var(--color-warning); }
+.sw-trust.low { color: var(--color-danger); }
+.sw-trust.none { color: var(--color-text-muted); }
+
+.sw-wide { max-width: min(960px, 95vw); }
+.sw-ban-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    align-items: end;
+    gap: 0 12px;
+    margin-bottom: 18px;
+}
+.sw-ban-kinds { display: flex; flex-direction: column; gap: 4px; }
+.sw-ban-kinds label { display: flex; align-items: center; gap: 6px; margin: 0; }
+.sw-ban-kinds input { width: auto; margin: 0; }
+.sw-ban-reason { grid-column: 1 / -1; }
+.sw-names { margin: 0 0 12px; padding-left: 1.2em; }
