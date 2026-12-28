@@ -35,7 +35,7 @@ const townSpread = 0.4
 
 // Countries lists the country codes with a directory, sorted.
 func Countries() []string {
-	files, _ := data.ReadDir("data")
+	files, _ := data.ReadDir("tables")
 	out := make([]string, 0, len(files))
 	for _, f := range files {
 		out = append(out, strings.TrimSuffix(f.Name(), ".tsv.gz"))
