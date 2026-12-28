@@ -858,6 +858,10 @@ func buildRouter() *mux.Router {
 	registerMobileRoutes(router)
 
 	// Dyno
+	router.HandleFunc("/api/member-map", authMiddleware(requireAnyPermission([]string{"view_member_map", "manage_member_map"}, getMemberMap))).Methods("GET")
+	router.HandleFunc("/api/member-map/places", authMiddleware(requirePermission("manage_member_map", searchMapPlaces))).Methods("GET")
+	router.HandleFunc("/api/member-map/{id:[0-9]+}", authMiddleware(requirePermission("manage_member_map", saveMemberLocation))).Methods("PUT")
+	router.HandleFunc("/api/member-map/{id:[0-9]+}", authMiddleware(requirePermission("manage_member_map", deleteMemberLocation))).Methods("DELETE")
 	router.HandleFunc("/api/hive/layouts", authMiddleware(requireAnyPermission([]string{"view_hive", "manage_hive"}, getHiveLayouts))).Methods("GET")
 	router.HandleFunc("/api/hive/layouts/{id:[0-9]+}", authMiddleware(requireAnyPermission([]string{"view_hive", "manage_hive"}, getHiveLayout))).Methods("GET")
 	router.HandleFunc("/api/hive/members", authMiddleware(requireAnyPermission([]string{"view_hive", "manage_hive"}, getHiveMembers))).Methods("GET")
@@ -932,6 +936,8 @@ func buildRouter() *mux.Router {
 	router.HandleFunc("/api/hero-power-history", authMiddleware(getHeroPowerHistory)).Methods("GET")
 	router.HandleFunc("/api/hero-power-history", authMiddleware(requirePermission("manage_members", addHeroPowerRecord))).Methods("POST")
 	router.HandleFunc("/api/team-power-history", authMiddleware(getTeamPowerHistory)).Methods("GET")
+	router.HandleFunc("/api/team-power-history/import", authMiddleware(requirePermission("manage_members", importTeamHistory))).Methods("POST")
+	router.HandleFunc("/api/members/{id:[0-9]+}/team-power-history", authMiddleware(getMemberTeamHistory)).Methods("GET")
 	router.HandleFunc("/api/kill-history", authMiddleware(getKillHistory)).Methods("GET")
 	router.HandleFunc("/api/kill-history", authMiddleware(requirePermission("manage_members", postKillHistory))).Methods("POST")
 	// HQ level + profession level are history-only, current derived from the latest
@@ -1032,6 +1038,7 @@ func buildRouter() *mux.Router {
 		"/season-hub":         "season-hub",
 		"/comms":              "comms",
 		"/hive":               "hive",
+		"/member-map":         "member-map",
 	}
 
 	for path, templateName := range pages {
@@ -1064,6 +1071,7 @@ func buildRouter() *mux.Router {
 				"season-hub":         data.Permissions.ViewSeasonHub,
 				"files":              data.Permissions.ViewFiles,
 				"hive":               data.Permissions.ViewHive || data.Permissions.ManageHive,
+				"member-map":         data.Permissions.ViewMemberMap || data.Permissions.ManageMemberMap,
 				"comms":              data.Permissions.ViewComms || data.Permissions.ViewPolls,
 			}
 

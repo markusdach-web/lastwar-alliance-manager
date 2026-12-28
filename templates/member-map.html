@@ -1,0 +1,91 @@
+{{define "head_tags"}}
+<link rel="stylesheet" href="{{asset "/table-utils.css"}}">
+<link rel="stylesheet" href="{{asset "/member-map.css"}}">
+{{end}}
+
+{{define "header_text"}}
+    <h1>
+        <svg width="18" height="18" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-map-pin"/></svg>
+        Member Map
+    </h1>
+    <h2>Where our members live</h2>
+{{end}}
+
+{{define "content"}}
+<section class="mmap" id="mmap">
+    <canvas id="mmap-canvas" aria-hidden="true"></canvas>
+    <div class="mmap-markers" id="mmap-markers" translate="no"></div>
+    <div class="mmap-tools">
+        <button type="button" id="mmap-in" title="Zoom in" aria-label="Zoom in"><svg width="18" height="18" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-plus"/></svg></button>
+        <button type="button" id="mmap-out" title="Zoom out" aria-label="Zoom out"><svg width="18" height="18" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-minus"/></svg></button>
+        <button type="button" id="mmap-fit" title="Show all members" aria-label="Show all members"><svg width="18" height="18" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-users"/></svg></button>
+        <button type="button" id="mmap-world" title="Whole world" aria-label="Whole world"><svg width="18" height="18" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-world"/></svg></button>
+        <button type="button" id="mmap-full" title="Full screen" aria-label="Full screen"><svg width="18" height="18" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-maximize"/></svg></button>
+    </div>
+    <div class="mmap-legend">
+        <span class="mmap-rank-R5">R5</span><span class="mmap-rank-R4">R4</span><span class="mmap-rank-R3">R3</span><span class="mmap-rank-R2">R2</span><span class="mmap-rank-R1">R1</span>
+        <span class="is-country">Country only</span>
+    </div>
+    <div class="mmap-credit" translate="no">Natural Earth · <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0)</div>
+</section>
+
+<section class="card">
+    <div class="tab-toolbar mmap-bar">
+        <div class="filter-search-wrap quick-search">
+            <input type="text" id="mmap-search" class="form-input" placeholder="Search members..." aria-label="Search members..." autocomplete="off">
+            <button type="button" id="mmap-search-clear" style="display:none;" aria-label="Clear search"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-x"/></svg></button>
+        </div>
+        <span id="mmap-count" class="tab-count"></span>
+        {{if .Permissions.ManageMemberMap}}
+        <button type="button" id="mmap-add" class="btn btn-primary btn-sm">Add place</button>
+        {{end}}
+    </div>
+    <div class="table-scroll">
+        <table class="data-table" id="mmap-table" data-export-csv="member-map.csv" translate="no">
+            <thead><tr>
+                <th data-sort="name">Member</th><th data-sort="rank">Rank</th><th data-sort="place">Place</th><th data-sort="land">Country</th><th data-sort="precision">Accuracy</th>
+                {{if .Permissions.ManageMemberMap}}<th data-no-export></th>{{end}}
+            </tr></thead>
+            <tbody id="mmap-tbody"></tbody>
+        </table>
+    </div>
+</section>
+{{end}}
+
+{{define "scripts"}}
+<div id="mmap-config" data-can-manage="{{if .Permissions.ManageMemberMap}}true{{else}}false{{end}}" data-world="{{asset "/world-map.json"}}" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.mini.min.js"></script>
+<script src="{{asset "/table-utils.js"}}"></script>
+<script src="{{asset "/member-map.js"}}"></script>
+{{end}}
+
+{{define "modals"}}
+{{if .Permissions.ManageMemberMap}}
+<div id="mmap-modal" class="modal">
+    <div class="modal-content">
+        <h2>Place on the map</h2>
+        <form id="mmap-form">
+            <div class="form-group">
+                <label for="mmap-member">Member</label>
+                <select id="mmap-member" class="form-input" translate="no" required></select>
+            </div>
+            <div class="form-group">
+                <label for="mmap-country">Country</label>
+                <select id="mmap-country" class="form-input" translate="no" required></select>
+            </div>
+            <div class="form-group" id="mmap-place-group">
+                <label for="mmap-place">Postcode or town (optional)</label>
+                <input type="text" id="mmap-place" class="form-input" autocomplete="off" translate="no">
+                <div id="mmap-hits" class="mmap-hits" translate="no"></div>
+                <div class="field-hint">Leave empty to show only the country. Enter only what the member has agreed to share.</div>
+            </div>
+            <div class="modal-actions">
+                <button type="submit" class="btn btn-primary">Save</button>
+                <button type="button" id="mmap-remove" class="btn btn-danger">Remove</button>
+                <button type="button" id="mmap-cancel" class="btn btn-secondary">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+{{end}}
+{{end}}

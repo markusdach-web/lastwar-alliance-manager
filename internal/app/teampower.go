@@ -95,25 +95,35 @@ func isRosterBackfill(asOf string) (bool, error) {
 	return newer, err
 }
 
-// recordTeamPower appends a team's reading unless it equals the one before it, and reports
-// whether it wrote. at works as in recordHistoryIfChanged: "" is now, otherwise the reading
-// is compared with the latest at or before that time and stored under it.
+// recordTeamPower is recordTeamReading for a source that doesn't know the team's type.
 func recordTeamPower(q historyExecer, memberID, team int, power int64, source, at string) (bool, error) {
+	return recordTeamReading(q, memberID, team, power, "", source, at)
+}
+
+// recordTeamReading appends a team's reading unless it equals the one before it, and reports
+// whether it wrote. at works as in recordHistoryIfChanged: "" is now, otherwise the reading
+// is compared with the latest at or before that time and stored under it. A type completes
+// an equal reading that has none; a different type at the same power is a new reading.
+func recordTeamReading(q historyExecer, memberID, team int, power int64, typ, source, at string) (bool, error) {
 	if at == "" {
 		at = time.Now().UTC().Format(sqliteTimeLayout)
 	}
-	var cur int64
-	err := q.QueryRow(`SELECT power FROM team_power_history
+	var curID, cur int64
+	var curType string
+	err := q.QueryRow(`SELECT id, power, type FROM team_power_history
 		WHERE member_id = ? AND team = ? AND datetime(recorded_at) <= datetime(?)
-		ORDER BY datetime(recorded_at) DESC, id DESC LIMIT 1`, memberID, team, at).Scan(&cur)
+		ORDER BY datetime(recorded_at) DESC, id DESC LIMIT 1`, memberID, team, at).Scan(&curID, &cur, &curType)
 	if err != nil && err != sql.ErrNoRows {
 		return false, err
 	}
-	if err == nil && cur == power {
-		return false, nil
+	if err == nil && cur == power && (typ == "" || curType == "" || typ == curType) {
+		if typ != "" && curType == "" {
+			_, err = q.Exec(`UPDATE team_power_history SET type = ? WHERE id = ?`, typ, curID)
+		}
+		return false, err
 	}
-	_, err = q.Exec(`INSERT INTO team_power_history (member_id, team, power, source, recorded_at) VALUES (?, ?, ?, ?, ?)`,
-		memberID, team, power, source, at)
+	_, err = q.Exec(`INSERT INTO team_power_history (member_id, team, power, type, source, recorded_at) VALUES (?, ?, ?, ?, ?, ?)`,
+		memberID, team, power, typ, source, at)
 	return err == nil, err
 }
 
@@ -169,6 +179,19 @@ type teamsRequest struct {
 	Types  [teamCount]string `json:"types"`  // "" clears the type
 }
 
+// problem names the first value out of range, or "".
+func (req teamsRequest) problem() string {
+	for i := range teamCount {
+		if req.Powers[i] < 0 || req.Powers[i] > 1e12 {
+			return fmt.Sprintf("T%d power is out of range", i+1)
+		}
+		if req.Types[i] != "" && !slices.Contains(ValidTeamTypes, req.Types[i]) {
+			return fmt.Sprintf("T%d type is not one of %s", i+1, strings.Join(ValidTeamTypes, ", "))
+		}
+	}
+	return ""
+}
+
 // updateMemberTeams saves a member's T1–T4. PUT /api/members/{id}/teams
 func updateMemberTeams(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.Atoi(mux.Vars(r)["id"])
@@ -195,15 +218,9 @@ func saveTeams(w http.ResponseWriter, r *http.Request, memberID int) {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		return
 	}
-	for i := range teamCount {
-		if req.Powers[i] < 0 || req.Powers[i] > 1e12 {
-			http.Error(w, fmt.Sprintf("T%d power is out of range", i+1), http.StatusBadRequest)
-			return
-		}
-		if req.Types[i] != "" && !slices.Contains(ValidTeamTypes, req.Types[i]) {
-			http.Error(w, fmt.Sprintf("T%d type is not one of %s", i+1, strings.Join(ValidTeamTypes, ", ")), http.StatusBadRequest)
-			return
-		}
+	if msg := req.problem(); msg != "" {
+		http.Error(w, msg, http.StatusBadRequest)
+		return
 	}
 
 	var name string
@@ -249,7 +266,7 @@ func writeTeams(memberID int, req teamsRequest, oldPowers [teamCount]int64, oldT
 	var changes []string
 	for i := range teamCount {
 		if p := req.Powers[i]; p > 0 && p != oldPowers[i] {
-			if _, err := recordTeamPower(tx, memberID, i+1, p, "manual", ""); err != nil {
+			if _, err := recordTeamReading(tx, memberID, i+1, p, req.Types[i], "manual", ""); err != nil {
 				return nil, err
 			}
 			changes = append(changes, fmt.Sprintf("T%d power: %d → %d", i+1, oldPowers[i], p))

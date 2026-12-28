@@ -81,3 +81,29 @@
 #donations-conflict-table td:not(:first-child) {
     white-space: nowrap;
 }
+
+/* Teams tab: a member's name opens their history. */
+.team-name-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-accent);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.team-name-btn:hover { text-decoration: underline; }
+
+.team-history-chart {
+    position: relative;
+    height: clamp(200px, 32vh, 320px);
+    margin-bottom: 16px;
+}
+
+.team-history-table { max-height: 34vh; }
+
+.team-history-type {
+    display: block;
+    color: var(--color-text-muted);
+}

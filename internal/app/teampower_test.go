@@ -4,11 +4,15 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/gorilla/mux"
 )
 
 func TestTeamFromHeader(t *testing.T) {
@@ -208,5 +212,66 @@ func TestImportDatedRosters(t *testing.T) {
 	confirmMemberUpdates(w, asTestAdmin(httptest.NewRequest("POST", "/", bytes.NewReader(body))))
 	if w.Code != http.StatusBadRequest {
 		t.Errorf("future date: %d, want 400", w.Code)
+	}
+}
+
+// Readings taken over from elsewhere land under their own time, between what is stored,
+// and a second run adds nothing. A type somebody set by hand stays.
+func TestImportTeamHistory(t *testing.T) {
+	f := setupMobileTestDB(t)
+	if _, err := db.Exec(`INSERT INTO team_power_history (member_id, team, power, source, recorded_at) VALUES (?, 1, 41000000, 'csv', '2026-12-20 12:00:00')`, f.other); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO member_team_types (member_id, team, type) VALUES (?, 1, 'Tank Hybrid')`, f.other); err != nil {
+		t.Fatal(err)
+	}
+	send := func(rows string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		importTeamHistory(w, asTestAdmin(httptest.NewRequest("POST", "/api/team-power-history/import", strings.NewReader(`{"rows":[`+rows+`]}`))))
+		return w
+	}
+	row := func(at, powers, types string) string {
+		return fmt.Sprintf(`{"member_id":%d,"recorded_at":"%s","powers":[%s],"types":[%s]}`, f.other, at, powers, types)
+	}
+	// Newest first, as the source lists them; the 20.12. reading is the stored one.
+	rows := row("2026-12-20T14:21:00+01:00", "41000000,31000000,0,0", `"Tank","Aircraft","",""`) + "," +
+		row("2026-11-23T10:23:00+01:00", "39000000,31000000,0,0", `"Tank","Missile","",""`)
+	for i, want := range []string{`{"unchanged":1,"written":3}`, `{"unchanged":4,"written":0}`} {
+		if w := send(rows); w.Code != http.StatusOK || strings.TrimSpace(w.Body.String()) != want {
+			t.Fatalf("run %d: %d %s", i, w.Code, w.Body.String())
+		}
+	}
+	if n := countRows(t, `SELECT COUNT(*) FROM team_power_history WHERE team = 1 AND recorded_at = '2026-11-23 09:23:00' AND type = 'Tank'`); n != 1 {
+		t.Error("the November reading is not stored under its time in UTC")
+	}
+	if n := countRows(t, `SELECT COUNT(*) FROM team_power_history WHERE source = 'csv' AND type = 'Tank'`); n != 1 {
+		t.Error("the stored reading did not get its type")
+	}
+	types, _ := teamTypes()
+	if types[f.other] != [teamCount]string{"Tank Hybrid", "Aircraft", "", ""} {
+		t.Errorf("types = %v", types[f.other])
+	}
+
+	before := countRows(t, `SELECT COUNT(*) FROM team_power_history`)
+	bad := row("2026-11-01T10:00:00Z", "1000000,0,0,0", `"","","",""`)
+	for _, rows := range []string{
+		bad + "," + strings.Replace(bad, fmt.Sprintf(`"member_id":%d`, f.other), `"member_id":99999`, 1),
+		bad + "," + row("2999-01-01T00:00:00Z", "1000000,0,0,0", `"","","",""`),
+		bad + "," + row("2026-11-02T10:00:00Z", "1000000,0,0,0", `"Bicycle","","",""`),
+	} {
+		if w := send(rows); w.Code != http.StatusBadRequest {
+			t.Errorf("code %d for %s", w.Code, rows)
+		}
+	}
+	if n := countRows(t, `SELECT COUNT(*) FROM team_power_history`); n != before {
+		t.Error("a refused import left rows behind")
+	}
+
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest("GET", "/", nil)
+	getMemberTeamHistory(w, mux.SetURLVars(r, map[string]string{"id": strconv.Itoa(f.other)}))
+	var got []TeamPowerReading
+	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || len(got) != 4 || got[0].RecordedAt != "2026-11-23T09:23:00Z" {
+		t.Errorf("history = %+v, %v", got, err)
 	}
 }

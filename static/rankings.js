@@ -81,6 +81,13 @@ function buildTeamRow(s) {
     tr.dataset.search = s.member_name + ' ' + s.member_rank;
 
     const [tdName, tdRank] = buildNameRankCells(s.member_name, s.member_rank);
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'team-name-btn';
+    open.title = 'Show history';
+    open.append(...tdName.childNodes);
+    open.addEventListener('click', () => openTeamHistory(s));
+    tdName.appendChild(open);
 
     const powerCell = (power, title) => {
         const td = document.createElement('td');
@@ -101,6 +108,100 @@ function buildTeamRow(s) {
     tr.append(tdName, tdRank, ...s.powers.map((p, i) => powerCell(p, s.types[i])), tdTotal,
         deltaCell(s.delta_7d), deltaCell(s.delta_30d), buildLastUpdatedCell(s.last_recorded_at));
     return tr;
+}
+
+// One member's readings: a line per team, and a table with a row per time of reading.
+let teamHistory = [];
+
+async function openTeamHistory(s) {
+    let readings;
+    try {
+        const response = await fetch(`${API_BASE}/members/${s.member_id}/team-power-history`);
+        if (!response.ok) throw new Error('Failed to load team history');
+        readings = await response.json();
+    } catch (error) {
+        console.error('Error:', error);
+        showToast('Failed to load data.', 'error');
+        return;
+    }
+    // Importing a roster repeats a value under the file's date; only changes are history.
+    const last = {};
+    teamHistory = readings.filter(r => {
+        const same = last[r.team] && last[r.team].power === r.power && (!r.type || last[r.team].type === r.type);
+        if (!same) last[r.team] = r;
+        return !same;
+    });
+    setLabeledName(document.getElementById('team-history-title'), 'T1–T4 history: ', s.member_name);
+
+    const rows = new Map();
+    teamHistory.forEach(r => {
+        if (!rows.has(r.recorded_at)) rows.set(r.recorded_at, {});
+        rows.get(r.recorded_at)[r.team] = r;
+    });
+    document.getElementById('team-history-tbody').replaceChildren(...[...rows].reverse().map(([at, teams]) => {
+        const tr = document.createElement('tr');
+        const when = document.createElement('td');
+        when.textContent = new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+        tr.appendChild(when);
+        [1, 2, 3, 4].forEach(team => {
+            const td = document.createElement('td');
+            const r = teams[team];
+            td.textContent = r ? formatCompact(r.power) : '—';
+            if (r && r.type) {
+                const type = document.createElement('small');
+                type.className = 'team-history-type';
+                type.textContent = r.type;
+                td.appendChild(type);
+            }
+            tr.appendChild(td);
+        });
+        return tr;
+    }));
+    document.getElementById('team-history-modal').style.display = 'flex';
+    renderTeamHistoryChart();
+}
+
+function renderTeamHistoryChart() {
+    if (charts.teamHistory) charts.teamHistory.destroy();
+    const p = getChartPalette();
+    const day = ms => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    charts.teamHistory = new Chart(document.getElementById('team-history-chart').getContext('2d'), {
+        type: 'line',
+        data: {
+            datasets: [p.accent, p.success, p.warning, p.danger].map((color, i) => ({
+                label: 'T' + (i + 1),
+                data: teamHistory.filter(r => r.team === i + 1).map(r => ({ x: Date.parse(r.recorded_at), y: r.power, type: r.type })),
+                borderColor: color,
+                backgroundColor: color,
+                borderWidth: 2,
+                pointRadius: 3,
+            })).filter(d => d.data.length),
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'nearest', intersect: false },
+            scales: {
+                x: { type: 'linear', grid: { display: false }, ticks: { maxTicksLimit: 7, callback: day } },
+                y: { ticks: { callback: value => formatCompact(value) } },
+            },
+            plugins: {
+                legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8 } },
+                tooltip: {
+                    callbacks: {
+                        title: items => (items.length ? day(items[0].parsed.x) : ''),
+                        label: c => ` ${c.dataset.label}: ${formatCompact(c.parsed.y)}` + (c.raw.type ? ' · ' + I18n.t(c.raw.type) : ''),
+                    },
+                },
+            },
+        },
+    });
+}
+
+function closeTeamHistory() {
+    document.getElementById('team-history-modal').style.display = '';
+    if (charts.teamHistory) charts.teamHistory.destroy();
+    charts.teamHistory = null;
 }
 
 // --- Tab 3: Troop Kills ---
@@ -1131,12 +1232,14 @@ window.addEventListener('themechange', () => {
     Chart.defaults.color = p.text;
     if (rawGrowthData.length) renderCompositionCharts();
     if (currentVsWeek) renderVSWeek(currentVsWeek);
+    if (charts.teamHistory) renderTeamHistoryChart();
 });
 
 // The VS chart's y-axis ticks are drawn on a canvas, which setNumberSuffixes' text swap can't
 // reach — redraw them when the user switches between B and G.
 window.addEventListener('numberstylechange', () => {
     if (currentVsWeek) renderVSWeek(currentVsWeek);
+    if (charts.teamHistory) renderTeamHistoryChart();
 });
 
 // --- Initialization ---
@@ -1148,6 +1251,7 @@ document.addEventListener('DOMContentLoaded', () => {
         loadGrowthData();
         loadVSData();
         loadTeamData();
+        document.getElementById('team-history-close').addEventListener('click', closeTeamHistory);
         loadKillData();
         loadHQData();
         loadProfessionData();

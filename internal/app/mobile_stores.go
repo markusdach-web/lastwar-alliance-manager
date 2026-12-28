@@ -177,6 +177,7 @@ var mobileExcludedTables = map[string]string{
 	"update_outcomes":                    "app data: which host-update results reached the activity log",
 	"hive_layouts":                       "officer planning: hive plans drawn on the web",
 	"hive_items":                         "officer planning: what stands where on a hive plan",
+	"member_locations":                   "typed on the web: where members say they live; the game shows none of it",
 	"member_team_types":                  "typed on the web beside the team powers; no scanner reads it",
 	"team_power_history":                 "imported on the web from the alliance's own roster export; no scanner reads it",
 	"member_aliases":                     "app data: officers' name-resolution mappings, written alongside scans by save_aliases",
