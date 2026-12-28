@@ -3,6 +3,10 @@
 // for whatever the page fills in. Add a line here when a page gains a new text; a missing
 // line shows the English.
 window.I18N_DE = {
+    "Found online": "Online gefunden",
+    "No matches on server {0}": "Keine Treffer auf Server {0}",
+    "Values from lastintel.io": "Werte von lastintel.io",
+    "Could not reach lastintel for that search": "lastintel war für diese Suche nicht erreichbar",
     "\"{0}\" is used by {1} file. Remove it from them and delete the tag?": "„{0}“ wird von {1} Datei verwendet. Dort entfernen und Schlagwort löschen?",
     "\"{0}\" is used by {1} files. Remove it from them and delete the tag?": "„{0}“ wird von {1} Dateien verwendet. Dort entfernen und Schlagwort löschen?",
     "\"{0}\" is used by {1} file{2}. Remove it from them and delete the tag?": "„{0}“ wird von {1} Datei(en) verwendet. Dort entfernen und das Schlagwort löschen?",

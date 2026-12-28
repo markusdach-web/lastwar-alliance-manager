@@ -660,6 +660,8 @@ type VSLeagueAllianceSearchResult struct {
 	PowerRank  *int    `json:"power_rank"`
 	KillsRank  *int    `json:"kills_rank"`
 	CapturedAt *string `json:"captured_at"`
+	// Source is "lastintel" on a hit from there (which has no LastRank id); empty is LastRank.
+	Source string `json:"source,omitempty"`
 }
 
 // LastRankPendingChange is one queued Phase-1 decision.

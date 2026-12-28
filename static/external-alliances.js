@@ -247,11 +247,11 @@
                 return 'Enter the server number — LastRank search matches it strictly.';
             },
             remoteSearch: q => api('GET', '/api/external-alliances/search?q=' + encodeURIComponent(q)
-                + '&server=' + encodeURIComponent(server.value.trim())).then(list => list || []),
+                + '&without_id=1&server=' + encodeURIComponent(server.value.trim())).then(list => list || []),
             localHead: 'In your registry',
-            remoteHead: 'From LastRank',
-            searchingText: 'Searching LastRank…',
-            emptyText: () => 'No LastRank matches on server ' + server.value.trim() + '.',
+            remoteHead: 'Found online',
+            searchingText: 'Searching…',
+            emptyText: () => 'No matches on server ' + server.value.trim() + '.',
             position: field => {
                 if (!field) return;
                 const cell = field.closest('.vsl-field') || field;
@@ -271,15 +271,17 @@
                     };
                 }
                 return {
-                    label: (x.tag ? '[' + x.tag + '] ' : '') + (x.name || x.lastrank_id.slice(0, 8)),
+                    label: (x.tag ? '[' + x.tag + '] ' : '') + (x.name || (x.lastrank_id || '').slice(0, 8)),
                     meta: [x.server != null ? 'S' + x.server : null, x.power != null ? formatCompact(x.power) + ' pw' : null,
-                        x.kills != null ? formatCompact(x.kills) + ' k' : null].filter(Boolean).join(' · '),
+                        x.kills != null ? formatCompact(x.kills) + ' k' : null,
+                        x.source === 'lastintel' ? 'lastintel.io' : null].filter(Boolean).join(' · '),
                     onPick: async r => {
                         if (r.tag) tag.value = r.tag;
                         if (r.name) name.value = r.name;
                         if (r.server != null) server.value = r.server;
                         if (r.power != null) power.value = r.power;
                         if (r.kills != null) kills.value = r.kills;
+                        if (!r.lastrank_id) { note.textContent = 'Values from lastintel.io'; return; }
                         lastrankId = r.lastrank_id; lr.value = r.lastrank_id;
                         note.textContent = 'Confirming…';
                         try { applySnapshot(await api('POST', '/api/external-alliances/lookup', { url: r.lastrank_id })); }

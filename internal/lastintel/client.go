@@ -1,0 +1,123 @@
+// Package lastintel reads alliances from lastintel.io through the interface that site
+// publishes for programs: tools called as JSON-RPC over HTTP at mcp.lastintel.io
+// (documented at https://lastintel.io/mcp).
+//
+// As in internal/lastrank, the endpoint, client and limiter are unexported, so no caller can
+// reach the service outside the shared pace. Its anonymous allowance is a few hundred calls a
+// day; nothing here retries.
+//
+// Its terms ask for written permission before its data is shown inside another product. The
+// app therefore calls this package only when the operator has switched it on.
+package lastintel
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"time"
+
+	"golang.org/x/time/rate"
+)
+
+var (
+	endpoint   = "https://mcp.lastintel.io"
+	limiter    = rate.NewLimiter(rate.Every(time.Second), 1)
+	httpClient = &http.Client{Timeout: 10 * time.Second}
+)
+
+// maxBody bounds a response; a full alliance roster is about 25 KB.
+const maxBody = 4 << 20
+
+// ErrUpstream wraps every failure: transport, status, protocol or a refused call.
+var ErrUpstream = errors.New("lastintel upstream error")
+
+// Alliance is one alliance hit of the search. ID is lastintel's own opaque id, unrelated to
+// LastRank's or the game's.
+type Alliance struct {
+	Type     string `json:"type"`
+	ID       string `json:"id"`
+	URL      string `json:"url"`
+	Name     string `json:"name"`
+	Tag      string `json:"tag"`
+	ServerID int    `json:"serverId"`
+	Power    *int64 `json:"power"`
+	Kills    *int64 `json:"kills"`
+}
+
+// SearchAlliances finds alliances by tag or name, on one server when server is not nil.
+func SearchAlliances(ctx context.Context, query string, server *int, limit int) ([]Alliance, error) {
+	args := map[string]any{"query": query, "limit": limit}
+	if server != nil {
+		args["warzones"] = []int{*server}
+	}
+	var out struct {
+		Items []Alliance `json:"items"`
+	}
+	if err := call(ctx, "search_commanders_and_alliances", args, &out); err != nil {
+		return nil, err
+	}
+	alliances := make([]Alliance, 0, len(out.Items))
+	for _, a := range out.Items { // the search mixes players in
+		if a.Type == "alliance" {
+			alliances = append(alliances, a)
+		}
+	}
+	return alliances, nil
+}
+
+func call(ctx context.Context, tool string, args map[string]any, out any) error {
+	if err := limiter.Wait(ctx); err != nil {
+		return fmt.Errorf("%w: throttle wait: %v", ErrUpstream, err)
+	}
+	body, err := json.Marshal(map[string]any{
+		"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+		"params": map[string]any{"name": tool, "arguments": args},
+	})
+	if err != nil {
+		return fmt.Errorf("%w: encode request: %v", ErrUpstream, err)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
+	if err != nil {
+		return fmt.Errorf("%w: build request: %v", ErrUpstream, err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json, text/event-stream")
+	req.Header.Set("MCP-Protocol-Version", "2025-06-18")
+	req.Header.Set("User-Agent", "alliance-manager/1.0")
+
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrUpstream, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("%w: status %d for %s", ErrUpstream, resp.StatusCode, tool)
+	}
+	var env struct {
+		Error *struct {
+			Code    int    `json:"code"`
+			Message string `json:"message"`
+		} `json:"error"`
+		Result struct {
+			IsError bool            `json:"isError"`
+			Content json.RawMessage `json:"structuredContent"`
+		} `json:"result"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxBody)).Decode(&env); err != nil {
+		return fmt.Errorf("%w: decode %s: %v", ErrUpstream, tool, err)
+	}
+	if env.Error != nil {
+		return fmt.Errorf("%w: %s: %d %s", ErrUpstream, tool, env.Error.Code, env.Error.Message)
+	}
+	if env.Result.IsError {
+		return fmt.Errorf("%w: %s refused: %.300s", ErrUpstream, tool, env.Result.Content)
+	}
+	if err := json.Unmarshal(env.Result.Content, out); err != nil {
+		return fmt.Errorf("%w: decode %s result: %v", ErrUpstream, tool, err)
+	}
+	return nil
+}
