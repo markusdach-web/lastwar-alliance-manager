@@ -19,7 +19,7 @@ WORKDIR /app
 # concurrent per-architecture compiles of a multi-arch build. If that is ever
 # disproved, `sharing=locked` on the mounts is the fallback.
 COPY go.mod go.sum ./
-RUN --mount=type=cache,target=/go/pkg/mod \
+RUN --mount=type=cache,id=s/d0e72e73-5b9c-4c62-a46c-d09ce2e79483-/go/pkg/mod,target=/go/pkg/mod \
     go mod download
 
 # Copy the rest of the application
@@ -45,8 +45,8 @@ ARG TARGETARCH
 # whenever the gha layer cache misses. That is a deliberate trade — the rebuild
 # a human waits on is the one worth optimising, and buildkit-cache-dance
 # machinery to carry these mounts across CI runs is not worth its complexity.
-RUN --mount=type=cache,target=/root/.cache/go-build \
-    --mount=type=cache,target=/go/pkg/mod \
+RUN --mount=type=cache,id=s/d0e72e73-5b9c-4c62-a46c-d09ce2e79483-/root/.cache/go-build,target=/root/.cache/go-build \
+    --mount=type=cache,id=s/d0e72e73-5b9c-4c62-a46c-d09ce2e79483-/go/pkg/mod,target=/go/pkg/mod \
     CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH go build \
     -ldflags "-X lastwar-alliance/internal/app.appVersion=${APP_VERSION} -X lastwar-alliance/internal/app.appCommit=${APP_COMMIT}" \
     -o alliance-manager ./cmd/server
