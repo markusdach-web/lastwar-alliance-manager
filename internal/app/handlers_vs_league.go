@@ -1991,7 +1991,7 @@ func searchExternalAlliancesLastRank(w http.ResponseWriter, r *http.Request) {
 	var results []VSLeagueAllianceSearchResult
 	var err error
 	// A caller that can use a hit without a LastRank id (the registry's add/edit modal) says so.
-	if r.URL.Query().Get("without_id") == "1" && lastIntelEnabled() {
+	if r.URL.Query().Get("without_id") == "1" && lastIntelEnabledFor(getAuthUser(r)) {
 		if results, err = lastIntelSearchAlliances(ctx, q, server, 20); err != nil {
 			slog.Error("lastintel alliance search failed", "error", err)
 			http.Error(w, "Could not reach lastintel for that search", http.StatusBadGateway)

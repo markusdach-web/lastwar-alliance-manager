@@ -10,10 +10,21 @@ import (
 	"lastwar-alliance/internal/lastintel"
 )
 
-// lastIntelEnabled is the operator's switch. Off by default: lastintel's terms ask for
-// written permission before its data is shown inside another product.
-func lastIntelEnabled() bool {
-	return strings.EqualFold(strings.TrimSpace(os.Getenv("LASTINTEL")), "on") && !demoMode()
+// lastIntelEnabledFor is the operator's switch, LASTINTEL: "on" for everyone who may manage
+// external alliances, "admins" for administrators only, anything else off. Off by default:
+// lastintel's terms ask for written permission before its data is shown inside another
+// product. Whoever it is off for keeps the LastRank search.
+func lastIntelEnabledFor(user *AuthUser) bool {
+	if demoMode() || user == nil {
+		return false
+	}
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("LASTINTEL"))) {
+	case "on":
+		return true
+	case "admins":
+		return user.IsAdmin
+	}
+	return false
 }
 
 // lastIntelSearchAlliances maps lastintel's hits into the picker's shape. They carry no
