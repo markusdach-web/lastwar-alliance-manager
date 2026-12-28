@@ -858,6 +858,13 @@ func buildRouter() *mux.Router {
 	registerMobileRoutes(router)
 
 	// Dyno
+	router.HandleFunc("/api/hive/layouts", authMiddleware(requireAnyPermission([]string{"view_hive", "manage_hive"}, getHiveLayouts))).Methods("GET")
+	router.HandleFunc("/api/hive/layouts/{id:[0-9]+}", authMiddleware(requireAnyPermission([]string{"view_hive", "manage_hive"}, getHiveLayout))).Methods("GET")
+	router.HandleFunc("/api/hive/members", authMiddleware(requireAnyPermission([]string{"view_hive", "manage_hive"}, getHiveMembers))).Methods("GET")
+	router.HandleFunc("/api/hive/layouts", authMiddleware(requirePermission("manage_hive", createHiveLayout))).Methods("POST")
+	router.HandleFunc("/api/hive/layouts/{id:[0-9]+}", authMiddleware(requirePermission("manage_hive", updateHiveLayout))).Methods("PUT")
+	router.HandleFunc("/api/hive/layouts/{id:[0-9]+}", authMiddleware(requirePermission("manage_hive", deleteHiveLayout))).Methods("DELETE")
+
 	router.HandleFunc("/api/dyno-recommendations", authMiddleware(getDynoRecommendations)).Methods("GET")
 	router.HandleFunc("/api/dyno-recommendations", authMiddleware(createDynoRecommendation)).Methods("POST")
 	router.HandleFunc("/api/dyno-recommendations/{id}", authMiddleware(deleteDynoRecommendation)).Methods("DELETE")
@@ -1024,6 +1031,7 @@ func buildRouter() *mux.Router {
 		"/activity":           "activity",
 		"/season-hub":         "season-hub",
 		"/comms":              "comms",
+		"/hive":               "hive",
 	}
 
 	for path, templateName := range pages {
@@ -1055,6 +1063,7 @@ func buildRouter() *mux.Router {
 				"accountability":     data.Permissions.ViewAccountability,
 				"season-hub":         data.Permissions.ViewSeasonHub,
 				"files":              data.Permissions.ViewFiles,
+				"hive":               data.Permissions.ViewHive || data.Permissions.ManageHive,
 				"comms":              data.Permissions.ViewComms || data.Permissions.ViewPolls,
 			}
 

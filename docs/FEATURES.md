@@ -121,6 +121,12 @@ The **Duel League** tab of the VS Hub page tracks alliance-vs-alliance Duel Leag
 - **Dashboard Integration**: The Overview Dashboard's Diplomacy Card surfaces active allies and their tags at a glance without navigating to the full page.
 - **Permission-Gated Access**: Separate `view_allies` (R4/R5 default) and `manage_allies` (R5 default) permissions control read vs. write access.
 
+### 🐝 Hive Planner
+- **Hive plans:** Lay out where every member's base stands around a centre, on the game's tile grid (a base covers 3×3 tiles). Drag bases to move or swap them, place members from the list, add buildings and reserved spots, and undo. Keep several plans side by side; a save never overwrites one somebody else saved in the meantime. Needs `view_hive` to look, `manage_hive` to change.
+- **Coordinates:** Enter the centre's map coordinates and every base shows its own, on the plan and in an exportable table.
+- **Strongest to the centre:** Re-seats the members already on a plan by total team power, keeping the spots.
+- **Image:** Save a plan as a PNG to share in the game chat.
+
 ### 🌩️ Desert Storm Planner
 - **Task Force Configuration**: Set up two Task Forces (A/B) with custom time slots for coordinated Storm events.
 - **Member Registration**: Members self-register for Storm participation; leaders get a live view of sign-ups by TF.

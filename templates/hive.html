@@ -1,0 +1,118 @@
+{{define "head_tags"}}
+<link rel="stylesheet" href="{{asset "/table-utils.css"}}">
+<link rel="stylesheet" href="{{asset "/hive.css"}}">
+{{end}}
+
+{{define "header_text"}}
+    <h1>
+        <svg width="18" height="18" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-layout-grid"/></svg>
+        Hive Planner
+    </h1>
+    <h2>Who stands where</h2>
+{{end}}
+
+{{define "content"}}
+<div class="action-bar hive-bar">
+    <select id="hive-select" class="form-input" aria-label="Plan" translate="no"></select>
+    {{if .Permissions.ManageHive}}
+    <button type="button" id="hive-save" class="btn btn-primary" disabled>Save</button>
+    <button type="button" id="hive-undo" class="btn btn-secondary" disabled>Undo</button>
+    <button type="button" id="hive-new" class="btn btn-secondary">New plan</button>
+    <button type="button" id="hive-copy" class="btn btn-secondary">Save as copy</button>
+    <button type="button" id="hive-edit" class="btn btn-secondary">Name &amp; coordinates</button>
+    <button type="button" id="hive-delete" class="btn btn-danger">Delete</button>
+    {{end}}
+    <button type="button" id="hive-png" class="btn btn-secondary">
+        <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-download"/></svg> Image (PNG)
+    </button>
+</div>
+
+<div class="hive-layout">
+    {{if .Permissions.ManageHive}}
+    <aside class="card hive-side">
+        <div id="hive-selected" class="hive-selected"></div>
+        <div class="hive-tools">
+            <button type="button" id="hive-add-building" class="btn btn-secondary btn-sm">Add building</button>
+            <button type="button" id="hive-add-reserved" class="btn btn-secondary btn-sm">Reserve spot</button>
+            <button type="button" id="hive-arrange" class="btn btn-secondary btn-sm">Strongest to the centre</button>
+        </div>
+        <h3>Not placed <span id="hive-unplaced-count" class="tab-count"></span></h3>
+        <div class="filter-search-wrap quick-search">
+            <input type="text" id="hive-search" class="form-input" placeholder="Search members..." aria-label="Search members..." autocomplete="off">
+            <button type="button" id="hive-search-clear" style="display:none;" aria-label="Clear search"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-x"/></svg></button>
+        </div>
+        <div id="hive-list" class="hive-list" translate="no"></div>
+    </aside>
+    {{end}}
+
+    <section class="card hive-main">
+        <div class="hive-view">
+            <label>Show
+                <select id="hive-line" class="form-input">
+                    <option value="total">Total power</option>
+                    <option value="t1">T1 power</option>
+                    <option value="pos">Coordinates</option>
+                    <option value="none">Name only</option>
+                </select>
+            </label>
+            {{if .Permissions.ManageHive}}
+            <label><input type="checkbox" id="hive-snap" checked> Snap to rows</label>
+            {{end}}
+            <span class="hive-zoom">
+                <button type="button" id="hive-out" class="btn btn-secondary btn-sm" aria-label="Zoom out">−</button>
+                <button type="button" id="hive-in" class="btn btn-secondary btn-sm" aria-label="Zoom in">+</button>
+            </span>
+        </div>
+        <div class="hive-scroll" id="hive-scroll"><canvas id="hive-board" translate="no"></canvas></div>
+        {{if .Permissions.ManageHive}}
+        <p class="hive-hint">Drag a base to move it, or onto another base to swap the two. On a phone, tap a base or a name, then tap its new spot.</p>
+        {{end}}
+    </section>
+</div>
+
+<section class="card">
+    <h3>Positions</h3>
+    <div class="table-scroll">
+        <table class="data-table" id="hive-table" data-export-csv="hive-positions.csv" translate="no">
+            <thead><tr><th>Member</th><th>Rank</th><th>X</th><th>Y</th></tr></thead>
+            <tbody id="hive-tbody"></tbody>
+        </table>
+    </div>
+</section>
+{{end}}
+
+{{define "scripts"}}
+<div id="hive-config" data-can-manage="{{if .Permissions.ManageHive}}true{{else}}false{{end}}" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.mini.min.js"></script>
+<script src="{{asset "/table-utils.js"}}"></script>
+<script src="{{asset "/hive.js"}}"></script>
+{{end}}
+
+{{define "modals"}}
+<div id="hive-modal" class="modal">
+    <div class="modal-content">
+        <h2 id="hive-modal-title">Plan</h2>
+        <form id="hive-form">
+            <div class="form-group">
+                <label for="hive-name">Name</label>
+                <input type="text" id="hive-name" class="form-input" maxlength="60" required>
+            </div>
+            <div class="form-group">
+                <label for="hive-cx">Map coordinates of the centre (optional)</label>
+                <div class="hive-coords">
+                    <input type="number" id="hive-cx" class="form-input" min="0" max="9999" placeholder="X" aria-label="X">
+                    <input type="number" id="hive-cy" class="form-input" min="0" max="9999" placeholder="Y" aria-label="Y">
+                </div>
+                <div class="field-hint">With these, every base shows its own map coordinates.</div>
+            </div>
+            <div class="form-group">
+                <label><input type="checkbox" id="hive-yup"> Y gets larger towards the top of the map</label>
+            </div>
+            <div class="modal-actions">
+                <button type="submit" class="btn btn-primary">OK</button>
+                <button type="button" id="hive-modal-cancel" class="btn btn-secondary">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+{{end}}

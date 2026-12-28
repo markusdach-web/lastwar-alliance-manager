@@ -10,6 +10,7 @@ const ENTITY_LABELS = {
     starred_server:   'starred-mission server',
     starred_servers:  'starred-mission servers',
     schedule_translation: 'schedule image translation',
+    hive_layout:      'hive plan',
     member:           'member',
     alias:            'alias',
     user:             'user',
@@ -89,6 +90,7 @@ const ENTITY_LABELS = {
 };
 
 const ENTITY_LABELS_PLURAL = {
+    hive_layout:      'hive plans',
     member:           'members',
     alias:            'aliases',
     user:             'users',

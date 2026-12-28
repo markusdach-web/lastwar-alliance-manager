@@ -964,6 +964,8 @@ type RankPermissions struct {
 	ManageComms               bool `json:"manage_comms"`
 	ViewPolls                 bool `json:"view_polls"`
 	ManagePolls               bool `json:"manage_polls"`
+	ViewHive                  bool `json:"view_hive"`
+	ManageHive                bool `json:"manage_hive"`
 
 	// One key per report on the Reports page (reports.go → reportDefs).
 	ViewReportWeekly        bool `json:"view_report_weekly"`
@@ -1076,6 +1078,10 @@ var PermissionGroups = []PermissionGroup{
 	{Feature: "Comms", Rows: []PermissionRow{
 		{Key: "view_comms", Label: "View"},
 		{Key: "manage_comms", Label: "Manage"},
+	}},
+	{Feature: "Hive Planner", Rows: []PermissionRow{
+		{Key: "view_hive", Label: "View"},
+		{Key: "manage_hive", Label: "Manage"},
 	}},
 	{Feature: "Polls", Rows: []PermissionRow{
 		{Key: "view_polls", Label: "View"},

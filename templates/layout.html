@@ -81,6 +81,12 @@
       External Alliances
     </a>
     {{end}}
+    {{if or .Permissions.ViewHive .Permissions.ManageHive}}
+    <a href="/hive" class="sidebar-link {{if eq .ActivePage "hive"}}active{{end}}">
+      <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-layout-grid"/></svg>
+      Hive Planner
+    </a>
+    {{end}}
     {{if .Permissions.ViewAccountability}}
     <a href="/accountability" class="sidebar-link {{if eq .ActivePage "accountability"}}active{{end}}">
       <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-scale"/></svg>
