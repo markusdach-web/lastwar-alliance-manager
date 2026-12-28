@@ -4,6 +4,7 @@
 package app
 
 import (
+	"cmp"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -14,6 +15,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
+
+	"lastwar-alliance/internal/gametime"
 
 	"github.com/gorilla/mux"
 )
@@ -60,20 +64,57 @@ func parseTeamPower(raw string) (value int64, ok bool) {
 	return int64(math.Round(f)), true
 }
 
-// recordTeamPower appends a team's reading unless it equals the member's latest one.
-func recordTeamPower(q historyExecer, memberID, team int, power int64, source string) error {
+// parseRosterDate turns the game date a roster file shows into the instant its readings are
+// stored under: noon UTC of that day, or "" (now) for today or no date. A roster has no
+// time of day, and an old export may be of any age.
+func parseRosterDate(raw string, now time.Time) (string, error) {
+	today := gametime.DateOf(now)
+	if raw == "" || raw == today {
+		return "", nil
+	}
+	d, err := time.Parse(gametime.DateLayout, raw)
+	if err != nil {
+		return "", fmt.Errorf("the roster date %q is not a YYYY-MM-DD date", raw)
+	}
+	if raw > today {
+		return "", fmt.Errorf("the roster date %s is after today's game date (%s)", raw, today)
+	}
+	return d.Add(12 * time.Hour).Format(sqliteTimeLayout), nil
+}
+
+// isRosterBackfill reports whether newer power readings than asOf are already stored. Such
+// a file only fills in history: the ranks, names and members in it are out of date.
+func isRosterBackfill(asOf string) (bool, error) {
+	if asOf == "" {
+		return false, nil
+	}
+	var newer bool
+	err := db.QueryRow(`SELECT EXISTS (SELECT 1 FROM team_power_history WHERE datetime(recorded_at) > datetime(?1))
+		OR EXISTS (SELECT 1 FROM squad_power_history WHERE datetime(recorded_at) > datetime(?1))
+		OR EXISTS (SELECT 1 FROM power_history WHERE datetime(recorded_at) > datetime(?1))`, asOf).Scan(&newer)
+	return newer, err
+}
+
+// recordTeamPower appends a team's reading unless it equals the one before it, and reports
+// whether it wrote. at works as in recordHistoryIfChanged: "" is now, otherwise the reading
+// is compared with the latest at or before that time and stored under it.
+func recordTeamPower(q historyExecer, memberID, team int, power int64, source, at string) (bool, error) {
+	if at == "" {
+		at = time.Now().UTC().Format(sqliteTimeLayout)
+	}
 	var cur int64
-	err := q.QueryRow(`SELECT power FROM team_power_history WHERE member_id = ? AND team = ?
-		ORDER BY recorded_at DESC, id DESC LIMIT 1`, memberID, team).Scan(&cur)
+	err := q.QueryRow(`SELECT power FROM team_power_history
+		WHERE member_id = ? AND team = ? AND datetime(recorded_at) <= datetime(?)
+		ORDER BY datetime(recorded_at) DESC, id DESC LIMIT 1`, memberID, team, at).Scan(&cur)
 	if err != nil && err != sql.ErrNoRows {
-		return err
+		return false, err
 	}
 	if err == nil && cur == power {
-		return nil
+		return false, nil
 	}
-	_, err = q.Exec(`INSERT INTO team_power_history (member_id, team, power, source) VALUES (?, ?, ?, ?)`,
-		memberID, team, power, source)
-	return err
+	_, err = q.Exec(`INSERT INTO team_power_history (member_id, team, power, source, recorded_at) VALUES (?, ?, ?, ?, ?)`,
+		memberID, team, power, source, at)
+	return err == nil, err
 }
 
 // latestTeamPowers returns every member's latest power per team; index 0 is T1, 0 = none.
@@ -208,7 +249,7 @@ func writeTeams(memberID int, req teamsRequest, oldPowers [teamCount]int64, oldT
 	var changes []string
 	for i := range teamCount {
 		if p := req.Powers[i]; p > 0 && p != oldPowers[i] {
-			if err := recordTeamPower(tx, memberID, i+1, p, "manual"); err != nil {
+			if _, err := recordTeamPower(tx, memberID, i+1, p, "manual", ""); err != nil {
 				return nil, err
 			}
 			changes = append(changes, fmt.Sprintf("T%d power: %d → %d", i+1, oldPowers[i], p))
@@ -236,4 +277,89 @@ func writeTeams(memberID int, req teamsRequest, oldPowers [teamCount]int64, oldT
 		}
 	}
 	return changes, tx.Commit()
+}
+
+// TeamPowerStat is one member's row on the Tracking page's Teams tab.
+type TeamPowerStat struct {
+	MemberID       int               `json:"member_id"`
+	MemberName     string            `json:"member_name"`
+	MemberRank     string            `json:"member_rank"`
+	Powers         [teamCount]int64  `json:"powers"`
+	Types          [teamCount]string `json:"types"`
+	Total          int64             `json:"total"`
+	Delta7d        *int64            `json:"delta_7d"` // nil without a reading that old
+	Delta30d       *int64            `json:"delta_30d"`
+	LastRecordedAt string            `json:"last_recorded_at"`
+}
+
+// getTeamPowerHistory returns every active member's T1–T4 with 7- and 30-day growth.
+// GET /api/team-power-history
+func getTeamPowerHistory(w http.ResponseWriter, r *http.Request) {
+	types, err := teamTypes()
+	if err != nil {
+		slog.Error("Failed to load team types", "error", err)
+		http.Error(w, "Database error", http.StatusInternalServerError)
+		return
+	}
+	// Growth counts only teams with a reading that old, so a team recorded for the first
+	// time doesn't show as growth.
+	rows, err := db.Query(`
+		SELECT m.id, m.name, m.rank, t.team,
+			(SELECT power FROM team_power_history WHERE member_id = m.id AND team = t.team
+				ORDER BY recorded_at DESC, id DESC LIMIT 1),
+			COALESCE((SELECT power FROM team_power_history WHERE member_id = m.id AND team = t.team
+				AND recorded_at <= datetime('now', '-7 days') ORDER BY recorded_at DESC, id DESC LIMIT 1), 0),
+			COALESCE((SELECT power FROM team_power_history WHERE member_id = m.id AND team = t.team
+				AND recorded_at <= datetime('now', '-30 days') ORDER BY recorded_at DESC, id DESC LIMIT 1), 0),
+			COALESCE((SELECT recorded_at FROM team_power_history WHERE member_id = m.id ORDER BY recorded_at DESC LIMIT 1), '')
+		FROM members m
+		JOIN (SELECT DISTINCT member_id, team FROM team_power_history) t ON t.member_id = m.id
+		WHERE m.rank != 'EX'
+		ORDER BY m.id, t.team`)
+	if err != nil {
+		slog.Error("Failed to query team power history", "error", err)
+		http.Error(w, "Database error", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	result := []TeamPowerStat{}
+	for rows.Next() {
+		var s TeamPowerStat
+		var team int
+		var cur, old7, old30 int64
+		if err := rows.Scan(&s.MemberID, &s.MemberName, &s.MemberRank, &team, &cur, &old7, &old30, &s.LastRecordedAt); err != nil {
+			slog.Error("Failed to scan team power history row", "error", err)
+			http.Error(w, "Database error", http.StatusInternalServerError)
+			return
+		}
+		if n := len(result); n == 0 || result[n-1].MemberID != s.MemberID {
+			s.Types = types[s.MemberID]
+			result = append(result, s)
+		}
+		m := &result[len(result)-1]
+		m.Powers[team-1] = cur
+		m.Total += cur
+		addGrowth(&m.Delta7d, cur, old7)
+		addGrowth(&m.Delta30d, cur, old30)
+	}
+	if err := rows.Err(); err != nil {
+		slog.Error("Failed to read team power history", "error", err)
+		http.Error(w, "Database error", http.StatusInternalServerError)
+		return
+	}
+	slices.SortStableFunc(result, func(a, b TeamPowerStat) int { return cmp.Compare(b.Total, a.Total) })
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(result)
+}
+
+func addGrowth(delta **int64, cur, old int64) {
+	if old == 0 {
+		return
+	}
+	if *delta == nil {
+		*delta = new(int64)
+	}
+	**delta += cur - old
 }

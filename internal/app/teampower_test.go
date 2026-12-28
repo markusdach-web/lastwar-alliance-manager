@@ -137,3 +137,76 @@ func TestSaveTeams(t *testing.T) {
 		}
 	}
 }
+
+func confirmRoster(t *testing.T, req ConfirmRequest) ConfirmResult {
+	t.Helper()
+	body, _ := json.Marshal(req)
+	w := httptest.NewRecorder()
+	confirmMemberUpdates(w, asTestAdmin(httptest.NewRequest("POST", "/api/members/import/confirm", bytes.NewReader(body))))
+	if w.Code != http.StatusOK {
+		t.Fatalf("confirm: %d %s", w.Code, w.Body.String())
+	}
+	var res ConfirmResult
+	json.Unmarshal(w.Body.Bytes(), &res)
+	return res
+}
+
+// Dated rosters: oldest first builds the roster, and a file older than what is stored
+// only fills in history.
+func TestImportDatedRosters(t *testing.T) {
+	setupMobileTestDB(t)
+	member := func(rank string, t1, t2 int64) []DetectedMember {
+		return []DetectedMember{{Name: "Alt", Rank: rank, SquadPower: t1, TeamPowers: [teamCount]int64{t1, t2}}}
+	}
+	day := func(n int) string { return gameNow().AddDate(0, 0, n).Format("2006-01-02") }
+
+	if res := confirmRoster(t, ConfirmRequest{Members: member("R3", 40e6, 30e6), Source: "csv", AsOf: day(-20)}); res.Added != 1 || res.Readings != 2 {
+		t.Errorf("first: %+v", res)
+	}
+	if res := confirmRoster(t, ConfirmRequest{Members: member("R4", 44e6, 30e6), Source: "csv", AsOf: day(-2)}); res.Updated != 1 || res.Readings != 1 {
+		t.Errorf("second: %+v", res)
+	}
+
+	// Between the two, with an outdated rank, a member since gone, a rename and a removal.
+	var id int
+	var joined, rank string
+	db.QueryRow(`SELECT id FROM members WHERE name = 'Alt'`).Scan(&id)
+	old := append(member("R1", 42e6, 30e6), DetectedMember{Name: "Weg", Rank: "R3", TeamPowers: [teamCount]int64{1e6}})
+	res := confirmRoster(t, ConfirmRequest{Members: old, Source: "csv", AsOf: day(-10),
+		RemoveMemberIDs: []int{id}, Renames: []RenameInfo{{OldName: "Alt", NewName: "Neu"}}})
+	if res.Added+res.Updated+res.Removed != 0 || res.Readings != 1 {
+		t.Errorf("backfill: %+v", res)
+	}
+	db.QueryRow(`SELECT rank, date(joined_at) FROM members WHERE name = 'Alt'`).Scan(&rank, &joined)
+	if rank != "R4" || joined != day(-20) {
+		t.Errorf("rank %q joined %q, want R4 and %s", rank, joined, day(-20))
+	}
+	if n := countRows(t, `SELECT COUNT(*) FROM members WHERE name IN ('Weg', 'Neu')`); n != 0 {
+		t.Errorf("backfill changed the roster")
+	}
+	if latest, _ := latestTeamPowers(); latest[id][0] != 44e6 {
+		t.Errorf("latest T1 = %d, want the newest file's", latest[id][0])
+	}
+	if n := countRows(t, `SELECT COUNT(*) FROM squad_power_history WHERE source = 'csv' AND power IN (40000000, 42000000, 44000000)`); n != 3 {
+		t.Errorf("main squad rows = %d, want 3", n)
+	}
+
+	// T4 is new today: it raises the total, not the growth.
+	now := member("R4", 45e6, 30e6)
+	now[0].TeamPowers[3] = 10e6
+	confirmRoster(t, ConfirmRequest{Members: now, Source: "csv"})
+	w := httptest.NewRecorder()
+	getTeamPowerHistory(w, httptest.NewRequest("GET", "/api/team-power-history", nil))
+	var stats []TeamPowerStat
+	json.Unmarshal(w.Body.Bytes(), &stats)
+	if len(stats) != 1 || stats[0].Total != 85e6 || stats[0].Delta7d == nil || *stats[0].Delta7d != 3e6 || stats[0].Delta30d != nil {
+		t.Errorf("stats: %s", w.Body.String())
+	}
+
+	body, _ := json.Marshal(ConfirmRequest{AsOf: day(2)})
+	w = httptest.NewRecorder()
+	confirmMemberUpdates(w, asTestAdmin(httptest.NewRequest("POST", "/", bytes.NewReader(body))))
+	if w.Code != http.StatusBadRequest {
+		t.Errorf("future date: %d, want 400", w.Code)
+	}
+}

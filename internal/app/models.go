@@ -501,6 +501,7 @@ type ConfirmRequest struct {
 	// Source tags the provenance of any power/squad history written here.
 	// members.js sends 'csv'; absent/unknown → neutral 'import'.
 	Source string `json:"source,omitempty"`
+	AsOf   string `json:"as_of,omitempty"` // the game date the roster shows (YYYY-MM-DD); blank → now
 }
 
 type ConfirmResult struct {
@@ -508,6 +509,7 @@ type ConfirmResult struct {
 	Updated   int `json:"updated"`
 	Unchanged int `json:"unchanged"`
 	Removed   int `json:"removed"`
+	Readings  int `json:"readings"` // history rows written
 }
 
 type VSPoints struct {

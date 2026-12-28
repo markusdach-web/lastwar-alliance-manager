@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gorilla/mux"
 )
@@ -730,6 +731,18 @@ func importCSV(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 
+	asOf, err := parseRosterDate(r.FormValue("as_of"), time.Now())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	backfill, err := isRosterBackfill(asOf)
+	if err != nil {
+		slog.Error("importCSV: backfill check failed", "error", err)
+		http.Error(w, "Database error", http.StatusInternalServerError)
+		return
+	}
+
 	// Spreadsheet exports often start with a UTF-8 byte-order mark, which breaks a quoted
 	// first header, and German ones separate columns with semicolons.
 	buf := bufio.NewReader(file)
@@ -914,12 +927,15 @@ func importCSV(w http.ResponseWriter, r *http.Request) {
 			// This prevents the system from accidentally creating a duplicate or failing to remove them
 			detected.Name = matchedMember.Name
 
-			if !hasRank {
+			if !hasRank || backfill {
 				detected.Rank = matchedMember.Rank
 			} else if matchedMember.Rank != rank {
 				detected.RankChanged = true
 				detected.OldRank = matchedMember.Rank
 			}
+		} else if backfill {
+			errors = append(errors, fmt.Sprintf("%s is not on the roster under this name and is skipped", name))
+			continue
 		} else {
 			detected.IsNew = true
 			similarNames := []string{}
@@ -942,7 +958,7 @@ func importCSV(w http.ResponseWriter, r *http.Request) {
 		csvNames[m.Name] = true
 	}
 	for _, existing := range existingMembersByID {
-		if !csvNames[existing.Name] {
+		if !backfill && !csvNames[existing.Name] {
 			membersToRemove = append(membersToRemove, MemberToRemove{
 				ID:   existing.ID,
 				Name: existing.Name,
@@ -956,6 +972,7 @@ func importCSV(w http.ResponseWriter, r *http.Request) {
 		"members_to_remove": membersToRemove,
 		"errors":            errors,
 		"total_rows":        len(records) - startIndex,
+		"backfill":          backfill,
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -972,6 +989,27 @@ func confirmMemberUpdates(w http.ResponseWriter, r *http.Request) {
 	result := ConfirmResult{}
 	src := provenanceSource(request.Source)
 
+	asOf, err := parseRosterDate(request.AsOf, time.Now())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	backfill, err := isRosterBackfill(asOf)
+	if err != nil {
+		slog.Error("confirmMemberUpdates: backfill check failed", "error", err)
+		http.Error(w, "Database error", http.StatusInternalServerError)
+		return
+	}
+	var firstRoster bool
+	if err := db.QueryRow(`SELECT NOT EXISTS (SELECT 1 FROM members)`).Scan(&firstRoster); err != nil {
+		slog.Error("confirmMemberUpdates: roster check failed", "error", err)
+		http.Error(w, "Database error", http.StatusInternalServerError)
+		return
+	}
+	if backfill { // older than what is stored: the roster itself stays as it is
+		request.Renames, request.RemoveMemberIDs = nil, nil
+	}
+
 	for _, rename := range request.Renames {
 		db.Exec("UPDATE members SET name = ? WHERE name = ?", rename.NewName, rename.OldName)
 	}
@@ -981,10 +1019,19 @@ func confirmMemberUpdates(w http.ResponseWriter, r *http.Request) {
 		var existingRank string
 		err := db.QueryRow("SELECT id, rank FROM members WHERE name = ?", member.Name).Scan(&existingID, &existingRank)
 
-		if err == sql.ErrNoRows {
+		if err == sql.ErrNoRows && backfill {
+			continue
+		} else if err == sql.ErrNoRows {
 			// New member discovered via roster import. Use the per-member join date
-			// (from the CSV column or the preview UI) when valid; else today's game date.
-			joinDate := gameDate()
+			// (from the CSV column or the preview UI) when valid; else the roster's date,
+			// or today's game date.
+			// The first roster of an empty install says nothing about when anyone joined.
+			var joinDate any = gameDate()
+			if firstRoster {
+				joinDate = nil
+			} else if asOf != "" {
+				joinDate = request.AsOf
+			}
 			if member.JoinedAt != "" {
 				if _, perr := parseDate(member.JoinedAt); perr == nil {
 					joinDate = member.JoinedAt
@@ -996,7 +1043,7 @@ func confirmMemberUpdates(w http.ResponseWriter, r *http.Request) {
 				existingID = int(id)
 				result.Added++
 			}
-		} else if err == nil {
+		} else if err == nil && !backfill {
 			db.Exec("UPDATE members SET rank = ? WHERE id = ?", member.Rank, existingID)
 
 			if existingRank != member.Rank {
@@ -1020,16 +1067,25 @@ func confirmMemberUpdates(w http.ResponseWriter, r *http.Request) {
 				if h.val <= 0 {
 					continue
 				}
-				if _, err := recordHistoryIfChanged(db, h.table, h.col, existingID, h.val, src, ""); err != nil {
+				wrote, err := recordHistoryIfChanged(db, h.table, h.col, existingID, h.val, src, asOf)
+				if err != nil {
 					slog.Error("members import: history write failed", "table", h.table, "member_id", existingID, "error", err)
+				}
+				// The main squad's row repeats the T1 reading counted below.
+				if wrote && (h.table != "squad_power_history" || member.TeamPowers[0] == 0) {
+					result.Readings++
 				}
 			}
 			for i, p := range member.TeamPowers {
 				if p <= 0 {
 					continue
 				}
-				if err := recordTeamPower(db, existingID, i+1, p, src); err != nil {
+				wrote, err := recordTeamPower(db, existingID, i+1, p, src, asOf)
+				if err != nil {
 					slog.Error("members import: team power write failed", "team", i+1, "member_id", existingID, "error", err)
+				}
+				if wrote {
+					result.Readings++
 				}
 			}
 		}
@@ -1058,9 +1114,13 @@ func confirmMemberUpdates(w http.ResponseWriter, r *http.Request) {
 	}
 
 	total := result.Added + result.Updated + result.Removed
-	if total > 0 {
+	if total > 0 || result.Readings > 0 {
 		user := getAuthUser(r)
-		logActivity(user.ID, user.Username, "imported", "member", strconv.Itoa(total)+" member updates", false)
+		details := strconv.Itoa(result.Readings) + " new power and level readings"
+		if asOf != "" {
+			details += ", roster of " + request.AsOf
+		}
+		logActivity(user.ID, user.Username, "imported", "member", strconv.Itoa(total)+" member updates", false, details)
 	}
 
 	w.Header().Set("Content-Type", "application/json")

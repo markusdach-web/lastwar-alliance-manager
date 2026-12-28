@@ -51,6 +51,58 @@ Chart.defaults.plugins.tooltip.cornerRadius = 8;
 Chart.defaults.plugins.tooltip.titleFont = { size: 14, weight: 'bold' };
 Chart.defaults.plugins.tooltip.bodyFont = { size: 13 };
 
+// --- Teams T1–T4 ---
+function teamsMessageRow(className, text) {
+    const td = document.createElement('td');
+    td.colSpan = 10;
+    td.className = className;
+    td.textContent = text;
+    const tr = document.createElement('tr');
+    tr.appendChild(td);
+    return tr;
+}
+
+async function loadTeamData() {
+    const tbody = document.getElementById('teams-tbody');
+    try {
+        const response = await fetch(`${API_BASE}/team-power-history`);
+        if (!response.ok) throw new Error('Failed to load team data');
+        const data = await response.json();
+        tbody.replaceChildren(...(data.length ? data.map(buildTeamRow) : [teamsMessageRow('empty-state', 'No team power recorded yet.')]));
+        if (data.length) QuickSearch.apply('teams-search');
+    } catch (error) {
+        console.error('Error:', error);
+        tbody.replaceChildren(teamsMessageRow('error', 'Failed to load data.'));
+    }
+}
+
+function buildTeamRow(s) {
+    const tr = document.createElement('tr');
+    tr.dataset.search = s.member_name + ' ' + s.member_rank;
+
+    const [tdName, tdRank] = buildNameRankCells(s.member_name, s.member_rank);
+
+    const powerCell = (power, title) => {
+        const td = document.createElement('td');
+        td.textContent = power ? formatCompact(power) : '—';
+        if (power) td.dataset.exportValue = power;
+        if (title) td.title = title;
+        return td;
+    };
+    const tdTotal = powerCell(s.total);
+    tdTotal.style.fontWeight = '600';
+
+    const deltaCell = (delta) => {
+        const td = document.createElement('td');
+        td.appendChild(formatKillDelta(delta));
+        return td;
+    };
+
+    tr.append(tdName, tdRank, ...s.powers.map((p, i) => powerCell(p, s.types[i])), tdTotal,
+        deltaCell(s.delta_7d), deltaCell(s.delta_30d), buildLastUpdatedCell(s.last_recorded_at));
+    return tr;
+}
+
 // --- Tab 3: Troop Kills ---
 async function loadKillData() {
     try {
@@ -732,6 +784,11 @@ function renderVSWeek(weekDate) {
 }
 
 QuickSearch.attach({
+    input: 'teams-search', container: 'teams-tbody', rows: 'tr',
+    emptyText: 'No commanders match your search.',
+});
+
+QuickSearch.attach({
     input: 'kills-search', container: 'kills-tbody', rows: 'tr',
     emptyText: 'No commanders match your search.',
 });
@@ -1090,6 +1147,7 @@ document.addEventListener('DOMContentLoaded', () => {
         initGrowthWindows();
         loadGrowthData();
         loadVSData();
+        loadTeamData();
         loadKillData();
         loadHQData();
         loadProfessionData();

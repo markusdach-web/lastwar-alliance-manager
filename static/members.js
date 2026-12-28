@@ -1359,6 +1359,7 @@ let detectedCSVMembers = [];
 let selectedCSVMembers = new Set();
 let membersToRemove = [];
 let selectedRemoveMembers = new Set();
+let csvAsOf = ''; // the date the previewed file shows; the confirm must use the same one
 
 function setupCSVImport() {
     const importBtn = document.getElementById('import-btn');
@@ -1368,6 +1369,15 @@ function setupCSVImport() {
     const cancelBtn = document.getElementById('cancel-csv-btn');
 
     if (!importBtn || !fileInput) return;
+
+    // Exports carry their date in the name (members_20261226_….csv).
+    const asOfInput = document.getElementById('csv-as-of');
+    asOfInput.max = window.gameDateStr();
+    fileInput.addEventListener('change', () => {
+        const m = (fileInput.files[0]?.name || '').match(/(20\d{2})-?(0[1-9]|1[0-2])-?(0[1-9]|[12]\d|3[01])/);
+        const iso = m ? `${m[1]}-${m[2]}-${m[3]}` : '';
+        asOfInput.value = iso && iso <= asOfInput.max ? iso : asOfInput.max;
+    });
 
     importBtn.addEventListener('click', async () => {
         if (!canManageRanks) return;
@@ -1379,6 +1389,8 @@ function setupCSVImport() {
 
         const formData = new FormData();
         formData.append('file', file);
+        csvAsOf = asOfInput.value;
+        formData.append('as_of', csvAsOf);
         importBtn.disabled = true;
         importBtn.textContent = 'Loading...';
 
@@ -1391,7 +1403,7 @@ function setupCSVImport() {
             }
 
             const result = await response.json();
-            if (result.errors && result.errors.length > 0) displayImportError('CSV contains errors:\n' + result.errors.join('\n'));
+            if (result.errors && result.errors.length > 0) displayImportError(result.errors.join('\n'), 'Not everything could be read:');
 
             if (result.detected_members && result.detected_members.length > 0) {
                 detectedCSVMembers = result.detected_members;
@@ -1401,7 +1413,7 @@ function setupCSVImport() {
                 showCSVPreview(result);
                 modal.style.display = 'flex';
                 trapFocus(modal);
-            } else {
+            } else if (!result.errors?.length) {
                 displayImportError('No valid members found in CSV file');
             }
         } catch (error) {
@@ -1445,17 +1457,18 @@ async function doImport(selectedMembers, removeMemberIDs, renames, confirmBtn, m
         const response = await fetch('/api/members/import/confirm', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ members: selectedMembers, remove_member_ids: removeMemberIDs, renames, source: 'csv' }),
+            body: JSON.stringify({ members: selectedMembers, remove_member_ids: removeMemberIDs, renames, source: 'csv', as_of: csvAsOf }),
         });
         if (!response.ok) throw new Error('Failed to import members');
         const result = await response.json();
-        closeCSVModal();
+        releaseFocus(modal);
+        modal.style.display = 'none';
 
         const resultDiv = document.getElementById('import-result');
         resultDiv.style.display = 'block';
         resultDiv.className = 'import-result success';
         const strong = document.createElement('strong');
-        strong.textContent = `✓ Successfully imported ${result.added + result.updated} member(s)`;
+        strong.textContent = `✓ Import complete: ${result.added} added, ${result.updated} updated, ${result.readings} new reading(s)`;
         resultDiv.replaceChildren(strong);
 
         await loadMembers();
@@ -1519,6 +1532,7 @@ function showCSVPreview(result) {
         stats.appendChild(item);
     }
     summaryDiv.replaceChildren(stats);
+    document.getElementById('csv-backfill-note').style.display = result.backfill ? 'block' : 'none';
 
     // Member list
     const listDiv = document.createElement('div');
@@ -1702,12 +1716,12 @@ function showCSVPreview(result) {
     }
 }
 
-function displayImportError(message) {
+function displayImportError(message, heading = '✗ Import failed:') {
     const resultDiv = document.getElementById('import-result');
     resultDiv.style.display = 'block';
     resultDiv.className = 'import-result error';
     const strong = document.createElement('strong');
-    strong.textContent = '✗ Import failed:';
+    strong.textContent = heading;
     resultDiv.replaceChildren(strong, document.createTextNode(' ' + message));
 }
 

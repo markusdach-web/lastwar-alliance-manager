@@ -17,6 +17,7 @@
     <div class="tab-bar">
         <button class="tab-btn active" data-tab="growth"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-chart-line"/></svg> Commander Growth</button>
         <button class="tab-btn" data-tab="vs"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-swords"/></svg> VS Duel Activity</button>
+        <button class="tab-btn" data-tab="teams"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-tank"/></svg> Teams T1–T4</button>
         <button class="tab-btn" data-tab="kills"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-skull"/></svg> Troop Kills</button>
         <button class="tab-btn" data-tab="hq"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-home"/></svg> HQ Level</button>
         <button class="tab-btn" data-tab="profession"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-settings"/></svg> Profession Level</button>
@@ -131,6 +132,40 @@
             </div>
         </section>
     </div>
+    <div id="tab-teams" class="tab-content">
+        <section class="rankings-section">
+            <h3 class="icon-heading"><svg width="16" height="16" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-tank"/></svg> Team Power Leaderboard</h3>
+            <div class="tab-toolbar">
+                <div class="filter-search-wrap quick-search">
+                    <input type="text" id="teams-search" class="form-input" placeholder="Search commander..." aria-label="Search commander..." autocomplete="off">
+                    <button type="button" id="teams-search-clear" style="display:none;" aria-label="Clear search"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-x"/></svg></button>
+                </div>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table class="analytics-table" id="teams-table" data-export-csv="team-power.csv" translate="no">
+                    <thead>
+                        <tr>
+                            <th>Commander</th>
+                            <th>Rank</th>
+                            <th>T1</th>
+                            <th>T2</th>
+                            <th>T3</th>
+                            <th>T4</th>
+                            <th>Total</th>
+                            <th>7-Day Delta</th>
+                            <th>30-Day Delta</th>
+                            <th>Last Updated</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teams-tbody">
+                        <tr><td colspan="10" class="loading-msg">Loading team data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
     <div id="tab-kills" class="tab-content">
         <section class="rankings-section">
             <h3 class="icon-heading"><svg width="16" height="16" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-skull"/></svg> Troop Kills Leaderboard</h3>
