@@ -296,6 +296,10 @@ func writeTeams(memberID int, req teamsRequest, oldPowers [teamCount]int64, oldT
 	return changes, tx.Commit()
 }
 
+// totalTeams is how many teams a member's total adds up: T1–T3, as the alliance counts it.
+// TOTAL_TEAMS in static/global.js is the same number.
+const totalTeams = 3
+
 // TeamPowerStat is one member's row on the Tracking page's Teams tab.
 type TeamPowerStat struct {
 	MemberID       int               `json:"member_id"`
@@ -303,7 +307,7 @@ type TeamPowerStat struct {
 	MemberRank     string            `json:"member_rank"`
 	Powers         [teamCount]int64  `json:"powers"`
 	Types          [teamCount]string `json:"types"`
-	Total          int64             `json:"total"`
+	Total          int64             `json:"total"`     // T1–T3; T4 stands on its own
 	Powers7d       [teamCount]int64  `json:"powers_7d"` // as they were then; 0 = no reading that old
 	Powers30d      [teamCount]int64  `json:"powers_30d"`
 	LastRecordedAt string            `json:"last_recorded_at"`
@@ -354,7 +358,9 @@ func getTeamPowerHistory(w http.ResponseWriter, r *http.Request) {
 		}
 		m := &result[len(result)-1]
 		m.Powers[team-1] = cur
-		m.Total += cur
+		if team <= totalTeams {
+			m.Total += cur
+		}
 		m.Powers7d[team-1] = old7
 		m.Powers30d[team-1] = old30
 	}

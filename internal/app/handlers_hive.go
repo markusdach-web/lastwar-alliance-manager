@@ -222,12 +222,12 @@ func getHiveLayout(w http.ResponseWriter, r *http.Request) {
 func getHiveMembers(w http.ResponseWriter, r *http.Request) {
 	rows, err := db.Query(`
 		SELECT m.id, m.name, m.rank,
-			COALESCE(SUM(CASE WHEN h.team = 1 THEN h.power END), 0), COALESCE(SUM(h.power), 0)
+			COALESCE(SUM(CASE WHEN h.team = 1 THEN h.power END), 0), COALESCE(SUM(CASE WHEN h.team <= ? THEN h.power END), 0)
 		FROM members m
 		LEFT JOIN team_power_history h ON h.member_id = m.id AND h.id = (
 			SELECT l.id FROM team_power_history l WHERE l.member_id = h.member_id AND l.team = h.team
 			ORDER BY l.recorded_at DESC, l.id DESC LIMIT 1)
-		GROUP BY m.id ORDER BY m.name COLLATE NOCASE`)
+		GROUP BY m.id ORDER BY m.name COLLATE NOCASE`, totalTeams)
 	if err != nil {
 		hiveWriteError(w, "getHiveMembers: query failed", err)
 		return

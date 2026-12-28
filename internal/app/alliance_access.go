@@ -8,6 +8,7 @@ import "net/http"
 var profileOnlyRoutes = map[string]bool{
 	"GET /api/profile/me":          true,
 	"PUT /api/profile/me":          true,
+	"GET /api/profile/me/photo":    true,
 	"PUT /api/profile/me/skills":   true,
 	"PUT /api/profile/me/teams":    true,
 	"GET /api/participation/me":    true,

@@ -87,7 +87,7 @@ func getMembers(w http.ResponseWriter, r *http.Request) {
 			   COALESCE(lk.recorded_at, '') as latest_kills_date,
 			   COALESCE(msa.skills, '') as skills,
 			   m.lastrank_public_id, m.lastrank_synced_at,
-			   COALESCE(m.lastrank_photo_url, ''), COALESCE(m.lastrank_photo_failover, ''),
+			   `+memberPhotoSQL+`, COALESCE(m.lastrank_photo_failover, ''),
 			   COALESCE(m.joined_at, '')
 		FROM members m
 		LEFT JOIN latest_power lp ON lp.member_id = m.id
@@ -460,6 +460,7 @@ func deleteMemberTx(tx *sql.Tx, id int) error {
 		{"power history", `DELETE FROM power_history WHERE member_id = ?`},
 		{"team power history", `DELETE FROM team_power_history WHERE member_id = ?`},
 		{"hive plan bases", `DELETE FROM hive_items WHERE member_id = ?`},
+		{"photo", `DELETE FROM member_photos WHERE member_id = ?`},
 		{"map location", `DELETE FROM member_locations WHERE member_id = ?`},
 		{"team types", `DELETE FROM member_team_types WHERE member_id = ?`},
 		{"squad power history", `DELETE FROM squad_power_history WHERE member_id = ?`},

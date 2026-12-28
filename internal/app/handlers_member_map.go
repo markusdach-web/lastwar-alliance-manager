@@ -35,7 +35,7 @@ var reCountryCode = regexp.MustCompile(`^[A-Z]{2}$`)
 
 func getMemberMap(w http.ResponseWriter, r *http.Request) {
 	rows, err := db.Query(`
-		SELECT m.id, m.name, m.rank, COALESCE(m.lastrank_photo_url, ''), COALESCE(m.lastrank_photo_failover, ''),
+		SELECT m.id, m.name, m.rank, `+memberPhotoSQL+`, COALESCE(m.lastrank_photo_failover, ''),
 			COALESCE(l.country, ''), COALESCE(l.postcode, ''), COALESCE(l.place, ''), l.lat, l.lon
 		FROM members m LEFT JOIN member_locations l ON l.member_id = m.id
 		WHERE m.rank != 'EX' ORDER BY m.name COLLATE NOCASE`)

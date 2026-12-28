@@ -96,19 +96,19 @@ let fuseInstance = null;
 let skillRegistry = []; // [{key, label}] — populated from GET /api/skills
 let currentFilteredMembers = [];
 
-// Sum of the recorded team powers (T1–T4); 0 when none is recorded.
+// Sum of the recorded T1–T3; 0 when none is recorded.
 function teamTotal(m) {
-    return (m.team_powers || []).reduce((sum, p) => sum + (p || 0), 0);
+    return (m.team_powers || []).slice(0, TOTAL_TEAMS).reduce((sum, p) => sum + (p || 0), 0);
 }
 
 // One badge with every recorded team and the total, or null when none is recorded.
 function teamPowerBadge(m, className) {
     const total = teamTotal(m);
-    if (!total) return null;
+    if (!(m.team_powers || []).some(p => p > 0)) return null;
     const teams = m.team_powers.map((p, i) => ({ label: `T${i + 1}`, type: (m.team_types && m.team_types[i]) || '', p })).filter(t => t.p > 0);
     const span = document.createElement('span');
     span.className = className;
-    span.title = [...teams.map(t => `${t.label}${t.type ? ` (${t.type})` : ''}: ${t.p.toLocaleString()}`), `Total: ${total.toLocaleString()}`].join('\n');
+    span.title = [...teams.map(t => `${t.label}${t.type ? ` (${t.type})` : ''}: ${t.p.toLocaleString()}`), `T1–T3: ${total.toLocaleString()}`].join('\n');
     span.textContent = [...teams.map(t => `${t.label} ${formatCompact(t.p)}`), `Σ ${formatCompact(total)}`].join(' · ');
     return span;
 }
@@ -467,7 +467,63 @@ function setupModalListeners() {
         joinHost.appendChild(joinDateWidget.row);
     }
 
+    document.getElementById('member-photo-file').addEventListener('change', uploadMemberPhoto);
+    document.getElementById('member-photo-remove').addEventListener('click', removeMemberPhoto);
+
     setupJoinDisplayToggle();
+}
+
+// The edit modal's photo row. An uploaded photo can be removed; LastRank's cannot.
+function showMemberPhoto(member) {
+    const url = member.lastrank_photo_url;
+    document.getElementById('modal-photo-section').style.display = 'block';
+    document.getElementById('member-photo-file').value = '';
+    document.getElementById('member-photo-preview').replaceChildren(...(url ? [buildPlayerAvatar(url, member.lastrank_photo_failover)] : []));
+    document.getElementById('member-photo-remove').style.display = url && url.startsWith('/api/') ? '' : 'none';
+}
+
+const MEMBER_PHOTO_PX = 256;
+
+async function uploadMemberPhoto(event) {
+    const file = event.target.files[0];
+    const id = editingMemberId;
+    if (!file || !id) return;
+    try {
+        const img = await createImageBitmap(file);
+        const side = Math.min(img.width, img.height);
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = MEMBER_PHOTO_PX;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = 'white';   // JPEG has no transparency
+        ctx.fillRect(0, 0, MEMBER_PHOTO_PX, MEMBER_PHOTO_PX);
+        ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, MEMBER_PHOTO_PX, MEMBER_PHOTO_PX);
+        const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.88));
+        await saveMemberPhoto(id, 'PUT', blob);
+        showToast('Photo saved.');
+    } catch (error) {
+        console.error('Error saving photo:', error);
+        showToast('The photo could not be saved.', 'error');
+    }
+}
+
+async function removeMemberPhoto() {
+    const id = editingMemberId;
+    if (!id || !await showConfirm('Remove this photo?', 'Remove')) return;
+    try {
+        await saveMemberPhoto(id, 'DELETE');
+        showToast('Photo removed.');
+    } catch (error) {
+        console.error('Error removing photo:', error);
+        showToast('The photo could not be removed.', 'error');
+    }
+}
+
+async function saveMemberPhoto(id, method, body) {
+    const res = await fetch(`${API_URL}/${id}/photo`, { method, body });
+    if (!res.ok) throw new Error(await res.text());
+    await loadMembers();
+    const member = allMembers.find(m => m.id === id);
+    if (member && editingMemberId === id) showMemberPhoto(member);
 }
 
 // Per-user toggle: member cards show either "N days in alliance" or the join date.
@@ -562,6 +618,7 @@ function resetMemberForm() {
     const joinDateSection = document.getElementById('modal-join-date-section');
     if (joinDateSection) joinDateSection.style.display = 'none';
     if (joinDateWidget) joinDateWidget.clear();
+    document.getElementById('modal-photo-section').style.display = 'none';
 
     document.getElementById('modal-form-title').textContent = 'Add New Member';
     document.getElementById('submit-btn').textContent = 'Add Member';
@@ -1161,6 +1218,7 @@ window.editMember = function (member) {
     const joinDateSection = document.getElementById('modal-join-date-section');
     if (joinDateSection) joinDateSection.style.display = 'block';
     if (joinDateWidget) joinDateWidget.setISO(member.joined_at || '');
+    showMemberPhoto(member);
 
     document.getElementById('modal-form-title').textContent = 'Edit Member';
     document.getElementById('submit-btn').textContent = 'Update Member';

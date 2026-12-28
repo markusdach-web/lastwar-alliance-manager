@@ -121,7 +121,7 @@ function buildTeamRow(s) {
         if (title) td.title = title;
         return td;
     };
-    const tdTotal = powerCell(s.total);
+    const tdTotal = powerCell(s.total, 'T1 + T2 + T3');
     tdTotal.style.fontWeight = '600';
 
     // Percent of what it was then; a team without a reading that old has no growth.
@@ -139,8 +139,8 @@ function buildTeamRow(s) {
     };
     const then = teamWindow === '7' ? s.powers_7d : s.powers_30d;
     // The total compares the teams that had a reading then, so a newly read team is no growth.
-    const oldTotal = then.reduce((a, p) => a + p, 0);
-    const curTotal = s.powers.reduce((a, p, i) => a + (then[i] ? p : 0), 0);
+    const oldTotal = then.slice(0, TOTAL_TEAMS).reduce((a, p) => a + p, 0);
+    const curTotal = s.powers.slice(0, TOTAL_TEAMS).reduce((a, p, i) => a + (then[i] ? p : 0), 0);
     const tdUpdated = buildLastUpdatedCell(s.last_recorded_at);
     tdUpdated.dataset.sortValue = s.last_recorded_at;
 

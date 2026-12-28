@@ -361,6 +361,9 @@ function svgIcon(name, size = 14) {
 }
 
 
+// How many teams a member's total power adds up (T1–T3); totalTeams in teampower.go is the same.
+const TOTAL_TEAMS = 3;
+
 // Player photo <img>, hotlinked from the game CDN, with one retry on the backup CDN host.
 // Lazy, so a photo in a hidden container (the sidebar on the mobile shell) is never fetched.
 // No inline onerror: the handler is attached here, so it stays CSP-safe once the CDN hosts are

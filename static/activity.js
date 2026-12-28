@@ -12,6 +12,7 @@ const ENTITY_LABELS = {
     schedule_translation: 'schedule image translation',
     hive_layout:      'hive plan',
     member_location:  'map location',
+    member_photo:     'member photo',
     member:           'member',
     alias:            'alias',
     user:             'user',
@@ -93,6 +94,7 @@ const ENTITY_LABELS = {
 const ENTITY_LABELS_PLURAL = {
     hive_layout:      'hive plans',
     member_location:  'map locations',
+    member_photo:     'member photos',
     member:           'members',
     alias:            'aliases',
     user:             'users',

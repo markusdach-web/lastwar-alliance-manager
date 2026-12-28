@@ -285,6 +285,16 @@
 
                 <div id="modal-squad-section" class="form-row--divided"></div>
 
+                <div id="modal-photo-section" class="form-group" style="display: none;">
+                    <label for="member-photo-file">Photo:</label>
+                    <div class="member-photo-row">
+                        <span id="member-photo-preview"></span>
+                        <input type="file" id="member-photo-file" class="form-input" accept="image/*">
+                        <button type="button" id="member-photo-remove" class="btn btn-secondary btn-sm">Remove photo</button>
+                    </div>
+                    <span class="help-text">Saved at once, cropped to a square around its centre.</span>
+                </div>
+
                 <div id="modal-notes-section" class="form-group" style="display: none;">
                     <label for="member-notes">Officer Notes:</label>
                     <textarea id="member-notes" class="form-input" rows="3" placeholder="Internal notes visible to officers only..."></textarea>

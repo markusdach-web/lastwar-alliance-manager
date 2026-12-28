@@ -79,7 +79,8 @@ func getPageData(r *http.Request, title, activePage string) PageData {
 			if user.MemberID != nil {
 				data.MemberID = *user.MemberID
 				db.QueryRow(
-					"SELECT COALESCE(lastrank_photo_url, ''), COALESCE(lastrank_photo_failover, '') FROM members WHERE id = ?",
+					`SELECT COALESCE((SELECT '/api/profile/me/photo?v=' || hash FROM member_photos WHERE member_id = members.id), lastrank_photo_url, ''),
+						COALESCE(lastrank_photo_failover, '') FROM members WHERE id = ?`,
 					*user.MemberID,
 				).Scan(&data.UserPhotoURL, &data.UserPhotoFailover)
 			}
@@ -757,6 +758,10 @@ func buildRouter() *mux.Router {
 	router.HandleFunc("/api/members/import/confirm", authMiddleware(requirePermission("manage_members", confirmMemberUpdates))).Methods("POST")
 	router.HandleFunc("/api/skills", authMiddleware(getSkillRegistry)).Methods("GET")
 	router.HandleFunc("/api/members/skills", authMiddleware(getMembersWithSkills)).Methods("GET")
+	router.HandleFunc("/api/members/{id:[0-9]+}/photo", authMiddleware(getMemberPhoto)).Methods("GET")
+	router.HandleFunc("/api/members/{id:[0-9]+}/photo", demoBlock(authMiddleware(requirePermission("manage_members", saveMemberPhoto)))).Methods("PUT")
+	router.HandleFunc("/api/members/{id:[0-9]+}/photo", authMiddleware(requirePermission("manage_members", deleteMemberPhoto))).Methods("DELETE")
+	router.HandleFunc("/api/profile/me/photo", authMiddleware(getMyPhoto)).Methods("GET")
 	router.HandleFunc("/api/members/{id:[0-9]+}/skills", authMiddleware(requirePermission("manage_members", updateMemberSkills))).Methods("PUT")
 	router.HandleFunc("/api/members/{id:[0-9]+}/teams", authMiddleware(requirePermission("manage_members", updateMemberTeams))).Methods("PUT")
 	router.HandleFunc("/api/profile/me/skills", authMiddleware(updateProfileSkills)).Methods("PUT")
