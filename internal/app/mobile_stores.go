@@ -175,6 +175,8 @@ var mobileExcludedTables = map[string]string{
 	"donation_week_minimums":             "configuration: the donation minimums that applied to each week (officer judgement)",
 	"donation_day_entries":               "officer entry: daily donations typed or imported on the web; phones send readings (donation_readings)",
 	"update_outcomes":                    "app data: which host-update results reached the activity log",
+	"member_team_types":                  "typed on the web beside the team powers; no scanner reads it",
+	"team_power_history":                 "imported on the web from the alliance's own roster export; no scanner reads it",
 	"member_aliases":                     "app data: officers' name-resolution mappings, written alongside scans by save_aliases",
 	"season_participation":               "officer judgement: participation levels, notes and poll votes",
 	"participation_roles":                "officer judgement: a board's lineup",

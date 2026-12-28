@@ -116,8 +116,7 @@ async function loadGameStats() {
             document.getElementById('stat-level').value = data.level || '';
             document.getElementById('stat-power').value = data.power || '';
             document.getElementById('stat-troop-level').value = data.troop_level || 0;
-            document.getElementById('stat-squad-type').value = data.squad_type || '';
-            document.getElementById('stat-squad-power').value = data.squad_power || '';
+            renderTeamEditor(document.getElementById('stat-teams'), data);
             document.getElementById('stat-profession').value = data.profession || '';
             document.getElementById('stat-hero-power').value = data.hero_power || '';
             document.getElementById('stat-kill-count').value = data.current_kills || '';
@@ -139,7 +138,6 @@ async function loadGameStats() {
                 el.textContent = raw ? `Last updated: ${new Date(raw.replace(' ', 'T') + 'Z').toLocaleDateString(undefined, fmt)}` : '';
             }
             setTimestamp('stat-power-timestamp', data.power_updated_at);
-            setTimestamp('stat-squad-power-timestamp', data.squad_power_updated_at);
             setTimestamp('stat-hero-power-timestamp', data.hero_power_updated_at);
             setTimestamp('stat-kill-count-timestamp', data.kills_updated_at);
 
@@ -329,8 +327,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                             level: parseInt(document.getElementById('stat-level').value) || 0,
                             power: parseInt(document.getElementById('stat-power').value) || 0,
                             troop_level: parseInt(document.getElementById('stat-troop-level').value) || 0,
-                            squad_type: document.getElementById('stat-squad-type').value,
-                            squad_power: parseInt(document.getElementById('stat-squad-power').value) || 0,
+                            squad_type: readTeamEditor().types[0].replace(' Hybrid', ''),
                             hero_power: parseInt(document.getElementById('stat-hero-power').value) || 0,
                             current_kills: parseInt(document.getElementById('stat-kill-count').value) || 0,
                             profession: document.getElementById('stat-profession').value
@@ -338,6 +335,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     });
 
                     if (!response.ok) throw new Error(await response.text());
+                    await saveTeamEditor(`${API_BASE}/profile/me/teams`);
 
                     const skillsArr = [...document.querySelectorAll('[data-skill-key]:checked')].map(el => el.dataset.skillKey);
                     const skillsRes = await fetch(`${API_BASE}/profile/me/skills`, {

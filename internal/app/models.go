@@ -30,18 +30,21 @@ type Member struct {
 	SquadType           string `json:"squad_type"`
 	SquadPower          *int64 `json:"squad_power"`
 	SquadPowerUpdatedAt string `json:"squad_power_updated_at"`
-	HeroPower           *int64 `json:"hero_power"`
-	HeroPowerUpdatedAt  string `json:"hero_power_updated_at"`
-	CurrentKills        *int64 `json:"current_kills"`
-	KillsUpdatedAt      string `json:"kills_updated_at"`
-	TroopLevel          int    `json:"troop_level"`
-	Profession          string `json:"profession"`
-	ProfessionLevel     *int   `json:"profession_level"` // history-only; latest profession_level_history row
-	GlobalAliases       string `json:"global_aliases"`
-	PersonalAliases     string `json:"personal_aliases"`
-	Notes               string `json:"notes"`
-	JoinedAt            string `json:"joined_at"` // YYYY-MM-DD (date-only); "" = unknown
-	Skills              string `json:"skills"`    // comma-separated skill keys, e.g. "medical_aid"
+	// Latest power of teams T1–T4 (full units, 0 = not recorded).
+	TeamPowers         [teamCount]int64  `json:"team_powers"`
+	TeamTypes          [teamCount]string `json:"team_types"` // a ValidTeamTypes value or ""
+	HeroPower          *int64            `json:"hero_power"`
+	HeroPowerUpdatedAt string            `json:"hero_power_updated_at"`
+	CurrentKills       *int64            `json:"current_kills"`
+	KillsUpdatedAt     string            `json:"kills_updated_at"`
+	TroopLevel         int               `json:"troop_level"`
+	Profession         string            `json:"profession"`
+	ProfessionLevel    *int              `json:"profession_level"` // history-only; latest profession_level_history row
+	GlobalAliases      string            `json:"global_aliases"`
+	PersonalAliases    string            `json:"personal_aliases"`
+	Notes              string            `json:"notes"`
+	JoinedAt           string            `json:"joined_at"` // YYYY-MM-DD (date-only); "" = unknown
+	Skills             string            `json:"skills"`    // comma-separated skill keys, e.g. "medical_aid"
 	// LastRank linkage. PublicID is auto-captured on a successful Phase-1 match;
 	// SyncedAt is the wall-clock of our last sync for this member (drives the
 	// oldest-first ordering of the Phase-2 extended sync).
@@ -464,19 +467,20 @@ type StormGroup struct {
 }
 
 type DetectedMember struct {
-	Name         string   `json:"name"`
-	Rank         string   `json:"rank"`
-	Level        int      `json:"level,omitempty"`
-	Power        int64    `json:"power,omitempty"`
-	IsNew        bool     `json:"is_new"`
-	RankChanged  bool     `json:"rank_changed"`
-	OldRank      string   `json:"old_rank,omitempty"`
-	SimilarMatch []string `json:"similar_match,omitempty"`
-	SquadType    string   `json:"squad_type,omitempty"`
-	SquadPower   int64    `json:"squad_power,omitempty"`
-	TroopLevel   int      `json:"troop_level,omitempty"`
-	Profession   string   `json:"profession,omitempty"`
-	JoinedAt     string   `json:"joined_at,omitempty"` // optional join date (YYYY-MM-DD); blank → today
+	Name         string           `json:"name"`
+	Rank         string           `json:"rank"`
+	Level        int              `json:"level,omitempty"`
+	Power        int64            `json:"power,omitempty"`
+	IsNew        bool             `json:"is_new"`
+	RankChanged  bool             `json:"rank_changed"`
+	OldRank      string           `json:"old_rank,omitempty"`
+	SimilarMatch []string         `json:"similar_match,omitempty"`
+	SquadType    string           `json:"squad_type,omitempty"`
+	SquadPower   int64            `json:"squad_power,omitempty"`
+	TeamPowers   [teamCount]int64 `json:"team_powers"` // T1–T4 in full units, 0 = blank
+	TroopLevel   int              `json:"troop_level,omitempty"`
+	Profession   string           `json:"profession,omitempty"`
+	JoinedAt     string           `json:"joined_at,omitempty"` // optional join date (YYYY-MM-DD); blank → today
 }
 
 type RenameInfo struct {

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bufio"
 	"database/sql"
 	"encoding/csv"
 	"encoding/json"
@@ -126,6 +127,24 @@ func getMembers(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		members = append(members, m)
+	}
+	rows.Close() // the pool has one connection: release it before the next query
+
+	teams, err := latestTeamPowers()
+	if err != nil {
+		slog.Error("getMembers: team powers failed", "error", err)
+		http.Error(w, "Database error", http.StatusInternalServerError)
+		return
+	}
+	types, err := teamTypes()
+	if err != nil {
+		slog.Error("getMembers: team types failed", "error", err)
+		http.Error(w, "Database error", http.StatusInternalServerError)
+		return
+	}
+	for i := range members {
+		members[i].TeamPowers = teams[members[i].ID]
+		members[i].TeamTypes = types[members[i].ID]
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -438,6 +457,8 @@ func deleteMemberTx(tx *sql.Tx, id int) error {
 		{"participation roles", `DELETE FROM participation_roles WHERE member_id = ?`},
 		{"participation exceptions", `DELETE FROM participation_exceptions WHERE member_id = ?`},
 		{"power history", `DELETE FROM power_history WHERE member_id = ?`},
+		{"team power history", `DELETE FROM team_power_history WHERE member_id = ?`},
+		{"team types", `DELETE FROM member_team_types WHERE member_id = ?`},
 		{"squad power history", `DELETE FROM squad_power_history WHERE member_id = ?`},
 		{"hero power history", `DELETE FROM hero_power_history WHERE member_id = ?`},
 		{"kill history", `DELETE FROM kill_history WHERE member_id = ?`},
@@ -709,7 +730,18 @@ func importCSV(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 
-	reader := csv.NewReader(file)
+	// Spreadsheet exports often start with a UTF-8 byte-order mark, which breaks a quoted
+	// first header, and German ones separate columns with semicolons.
+	buf := bufio.NewReader(file)
+	if bom, _ := buf.Peek(3); string(bom) == "\ufeff" {
+		buf.Discard(3)
+	}
+	head, _ := buf.Peek(1024)
+	firstLine, _, _ := strings.Cut(string(head), "\n")
+	reader := csv.NewReader(buf)
+	if strings.Count(firstLine, ";") > strings.Count(firstLine, ",") {
+		reader.Comma = ';'
+	}
 	reader.TrimLeadingSpace = true
 	reader.FieldsPerRecord = -1
 
@@ -721,12 +753,15 @@ func importCSV(w http.ResponseWriter, r *http.Request) {
 
 	startIndex := 0
 	headerMap := make(map[string]int)
+	teamCols := map[int]int{} // team -> column
 
 	for i, col := range records[0] {
 		lowerCol := strings.ToLower(strings.TrimSpace(col))
-		if strings.Contains(lowerCol, "name") || strings.Contains(lowerCol, "user") {
+		if team := teamFromHeader(col); team > 0 {
+			teamCols[team] = i
+		} else if strings.Contains(lowerCol, "name") || strings.Contains(lowerCol, "user") {
 			headerMap["name"] = i
-		} else if strings.Contains(lowerCol, "rank") {
+		} else if strings.Contains(lowerCol, "rank") || lowerCol == "rang" {
 			headerMap["rank"] = i
 		} else if strings.Contains(lowerCol, "power") {
 			headerMap["power"] = i
@@ -825,6 +860,19 @@ func importCSV(w http.ResponseWriter, r *http.Request) {
 				detected.Power = p
 			}
 		}
+
+		for team, col := range teamCols {
+			if len(record) <= col {
+				continue
+			}
+			if p, ok := parseTeamPower(record[col]); ok {
+				detected.TeamPowers[team-1] = p
+			} else if cell := strings.TrimSpace(record[col]); cell != "" && cell != "-" && cell != "0" {
+				errors = append(errors, fmt.Sprintf("%s: T%d value %q was not understood and is skipped", name, team, cell))
+			}
+		}
+		// T1 is the main squad, which the squad charts and storm planning read.
+		detected.SquadPower = detected.TeamPowers[0]
 
 		if hasLevel && len(record) > levelIdx {
 			levelStr := regexp.MustCompile(`[^0-9]`).ReplaceAllString(record[levelIdx], "")
@@ -976,6 +1024,14 @@ func confirmMemberUpdates(w http.ResponseWriter, r *http.Request) {
 					slog.Error("members import: history write failed", "table", h.table, "member_id", existingID, "error", err)
 				}
 			}
+			for i, p := range member.TeamPowers {
+				if p <= 0 {
+					continue
+				}
+				if err := recordTeamPower(db, existingID, i+1, p, src); err != nil {
+					slog.Error("members import: team power write failed", "team", i+1, "member_id", existingID, "error", err)
+				}
+			}
 		}
 	}
 
@@ -1096,6 +1152,19 @@ func getMyProfile(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Member not found", http.StatusNotFound)
 		return
 	}
+	powers, err := latestTeamPowers()
+	if err != nil {
+		slog.Error("Profile team powers error", "error", err)
+		http.Error(w, "Database error", http.StatusInternalServerError)
+		return
+	}
+	types, err := teamTypes()
+	if err != nil {
+		slog.Error("Profile team types error", "error", err)
+		http.Error(w, "Database error", http.StatusInternalServerError)
+		return
+	}
+	m.TeamPowers, m.TeamTypes = powers[m.ID], types[m.ID]
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(m)

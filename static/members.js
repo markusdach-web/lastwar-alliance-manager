@@ -96,16 +96,33 @@ let fuseInstance = null;
 let skillRegistry = []; // [{key, label}] — populated from GET /api/skills
 let currentFilteredMembers = [];
 
+// Sum of the recorded team powers (T1–T4); 0 when none is recorded.
+function teamTotal(m) {
+    return (m.team_powers || []).reduce((sum, p) => sum + (p || 0), 0);
+}
+
+// One badge with every recorded team and the total, or null when none is recorded.
+function teamPowerBadge(m, className) {
+    const total = teamTotal(m);
+    if (!total) return null;
+    const teams = m.team_powers.map((p, i) => ({ label: `T${i + 1}`, type: (m.team_types && m.team_types[i]) || '', p })).filter(t => t.p > 0);
+    const span = document.createElement('span');
+    span.className = className;
+    span.title = [...teams.map(t => `${t.label}${t.type ? ` (${t.type})` : ''}: ${t.p.toLocaleString()}`), `Total: ${total.toLocaleString()}`].join('\n');
+    span.textContent = [...teams.map(t => `${t.label} ${formatCompact(t.p)}`), `Σ ${formatCompact(total)}`].join(' · ');
+    return span;
+}
+
 const SORT_DEFAULTS = {
     name: 'asc', rank: 'desc', power: 'desc',
-    hq: 'desc', hero_power: 'desc', kills: 'desc', squad_power: 'desc',
+    hq: 'desc', hero_power: 'desc', kills: 'desc', squad_power: 'desc', team_total: 'desc',
     profession_level: 'desc', troop_level: 'desc',
     joined: 'desc', // most days in alliance (oldest join date) first
 };
 
 const SORT_LABELS = {
     name: 'Name', rank: 'Rank', power: 'Power',
-    hq: 'HQ', hero_power: 'Hero Power', kills: 'Kills', squad_power: 'Squad Power',
+    hq: 'HQ', hero_power: 'Hero Power', kills: 'Kills', squad_power: 'Squad Power', team_total: 'Team Total',
     profession_level: 'Profession Level', troop_level: 'Troop Level',
     joined: 'Joined',
 };
@@ -274,6 +291,7 @@ function updateDisplayedMembers() {
         else if (field === 'hero_power')  diff = (a.hero_power || 0) - (b.hero_power || 0);
         else if (field === 'kills')       diff = (a.current_kills || 0) - (b.current_kills || 0);
         else if (field === 'squad_power') diff = (a.squad_power || 0) - (b.squad_power || 0);
+        else if (field === 'team_total')  diff = teamTotal(a) - teamTotal(b);
         // Nullable numerics: unset counts as 0, so unrecorded members land at the
         // end of the default (descending) view — same as hero power / kills.
         else if (field === 'profession_level') diff = (a.profession_level || 0) - (b.profession_level || 0);
@@ -320,7 +338,7 @@ function buildExportTable(members) {
     const table = document.createElement('table');
     const thead = document.createElement('thead');
     const headerRow = document.createElement('tr');
-    ['Name', 'Rank', 'HQ Level', 'Power', 'Hero Power', 'Kills', 'Profession', 'Squad Type', 'Squad Power', 'Troop Level', 'Skills'].forEach(label => {
+    ['Name', 'Rank', 'HQ Level', 'Power', 'Hero Power', 'Kills', 'Profession', 'Squad Type', 'Squad Power', 'T1', 'T2', 'T3', 'T4', 'Team Total', 'Troop Level', 'Skills'].forEach(label => {
         const th = document.createElement('th');
         th.textContent = label;
         headerRow.appendChild(th);
@@ -341,6 +359,8 @@ function buildExportTable(members) {
             m.profession || '',
             m.squad_type || '',
             m.squad_power != null ? m.squad_power : '',
+            ...[0, 1, 2, 3].map(i => (m.team_powers && m.team_powers[i]) || ''),
+            teamTotal(m) || '',
             m.troop_level != null ? m.troop_level : '',
             m.skills ? m.skills.split(',').map(k => {
                 const entry = skillRegistry.find(s => s.key === k);
@@ -512,17 +532,8 @@ function resetMemberForm() {
     const troopInput = document.getElementById('member-troop-level');
     if (troopInput) troopInput.value = '';
 
-    const squadTypeInput = document.getElementById('member-squad-type');
-    if (squadTypeInput) squadTypeInput.value = '';
-    const sqPowerInput = document.getElementById('member-squad-power');
-    if (sqPowerInput) sqPowerInput.value = '';
-    const sqTimestampText = document.getElementById('modal-squad-power-timestamp');
-    if (sqTimestampText) sqTimestampText.textContent = '';
+    renderTeamEditor(document.getElementById('modal-squad-section'), {});
 
-    const squadSection = document.getElementById('modal-squad-section');
-    if (squadSection) {
-        squadSection.style.display = isSquadTrackingEnabled ? 'flex' : 'none';
-    }
 
     const powerInput = document.getElementById('modal-member-power');
     if (powerInput) powerInput.value = '';
@@ -821,6 +832,10 @@ function buildMemberCard(member) {
         info.appendChild(span);
     }
 
+    // Teams T1–T4
+    const teamBadge = teamPowerBadge(member, 'member-info-badge badge-power');
+    if (teamBadge) info.appendChild(teamBadge);
+
     // Hero Power
     if (member.hero_power > 0) {
         const span = document.createElement('span');
@@ -939,11 +954,9 @@ async function handleMemberFormSubmit(e) {
     const profession = document.getElementById('member-profession').value;
     const profLevelInput = document.getElementById('member-profession-level');
     const profession_level = (profLevelInput && profLevelInput.value !== '') ? parseInt(profLevelInput.value, 10) : null;
-    const squad_type = document.getElementById('member-squad-type').value;
+    // T1 is the main squad: its main type is the primary squad type.
+    const squad_type = readTeamEditor().types[0].replace(' Hybrid', '');
     const troop_level = parseInt(document.getElementById('member-troop-level').value, 10) || 0;
-
-    const sqPowerInput = document.getElementById('member-squad-power');
-    const squad_power = (sqPowerInput && sqPowerInput.value !== '') ? parseInt(sqPowerInput.value, 10) : 0;
 
     if (level > currentMaxHQ) {
         showModalStatus(`HQ Level cannot exceed the server maximum of ${currentMaxHQ}.`);
@@ -988,7 +1001,7 @@ async function handleMemberFormSubmit(e) {
             const response = await fetch(`${API_URL}/${editingMemberId}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, rank, level, eligible, power, profession, profession_level, squad_type, troop_level, squad_power, hero_power, current_kills, notes, lastrank_public_id, joined_at }),
+                body: JSON.stringify({ name, rank, level, eligible, power, profession, profession_level, squad_type, troop_level, hero_power, current_kills, notes, lastrank_public_id, joined_at }),
             });
             if (!response.ok) throw new Error('Failed to update member');
             targetId = editingMemberId;
@@ -997,7 +1010,7 @@ async function handleMemberFormSubmit(e) {
             const response = await fetch(API_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, rank, level, eligible, power, profession, profession_level, squad_type, troop_level, squad_power, hero_power, current_kills, notes, lastrank_public_id }),
+                body: JSON.stringify({ name, rank, level, eligible, power, profession, profession_level, squad_type, troop_level, hero_power, current_kills, notes, lastrank_public_id }),
             });
             if (!response.ok) {
                 if (response.status === 403) throw new Error('Permission denied');
@@ -1014,6 +1027,8 @@ async function handleMemberFormSubmit(e) {
             body: JSON.stringify({ skills: skillsArr }),
         });
         if (!skillsRes.ok) throw new Error('Failed to save skills');
+
+        await saveTeamEditor(`${API_URL}/${targetId}/teams`);
 
         closeMemberModalFunc();
         await loadMembers();
@@ -1045,9 +1060,6 @@ window.editMember = function (member) {
     const power = member.power || 0;
     const powerUpdatedAt = member.power_updated_at || '';
     const level = member.level || 0;
-    const squadType = member.squad_type || '';
-    const squadPower = member.squad_power || 0;
-    const squadPowerUpdatedAt = member.squad_power_updated_at || '';
     const troopLevel = member.troop_level || 0;
     const profession = member.profession || '';
     const notes = member.notes || '';
@@ -1088,24 +1100,8 @@ window.editMember = function (member) {
     const troopInput = document.getElementById('member-troop-level');
     if (troopInput) troopInput.value = (troopLevel > 0) ? troopLevel : '';
 
-    const squadSection = document.getElementById('modal-squad-section');
-    if (squadSection) squadSection.style.display = isSquadTrackingEnabled ? 'flex' : 'none';
 
-    const squadTypeInput = document.getElementById('member-squad-type');
-    if (squadTypeInput) squadTypeInput.value = squadType;
-
-    const sqPowerInput = document.getElementById('member-squad-power');
-    if (sqPowerInput) sqPowerInput.value = (squadPower && squadPower > 0) ? squadPower : '';
-
-    const sqTimestampText = document.getElementById('modal-squad-power-timestamp');
-    if (sqTimestampText) {
-        if (squadPowerUpdatedAt) {
-            const updatedDate = new Date(squadPowerUpdatedAt.replace(' ', 'T') + 'Z');
-            sqTimestampText.textContent = `Last updated: ${updatedDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
-        } else {
-            sqTimestampText.textContent = 'Last updated: Never';
-        }
-    }
+    renderTeamEditor(document.getElementById('modal-squad-section'), member);
 
     if (typeof updateTroopLevelOptions === 'function') updateTroopLevelOptions();
 
@@ -1591,7 +1587,11 @@ function showCSVPreview(result) {
             s.append(svgIcon('bolt', 12), document.createTextNode(' ' + formatCompact(member.power)));
             memberInfo.appendChild(s);
         }
-        if (member.squad_power) {
+        const teams = teamPowerBadge(member, 'member-power');
+        if (teams) {
+            teams.style.cssText = 'font-size:0.85em;';
+            memberInfo.appendChild(teams);
+        } else if (member.squad_power) {
             const s = document.createElement('span');
             s.className = 'member-power';
             s.style.cssText = 'font-size:0.85em;color:var(--color-accent);';

@@ -754,7 +754,9 @@ func buildRouter() *mux.Router {
 	router.HandleFunc("/api/skills", authMiddleware(getSkillRegistry)).Methods("GET")
 	router.HandleFunc("/api/members/skills", authMiddleware(getMembersWithSkills)).Methods("GET")
 	router.HandleFunc("/api/members/{id:[0-9]+}/skills", authMiddleware(requirePermission("manage_members", updateMemberSkills))).Methods("PUT")
+	router.HandleFunc("/api/members/{id:[0-9]+}/teams", authMiddleware(requirePermission("manage_members", updateMemberTeams))).Methods("PUT")
 	router.HandleFunc("/api/profile/me/skills", authMiddleware(updateProfileSkills)).Methods("PUT")
+	router.HandleFunc("/api/profile/me/teams", authMiddleware(updateProfileTeams)).Methods("PUT")
 
 	// Prospects API
 	router.HandleFunc("/api/prospects", authMiddleware(requirePermission("view_recruiting", getProspects))).Methods("GET")

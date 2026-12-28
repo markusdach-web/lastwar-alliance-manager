@@ -60,6 +60,10 @@ var ValidProfessions = []string{"Engineer", "War Leader", "Diplomat"}
 // ValidSquadTypes is the member modal's squad-type list.
 var ValidSquadTypes = []string{"Tank", "Aircraft", "Missile"}
 
+// ValidTeamTypes is what one of the teams T1–T4 can be. A hybrid is named after its main
+// type; members.squad_type, the primary squad, only ever holds the main type.
+var ValidTeamTypes = []string{"Tank", "Aircraft", "Missile", "Tank Hybrid", "Aircraft Hybrid", "Missile Hybrid"}
+
 // TroopTierMinHQ maps each troop tier to the lowest HQ level that unlocks it — the
 // member modal's list ("T5 (HQ 14+)"). Its keys are the valid troop levels, 1–11.
 var TroopTierMinHQ = map[int]int{1: 1, 2: 4, 3: 6, 4: 10, 5: 14, 6: 17, 7: 20, 8: 24, 9: 27, 10: 30, 11: 35}
