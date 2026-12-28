@@ -178,6 +178,7 @@ var mobileExcludedTables = map[string]string{
 	"hive_layouts":                       "officer planning: hive plans drawn on the web",
 	"hive_items":                         "officer planning: what stands where on a hive plan",
 	"member_locations":                   "typed on the web: where members say they live; the game shows none of it",
+	"lastintel_readings":                 "fetched on the web from lastintel.io, for administrators",
 	"member_photos":                      "uploaded on the web: members' own profile pictures; the game's are LastRank's",
 	"member_team_types":                  "typed on the web beside the team powers; no scanner reads it",
 	"team_power_history":                 "imported on the web from the alliance's own roster export; no scanner reads it",

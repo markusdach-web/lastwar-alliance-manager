@@ -39,6 +39,7 @@ var demoBlocked = []struct{ method, path string }{
 	{"POST", "/api/admin/users/2/transfer-files"},
 	{"POST", "/api/members/1/invite"},
 	{"PUT", "/api/members/1/photo"},
+	{"POST", "/api/lastintel/import"},
 	{"POST", "/api/members/1/reset-link"},
 	{"POST", "/invite/abc"},
 	{"POST", "/reset-password/abc"},

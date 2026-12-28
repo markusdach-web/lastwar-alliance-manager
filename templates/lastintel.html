@@ -1,0 +1,50 @@
+{{define "head_tags"}}
+<link rel="stylesheet" href="{{asset "/table-utils.css"}}">
+{{end}}
+
+{{define "header_text"}}
+    <h1>
+        <svg width="18" height="18" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-cloud-download"/></svg>
+        lastintel Import
+    </h1>
+    <h2>Total power, hero power and kills of our members, for administrators only</h2>
+{{end}}
+
+{{define "content"}}
+<section class="card">
+    <div class="tab-toolbar">
+        <button type="button" id="li-import" class="btn btn-primary">
+            <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-cloud-download"/></svg> Fetch from lastintel
+        </button>
+        <div class="filter-search-wrap quick-search">
+            <input type="text" id="li-search" class="form-input" placeholder="Search members..." autocomplete="off">
+        </div>
+        <span id="li-status" class="status-msg"></span>
+    </div>
+    <p id="li-note" class="status-msg"></p>
+    <div class="table-scroll">
+        <table id="li-table" class="data-table" data-export-csv="lastintel.csv" translate="no">
+            <thead><tr>
+                <th data-sort="name">Member</th>
+                <th data-sort="rank">Rank</th>
+                <th data-sort="power" data-sort-type="number" data-sort-first="desc">Total Power</th>
+                <th data-sort="power7" data-sort-type="number" data-sort-first="desc">Power 7 days</th>
+                <th data-sort="power30" data-sort-type="number" data-sort-first="desc">Power 30 days</th>
+                <th data-sort="hero" data-sort-type="number" data-sort-first="desc">Hero Power</th>
+                <th data-sort="kills" data-sort-type="number" data-sort-first="desc">Kills</th>
+                <th data-sort="kills7" data-sort-type="number" data-sort-first="desc">Kills 7 days</th>
+                <th data-sort="hq" data-sort-type="number" data-sort-first="desc">HQ</th>
+                <th data-sort="day">As of</th>
+            </tr></thead>
+            <tbody id="li-tbody"></tbody>
+        </table>
+    </div>
+    <p class="status-msg"><span>~ marks a hero power lastintel estimates.</span> <a href="https://lastintel.io" target="_blank" rel="noopener noreferrer" translate="no">lastintel.io</a></p>
+</section>
+{{end}}
+
+{{define "scripts"}}
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.mini.min.js"></script>
+<script src="{{asset "/table-utils.js"}}"></script>
+<script src="{{asset "/lastintel.js"}}"></script>
+{{end}}

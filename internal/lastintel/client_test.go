@@ -64,3 +64,20 @@ func TestFailuresWrapErrUpstream(t *testing.T) {
 		})
 	}
 }
+
+func TestGetRoster(t *testing.T) {
+	got := serve(t, 200, `{"result":{"structuredContent":{"tag":"ALP","serverId":7,"rosterDay":"2026-12-28","roster":[
+		{"name":"One","rank":3,"power":10,"kills":2,"hqLevel":35,"metrics":{"heroPower":6}},
+		{"name":"Two","rank":1,"power":9,"kills":0,"hqLevel":30,"heroPowerEst":5}]}}}`)
+	r, err := GetRoster(context.Background(), "x1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Day != "2026-12-28" || len(r.Members) != 2 || *r.Members[0].Metrics.HeroPower != 6 ||
+		r.Members[1].Metrics.HeroPower != nil || *r.Members[1].HeroPowerEst != 5 {
+		t.Errorf("roster = %+v", r)
+	}
+	if a := (*got)["params"].(map[string]any)["arguments"].(map[string]any); a["allianceId"] != "x1" {
+		t.Errorf("arguments = %v", a)
+	}
+}

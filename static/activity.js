@@ -13,6 +13,7 @@ const ENTITY_LABELS = {
     hive_layout:      'hive plan',
     member_location:  'map location',
     member_photo:     'member photo',
+    lastintel_readings: 'lastintel readings',
     member:           'member',
     alias:            'alias',
     user:             'user',

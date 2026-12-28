@@ -461,6 +461,7 @@ func deleteMemberTx(tx *sql.Tx, id int) error {
 		{"team power history", `DELETE FROM team_power_history WHERE member_id = ?`},
 		{"hive plan bases", `DELETE FROM hive_items WHERE member_id = ?`},
 		{"photo", `DELETE FROM member_photos WHERE member_id = ?`},
+		{"lastintel readings", `DELETE FROM lastintel_readings WHERE member_id = ?`},
 		{"map location", `DELETE FROM member_locations WHERE member_id = ?`},
 		{"team types", `DELETE FROM member_team_types WHERE member_id = ?`},
 		{"squad power history", `DELETE FROM squad_power_history WHERE member_id = ?`},

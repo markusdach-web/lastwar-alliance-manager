@@ -91,6 +91,12 @@
       Combat Power Table
     </a>
     {{end}}
+    {{if .LastIntel}}
+    <a href="/lastintel" class="sidebar-link {{if eq .ActivePage "lastintel"}}active{{end}}">
+      <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-cloud-download"/></svg>
+      lastintel Import
+    </a>
+    {{end}}
     {{if or .Permissions.ViewHive .Permissions.ManageHive}}
     <a href="/hive" class="sidebar-link {{if eq .ActivePage "hive"}}active{{end}}">
       <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-layout-grid"/></svg>

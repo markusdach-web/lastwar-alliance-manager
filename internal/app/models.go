@@ -1507,6 +1507,7 @@ type PageData struct {
 	ActivePage        string
 	IsAuthenticated   bool
 	Username          string
+	LastIntel         bool // may open the lastintel page
 	IsAdmin           bool
 	Rank              string
 	Permissions       RankPermissions

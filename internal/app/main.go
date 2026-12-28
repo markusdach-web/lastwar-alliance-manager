@@ -86,6 +86,7 @@ func getPageData(r *http.Request, title, activePage string) PageData {
 			}
 			if user.IsAdmin {
 				data.IsAdmin = true
+				data.LastIntel = lastIntelPageFor(user)
 				data.Permissions = allPermissionsTrue()
 				data.UpdateAvailable = updateAvailableFor(true)
 			} else if user.Rank != "" {
@@ -867,6 +868,9 @@ func buildRouter() *mux.Router {
 	registerMobileRoutes(router)
 
 	// Dyno
+	// lastintel.io readings of our own members, for administrators.
+	router.HandleFunc("/api/lastintel/members", authMiddleware(requireLastIntel(getLastIntelMembers))).Methods("GET")
+	router.HandleFunc("/api/lastintel/import", demoBlock(authMiddleware(requireLastIntel(importLastIntelMembers)))).Methods("POST")
 	router.HandleFunc("/api/member-map", authMiddleware(requireAnyPermission([]string{"view_member_map", "manage_member_map"}, getMemberMap))).Methods("GET")
 	router.HandleFunc("/api/member-map/places", authMiddleware(requirePermission("manage_member_map", searchMapPlaces))).Methods("GET")
 	router.HandleFunc("/api/member-map/{id:[0-9]+}", authMiddleware(requirePermission("manage_member_map", saveMemberLocation))).Methods("PUT")
@@ -1050,6 +1054,7 @@ func buildRouter() *mux.Router {
 		"/hive":               "hive",
 		"/member-map":         "member-map",
 		"/power-table":        "power-table",
+		"/lastintel":          "lastintel",
 	}
 
 	for path, templateName := range pages {
@@ -1085,6 +1090,7 @@ func buildRouter() *mux.Router {
 				"hive":               data.Permissions.ViewHive || data.Permissions.ManageHive,
 				"member-map":         data.Permissions.ViewMemberMap || data.Permissions.ManageMemberMap,
 				"power-table":        data.Permissions.ViewPowerTable,
+				"lastintel":          data.LastIntel,
 				"comms":              data.Permissions.ViewComms || data.Permissions.ViewPolls,
 			}
 

@@ -121,3 +121,34 @@ func call(ctx context.Context, tool string, args map[string]any, out any) error 
 	}
 	return nil
 }
+
+// RosterMember is one member of an alliance. HeroPower is measured; HeroPowerEst is the
+// site's own estimate, given where it has no measured figure.
+type RosterMember struct {
+	Name         string `json:"name"`
+	Rank         int    `json:"rank"`
+	Power        *int64 `json:"power"`
+	Kills        *int64 `json:"kills"`
+	HQLevel      *int64 `json:"hqLevel"`
+	HeroPowerEst *int64 `json:"heroPowerEst"`
+	Metrics      struct {
+		HeroPower *int64 `json:"heroPower"`
+	} `json:"metrics"`
+}
+
+// Roster is an alliance's members on Day (YYYY-MM-DD, UTC).
+type Roster struct {
+	Tag      string         `json:"tag"`
+	ServerID int            `json:"serverId"`
+	Day      string         `json:"rosterDay"`
+	Members  []RosterMember `json:"roster"`
+}
+
+// GetRoster reads one alliance's roster by lastintel's id, as SearchAlliances returns it.
+func GetRoster(ctx context.Context, allianceID string) (*Roster, error) {
+	var out Roster
+	if err := call(ctx, "get_alliance", map[string]any{"allianceId": allianceID}, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
