@@ -683,6 +683,13 @@ async function loadMembers() {
             _s_personal_aliases: foldSearch(m.personal_aliases),
         }));
         rebuildFuse();
+        // ?member=<id>, from the header search: show that member, once.
+        const wanted = Number(new URLSearchParams(location.search).get('member'));
+        const found = wanted && allMembers.find(m => m.id === wanted);
+        if (found) {
+            document.getElementById('search-input').value = found.name;
+            history.replaceState(null, '', location.pathname);
+        }
         updateDisplayedMembers();
     } catch (error) {
         console.error('Error loading members:', error);

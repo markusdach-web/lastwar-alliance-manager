@@ -325,6 +325,13 @@
         {{block "header_text" .}}
           <h1>Alliance Manager</h1>
         {{end}}
+        {{if or .Permissions.ViewAlliance .Permissions.ViewWiki .Permissions.ManageWiki}}
+        <div id="site-search" class="site-search" role="search">
+          <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-search"/></svg>
+          <input type="search" id="site-search-input" class="form-input" placeholder="Search..." aria-label="Search members, areas and wiki" autocomplete="off">
+          <div id="site-search-results" class="site-search-results" hidden></div>
+        </div>
+        {{end}}
       </div>
       <div class="content-scroll">
         <main>{{template "content" .}}</main>
@@ -426,6 +433,38 @@
     </div>
   </div>
 
+  <!-- The tabs the header search offers (site-search.js). A new tab gets its link here, behind
+       the same condition as its button. -->
+  <div id="site-search-tabs" translate="no" hidden>
+    {{if .Permissions.ViewVSPoints}}<a href="/vs#points">Member Points</a><a href="/vs#league">Duel League</a><a href="/vs#alltime">All-Time</a>{{end}}
+    {{if .Permissions.ViewStorm}}<a href="/storm#my-reg">My Registration</a><a href="/storm#planning">Planning</a><a href="/storm#mail">Battle Mail</a>{{end}}
+    {{if .Permissions.ManageStorm}}<a href="/storm#reg-view">Registration View</a>{{end}}
+    {{if .Permissions.ViewSeasonHub}}<a href="/season-hub#rankings">Rankings</a><a href="/season-hub#rewards">Rewards</a>{{end}}
+    {{if .Permissions.ManageSeasonParticipation}}<a href="/season-hub#participation">Participation</a>{{end}}
+    {{if .Permissions.ManageSeasonContributions}}<a href="/season-hub#contributions">Contributions</a>{{end}}
+    {{if .Permissions.ViewSeasonLand}}<a href="/season-hub#land">Land</a>{{end}}
+    {{if .Permissions.ViewSeasonWar}}<a href="/season-hub#war">War</a>{{end}}
+    {{if .Permissions.ViewSchedule}}<a href="/schedule#server-events">Server Events</a><a href="/schedule#event-types">Event Types</a>{{end}}
+    {{if .Permissions.ManageSchedule}}<a href="/schedule#translations">Translations</a><a href="/schedule#settings">Settings</a>{{end}}
+    {{if .Permissions.ManageTrain}}<a href="/train#selection">Selection</a><a href="/train#rules">Rules</a>{{end}}
+    {{if .Permissions.ViewRecruiting}}<a href="/recruiting#transfers">Transfers</a><a href="/recruiting#prospects">Prospects</a>{{end}}
+    {{if .Permissions.ManageMembers}}<a href="/recruiting#former">Former Members</a>{{end}}
+    {{if .Permissions.ViewAllies}}<a href="/allies#nap">NAP</a>{{end}}
+    {{if .Permissions.ManageAllies}}<a href="/allies#types">Agreement Types</a>{{end}}
+    {{if or .Permissions.ManageAllies .Permissions.ManageVSPoints}}<a href="/external-alliances#report">Scout Report</a>{{end}}
+    {{if .Permissions.ViewAccountability}}<a href="/accountability#strikes">Strikes</a>{{end}}
+    {{if .Permissions.ViewParticipation}}<a href="/accountability#participation">Participation</a>{{end}}
+    {{if .Permissions.ViewReportWeekly}}<a href="/reports#weekly">Weekly summary</a>{{end}}
+    {{if .Permissions.ViewReportVSMisses}}<a href="/reports#vs-misses">VS misses</a>{{end}}
+    {{if .Permissions.ViewReportDonations}}<a href="/reports#donations">Donations</a>{{end}}
+    {{if .Permissions.ViewReportParticipation}}<a href="/reports#participation">Participation grid</a>{{end}}
+    {{if .Permissions.ViewReportSeasonParticipation}}<a href="/reports#season-participation">Season participation</a>{{end}}
+    {{if .Permissions.ViewComms}}<a href="/comms#mail">Mail</a><a href="/comms#announcement">Announcements</a><a href="/comms#resources">Resources</a>{{end}}
+    {{if .Permissions.ViewPolls}}<a href="/comms#poll-templates">Poll Templates</a><a href="/comms#polls">Polls</a>{{end}}
+    {{if .Permissions.ViewRankings}}<a href="/rankings#growth">Commander Growth</a><a href="/rankings#vs">VS Duel Activity</a><a href="/rankings#teams">Teams T1–T4</a><a href="/rankings#kills">Troop Kills</a><a href="/rankings#hq">HQ Level</a><a href="/rankings#profession">Profession Level</a><a href="/rankings#donations">Donations</a><a href="/rankings#top20">Top 20</a>{{end}}
+    {{if .IsAdmin}}<a href="/admin#users">User Management</a><a href="/admin#logins">Login History</a><a href="/admin#security">Security &amp; API</a>{{end}}
+  </div>
+
   <!-- Layout-level config for global.js. No inline <script> — script-src is
        'self' only, so an inline block would be silently blocked in production. -->
   <div id="layout-config"
@@ -442,6 +481,7 @@
   <script src="{{asset "/modal-focus.js"}}"></script>
   <!-- After global.js: TranslateBlock builds its control with svgIcon(). -->
   <script src="{{asset "/translate.js"}}"></script>
+  <script src="{{asset "/site-search.js"}}"></script>
 
   {{block "scripts" .}}{{end}}
 </body>

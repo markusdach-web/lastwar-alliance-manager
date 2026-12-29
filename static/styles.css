@@ -477,6 +477,49 @@ main {
     color: var(--color-text-muted);
     margin: 0; line-height: 1.2;
 }
+/* The search in every page's header (site-search.js). */
+.site-search {
+    position: relative;
+    flex: 0 1 300px; min-width: 130px;
+    margin-left: auto;
+}
+.site-search > .svg-icon {
+    position: absolute; left: 12px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--color-text-muted);
+    pointer-events: none;
+}
+.site-search .form-input {
+    width: 100%; margin: 0;
+    padding: 7px 12px 7px 34px;
+    border-radius: 20px;
+}
+.site-search-results {
+    position: absolute; z-index: 60;
+    top: calc(100% + 6px); right: 0;
+    width: max(100%, min(340px, 88vw));
+    max-height: 70vh; overflow-y: auto;
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+.site-search-head {
+    padding: 8px 12px 4px;
+    font-size: 0.75rem; font-weight: 700;
+    color: var(--color-text-muted);
+}
+.site-search-item {
+    display: flex; align-items: baseline; gap: 8px;
+    width: 100%; padding: 8px 12px;
+    background: none; border: none;
+    color: var(--color-text);
+    font: inherit; text-align: left; text-decoration: none;
+    cursor: pointer;
+}
+.site-search-item:hover, .site-search-item:focus { background: var(--color-accent-bg); outline: none; }
+.site-search-name { font-weight: 600; }
+.site-search-meta { margin-left: auto; font-size: 0.8rem; color: var(--color-text-muted); }
 /* Page-wide banner above the topbar: the admin rank preview (175), the demo notice (176). */
 .app-banner {
     display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
@@ -4935,6 +4978,8 @@ button {
     :root {
         --table-vh-buffer: 16rem;
     }
+    /* The search takes the subtitle's place in the header. */
+    .topbar h2 { display: none; }
 }
 
 /* ── Tab component (shared across all tabbed pages) ─────────────────────── */
