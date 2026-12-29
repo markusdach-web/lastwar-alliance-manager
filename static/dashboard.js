@@ -424,20 +424,20 @@ function renderSeason(card, data) {
         el('span', { className: 'dash-list-name', textContent: name }),
         el('span', { className: 'dash-list-value', textContent: value })));
 
-    if (data.state) {
-        const when = data.at ? localMoment(data.at) : '';
-        const label = { upcoming: 'starts {0}', running: 'ends {0}', ended: 'ended {0}' }[data.state];
-        row(`Season ${data.season}`, when ? label.replace('{0}', when)
-            : data.state === 'ended' ? 'over' : 'running');
+    if (data.state && data.at) {
+        row({ upcoming: `Season ${data.season} starts`, running: `Season ${data.season} ends`, ended: `Season ${data.season} ended` }[data.state],
+            localMoment(data.at));
+    } else if (data.state) {
+        row(`Season ${data.season}`, data.state === 'ended' ? 'over' : 'running');
     }
     if (data.shiny_from) {
         const now = Date.now();
-        row('Day with many starred secret tasks', now >= data.shiny_from && now < data.shiny_to
-            ? `now, until ${localMoment(data.shiny_to)}` : `from ${localMoment(data.shiny_from)}`);
+        if (now >= data.shiny_from && now < data.shiny_to) row('Starred-task day until', localMoment(data.shiny_to));
+        else row('Next starred-task day', localMoment(data.shiny_from));
     }
     card.appendChild(list);
     if (data.shiny_from) {
-        card.appendChild(el('p', { className: 'dash-week-note', textContent: 'Lasts 24 hours and comes back every third day.' }));
+        card.appendChild(el('p', { className: 'dash-week-note', textContent: 'Many starred secret tasks for 24 hours, every third day.' }));
     }
 
     if (data.group.length) {
