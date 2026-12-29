@@ -62,6 +62,26 @@ function teamsMessageRow(className, text) {
     return tr;
 }
 
+// Click-to-sort for the other tables. A row carries its raw values in `sortValues`, keyed like
+// the headers; the order chosen survives a re-render.
+const tableSorts = {
+    'growth-table': { col: 'power', asc: false },
+    'vs-table': { col: 'total', asc: false },
+    'kills-table': { col: 'kills', asc: false },
+    'hq-table': { col: 'level', asc: false },
+    'profession-table': { col: 'level', asc: false },
+    'donations-table': { col: 'total', asc: false },
+    'top20-vs-table': { col: 'place', asc: true },
+    'top20-donations-table': { col: 'place', asc: true },
+};
+
+function applySort(id) {
+    TableSort.attach(document.getElementById(id), {
+        state: tableSorts[id],
+        value: (row, key) => (row.sortValues ? row.sortValues[key] : undefined),
+    }).apply();
+}
+
 const teamSort = { col: 'total', asc: false };
 let teamStats = [];
 let teamWindow = '7';   // days of growth shown
@@ -317,6 +337,8 @@ function buildKillRow(k) {
         tdDate.textContent = '—';
     }
 
+    tr.sortValues = { name: k.member_name, rank: k.member_rank, kills: k.current_kills,
+        d7: k.kills_delta_7d ?? null, d30: k.kills_delta_30d ?? null, updated: k.last_recorded_at };
     tr.append(tdName, tdRank, tdKills, td7d, td30d, tdDate);
     return tr;
 }
@@ -335,6 +357,7 @@ function renderKillTable(data) {
         return;
     }
     tbody.replaceChildren(...data.map(buildKillRow));
+    applySort('kills-table');
     QuickSearch.apply('kills-search');
 }
 
@@ -399,6 +422,8 @@ function buildHQRow(s) {
     const td30d = document.createElement('td');
     td30d.appendChild(formatKillDelta(s.delta_30d));
 
+    tr.sortValues = { name: s.member_name, rank: s.member_rank, level: s.current_hq_level,
+        d7: s.delta_7d ?? null, d30: s.delta_30d ?? null, updated: s.last_recorded_at };
     tr.append(tdName, tdRank, tdLevel, td7d, td30d, buildLastUpdatedCell(s.last_recorded_at));
     return tr;
 }
@@ -417,6 +442,7 @@ function renderHQTable(data) {
         return;
     }
     tbody.replaceChildren(...data.map(buildHQRow));
+    applySort('hq-table');
     QuickSearch.apply('hq-search');
 }
 
@@ -456,6 +482,8 @@ function buildProfessionRow(s) {
     const td30d = document.createElement('td');
     td30d.appendChild(formatKillDelta(s.delta_30d));
 
+    tr.sortValues = { name: s.member_name, rank: s.member_rank, profession: s.profession || null,
+        level: s.current_profession_level, d7: s.delta_7d ?? null, d30: s.delta_30d ?? null, updated: s.last_recorded_at };
     tr.append(tdName, tdRank, tdProf, tdLevel, td7d, td30d, buildLastUpdatedCell(s.last_recorded_at));
     return tr;
 }
@@ -474,6 +502,7 @@ function renderProfessionTable(data) {
         return;
     }
     tbody.replaceChildren(...data.map(buildProfessionRow));
+    applySort('profession-table');
     QuickSearch.apply('profession-search');
 }
 
@@ -727,6 +756,9 @@ function buildGrowthRow(m) {
     const tdHeroShort = growthCell(m.hero_growth_short, growthWindows.short);
     const tdHeroLong = growthCell(m.hero_growth_long, growthWindows.long);
 
+    tr.sortValues = { name: m.name, rank: m.rank, power: m.current_power || null,
+        short: m.growth_short ?? null, long: m.growth_long ?? null, hero: m.current_hero_power || null,
+        heroShort: m.hero_growth_short ?? null, heroLong: m.hero_growth_long ?? null };
     tr.append(tdName, tdRank, tdPower, tdShort, tdLong, tdHero, tdHeroShort, tdHeroLong);
     return tr;
 }
@@ -745,6 +777,7 @@ function renderGrowthTable(data) {
         return;
     }
     tbody.replaceChildren(...data.map(buildGrowthRow));
+    applySort('growth-table');
     QuickSearch.apply('growth-search');
 }
 
@@ -840,6 +873,8 @@ function buildVSRow(v, idx) {
     tdTotal.className = 'vs-total-col';
     tdTotal.textContent = formatNumber(v.total);
 
+    tr.sortValues = { place: idx + 1, name: v.member_name, monday: v.monday, tuesday: v.tuesday,
+        wednesday: v.wednesday, thursday: v.thursday, friday: v.friday, saturday: v.saturday, total: v.total };
     tr.append(tdIdx, tdName, ...dayTds, tdTotal);
     return tr;
 }
@@ -920,6 +955,7 @@ function renderVSWeek(weekDate) {
 
     // 2. Render Table
     document.getElementById('vs-tbody').replaceChildren(...weekData.map(buildVSRow));
+    applySort('vs-table');
     QuickSearch.apply('vs-search');
 }
 
@@ -1008,6 +1044,9 @@ function buildDonationsRow(m, idx, weekOver) {
         const badge = Object.assign(document.createElement('span'), { className: 'don-badge', textContent: `${m.days_below_daily} days below daily` });
         tdStatus.appendChild(badge);
     }
+    const known = d => (d.status === 'blank' ? null : d.amount);
+    tr.sortValues = { name: m.name, total: known(m.total), status: tdStatus.textContent };
+    m.days.forEach((d, i) => { tr.sortValues['day' + i] = known(d); });
     tr.append(tdName, ...days, tdTotal, tdStatus);
     return tr;
 }
@@ -1036,6 +1075,7 @@ async function loadDonations(week) {
             tbody.replaceChildren(tr);
         } else {
             tbody.replaceChildren(...data.members.map((m, i) => buildDonationsRow(m, i, data.week_over)));
+            applySort('donations-table');
         }
         QuickSearch.apply('donations-search');
     } catch (err) {
@@ -1332,6 +1372,8 @@ function renderTop20(key, board) {
     };
     table.tBodies[0].replaceChildren(...board.members.map(m => {
         const tr = document.createElement('tr');
+        tr.sortValues = { place: m.place, name: m.name, rank: m.rank, total: m.total, average: m.average };
+        m.weeks.forEach((v, i) => { tr.sortValues['week' + i] = v; });
         const place = document.createElement('td');
         place.textContent = m.place;
         const average = numberCell(m.average);
@@ -1339,6 +1381,7 @@ function renderTop20(key, board) {
         tr.append(place, ...buildNameRankCells(m.name, m.rank), ...m.weeks.map((v, i) => numberCell(v, m.places[i])), numberCell(m.total), average);
         return tr;
     }));
+    applySort(table.id);
 }
 
 // --- Initialization ---

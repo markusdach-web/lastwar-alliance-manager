@@ -69,14 +69,14 @@
                 <table class="analytics-table" id="growth-table" data-lastintel-figures data-export-csv="power-growth.csv" translate="no">
                     <thead>
                         <tr>
-                            <th>Commander</th>
-                            <th>Rank</th>
-                            <th>Overall Power</th>
-                            <th id="growth-short-header" data-export-key="growth_short">7-Day Growth</th>
-                            <th id="growth-long-header" data-export-key="growth_long">30-Day Growth</th>
-                            <th>Total Hero Power</th>
-                            <th id="hero-growth-short-header" data-export-key="hero_growth_short">Hero Power 7-Day</th>
-                            <th id="hero-growth-long-header" data-export-key="hero_growth_long">Hero Power 30-Day</th>
+                            <th data-sort="name">Commander</th>
+                            <th data-sort="rank" data-sort-first="desc">Rank</th>
+                            <th data-sort="power" data-sort-type="number" data-sort-first="desc">Overall Power</th>
+                            <th data-sort="short" data-sort-type="number" data-sort-first="desc" id="growth-short-header" data-export-key="growth_short">7-Day Growth</th>
+                            <th data-sort="long" data-sort-type="number" data-sort-first="desc" id="growth-long-header" data-export-key="growth_long">30-Day Growth</th>
+                            <th data-sort="hero" data-sort-type="number" data-sort-first="desc">Total Hero Power</th>
+                            <th data-sort="heroShort" data-sort-type="number" data-sort-first="desc" id="hero-growth-short-header" data-export-key="hero_growth_short">Hero Power 7-Day</th>
+                            <th data-sort="heroLong" data-sort-type="number" data-sort-first="desc" id="hero-growth-long-header" data-export-key="hero_growth_long">Hero Power 30-Day</th>
                         </tr>
                     </thead>
                     <tbody id="growth-tbody">
@@ -115,15 +115,15 @@
                 <table class="analytics-table" id="vs-table" data-export-csv="vs-leaderboard.csv" translate="no">
                     <thead>
                         <tr>
-                            <th>Rank</th>
-                            <th>Commander</th>
-                            <th>Mon (Radar)</th>
-                            <th>Tue (Base)</th>
-                            <th>Wed (Tech)</th>
-                            <th>Thu (Hero)</th>
-                            <th>Fri (Train)</th>
-                            <th>Sat (Kill)</th>
-                            <th class="vs-total-col">Total Points</th>
+                            <th data-sort="place" data-sort-type="number">Rank</th>
+                            <th data-sort="name">Commander</th>
+                            <th data-sort="monday" data-sort-type="number" data-sort-first="desc">Mon (Radar)</th>
+                            <th data-sort="tuesday" data-sort-type="number" data-sort-first="desc">Tue (Base)</th>
+                            <th data-sort="wednesday" data-sort-type="number" data-sort-first="desc">Wed (Tech)</th>
+                            <th data-sort="thursday" data-sort-type="number" data-sort-first="desc">Thu (Hero)</th>
+                            <th data-sort="friday" data-sort-type="number" data-sort-first="desc">Fri (Train)</th>
+                            <th data-sort="saturday" data-sort-type="number" data-sort-first="desc">Sat (Kill)</th>
+                            <th data-sort="total" data-sort-type="number" data-sort-first="desc" class="vs-total-col">Total Points</th>
                         </tr>
                     </thead>
                     <tbody id="vs-tbody">
@@ -189,12 +189,12 @@
                 <table class="analytics-table" id="kills-table" data-lastintel-figures data-export-csv="troop-kills.csv" translate="no">
                     <thead>
                         <tr>
-                            <th>Commander</th>
-                            <th>Rank</th>
-                            <th>Total Kills</th>
-                            <th>7-Day Delta</th>
-                            <th>30-Day Delta</th>
-                            <th>Last Updated</th>
+                            <th data-sort="name">Commander</th>
+                            <th data-sort="rank" data-sort-first="desc">Rank</th>
+                            <th data-sort="kills" data-sort-type="number" data-sort-first="desc">Total Kills</th>
+                            <th data-sort="d7" data-sort-type="number" data-sort-first="desc">7-Day Delta</th>
+                            <th data-sort="d30" data-sort-type="number" data-sort-first="desc">30-Day Delta</th>
+                            <th data-sort="updated" data-sort-first="desc">Last Updated</th>
                         </tr>
                     </thead>
                     <tbody id="kills-tbody">
@@ -219,12 +219,12 @@
                 <table class="analytics-table" id="hq-table" data-lastintel-figures data-export-csv="hq-levels.csv" translate="no">
                     <thead>
                         <tr>
-                            <th>Commander</th>
-                            <th>Rank</th>
-                            <th>Current HQ Level</th>
-                            <th>7-Day Delta</th>
-                            <th>30-Day Delta</th>
-                            <th>Last Updated</th>
+                            <th data-sort="name">Commander</th>
+                            <th data-sort="rank" data-sort-first="desc">Rank</th>
+                            <th data-sort="level" data-sort-type="number" data-sort-first="desc">Current HQ Level</th>
+                            <th data-sort="d7" data-sort-type="number" data-sort-first="desc">7-Day Delta</th>
+                            <th data-sort="d30" data-sort-type="number" data-sort-first="desc">30-Day Delta</th>
+                            <th data-sort="updated" data-sort-first="desc">Last Updated</th>
                         </tr>
                     </thead>
                     <tbody id="hq-tbody">
@@ -249,13 +249,13 @@
                 <table class="analytics-table" id="profession-table" data-export-csv="profession-levels.csv" translate="no">
                     <thead>
                         <tr>
-                            <th>Commander</th>
-                            <th>Rank</th>
-                            <th>Profession</th>
-                            <th>Current Level</th>
-                            <th>7-Day Delta</th>
-                            <th>30-Day Delta</th>
-                            <th>Last Updated</th>
+                            <th data-sort="name">Commander</th>
+                            <th data-sort="rank" data-sort-first="desc">Rank</th>
+                            <th data-sort="profession">Profession</th>
+                            <th data-sort="level" data-sort-type="number" data-sort-first="desc">Current Level</th>
+                            <th data-sort="d7" data-sort-type="number" data-sort-first="desc">7-Day Delta</th>
+                            <th data-sort="d30" data-sort-type="number" data-sort-first="desc">30-Day Delta</th>
+                            <th data-sort="updated" data-sort-first="desc">Last Updated</th>
                         </tr>
                     </thead>
                     <tbody id="profession-tbody">
@@ -293,16 +293,16 @@
                 <table class="analytics-table" id="donations-table" data-export-csv="donations.csv" translate="no">
                     <thead>
                         <tr>
-                            <th>Commander</th>
-                            <th>Mon</th>
-                            <th>Tue</th>
-                            <th>Wed</th>
-                            <th>Thu</th>
-                            <th>Fri</th>
-                            <th>Sat</th>
-                            <th>Sun</th>
-                            <th>Week</th>
-                            <th>Week status</th>
+                            <th data-sort="name">Commander</th>
+                            <th data-sort="day0" data-sort-type="number" data-sort-first="desc">Mon</th>
+                            <th data-sort="day1" data-sort-type="number" data-sort-first="desc">Tue</th>
+                            <th data-sort="day2" data-sort-type="number" data-sort-first="desc">Wed</th>
+                            <th data-sort="day3" data-sort-type="number" data-sort-first="desc">Thu</th>
+                            <th data-sort="day4" data-sort-type="number" data-sort-first="desc">Fri</th>
+                            <th data-sort="day5" data-sort-type="number" data-sort-first="desc">Sat</th>
+                            <th data-sort="day6" data-sort-type="number" data-sort-first="desc">Sun</th>
+                            <th data-sort="total" data-sort-type="number" data-sort-first="desc">Week</th>
+                            <th data-sort="status">Week status</th>
                         </tr>
                     </thead>
                     <tbody id="donations-tbody">
@@ -322,15 +322,15 @@
                 <table class="analytics-table" id="top20-vs-table" data-export-csv="top20-vs.csv" translate="no">
                     <thead>
                         <tr>
-                            <th>Placing</th>
-                            <th>Commander</th>
-                            <th>Rank</th>
-                            <th data-export-key="week1"></th>
-                            <th data-export-key="week2"></th>
-                            <th data-export-key="week3"></th>
-                            <th data-export-key="week4"></th>
-                            <th>Total</th>
-                            <th>Average per week</th>
+                            <th data-sort="place" data-sort-type="number">Placing</th>
+                            <th data-sort="name">Commander</th>
+                            <th data-sort="rank" data-sort-first="desc">Rank</th>
+                            <th data-sort="week0" data-sort-type="number" data-sort-first="desc" data-export-key="week1"></th>
+                            <th data-sort="week1" data-sort-type="number" data-sort-first="desc" data-export-key="week2"></th>
+                            <th data-sort="week2" data-sort-type="number" data-sort-first="desc" data-export-key="week3"></th>
+                            <th data-sort="week3" data-sort-type="number" data-sort-first="desc" data-export-key="week4"></th>
+                            <th data-sort="total" data-sort-type="number" data-sort-first="desc">Total</th>
+                            <th data-sort="average" data-sort-type="number" data-sort-first="desc">Average per week</th>
                         </tr>
                     </thead>
                     <tbody></tbody>
@@ -344,15 +344,15 @@
                 <table class="analytics-table" id="top20-donations-table" data-export-csv="top20-donations.csv" translate="no">
                     <thead>
                         <tr>
-                            <th>Placing</th>
-                            <th>Commander</th>
-                            <th>Rank</th>
-                            <th data-export-key="week1"></th>
-                            <th data-export-key="week2"></th>
-                            <th data-export-key="week3"></th>
-                            <th data-export-key="week4"></th>
-                            <th>Total</th>
-                            <th>Average per week</th>
+                            <th data-sort="place" data-sort-type="number">Placing</th>
+                            <th data-sort="name">Commander</th>
+                            <th data-sort="rank" data-sort-first="desc">Rank</th>
+                            <th data-sort="week0" data-sort-type="number" data-sort-first="desc" data-export-key="week1"></th>
+                            <th data-sort="week1" data-sort-type="number" data-sort-first="desc" data-export-key="week2"></th>
+                            <th data-sort="week2" data-sort-type="number" data-sort-first="desc" data-export-key="week3"></th>
+                            <th data-sort="week3" data-sort-type="number" data-sort-first="desc" data-export-key="week4"></th>
+                            <th data-sort="total" data-sort-type="number" data-sort-first="desc">Total</th>
+                            <th data-sort="average" data-sort-type="number" data-sort-first="desc">Average per week</th>
                         </tr>
                     </thead>
                     <tbody></tbody>
