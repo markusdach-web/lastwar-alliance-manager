@@ -558,7 +558,7 @@
         const exportHandle = window.TableExport && TableExport.handleFor(document.getElementById('rep-table'));
         if (exportHandle) exportHandle.setDownloads(exportable);
         if (exportHint) {
-            exportHint.textContent = exportable
+            exportHint.textContent = exportable && exportHandle
                 ? 'Exports the ' + filtered.length + ' row(s) shown.'
                 : '';
         }
