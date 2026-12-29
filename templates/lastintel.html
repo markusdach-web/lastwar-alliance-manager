@@ -1,5 +1,6 @@
 {{define "head_tags"}}
 <link rel="stylesheet" href="{{asset "/table-utils.css"}}">
+<link rel="stylesheet" href="{{asset "/job-progress.css"}}">
 {{end}}
 
 {{define "header_text"}}
@@ -16,12 +17,17 @@
         <button type="button" id="li-import" class="btn btn-primary">
             <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-cloud-download"/></svg> Fetch from lastintel
         </button>
+        <button type="button" id="li-history" class="btn btn-secondary">
+            <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-history"/></svg> Fetch the last 30 days
+        </button>
+        <button type="button" id="li-history-stop" class="btn btn-secondary" style="display:none;">Stop</button>
         <div class="filter-search-wrap quick-search">
             <input type="text" id="li-search" class="form-input" placeholder="Search members..." autocomplete="off">
         </div>
         <span id="li-status" class="status-msg"></span>
     </div>
     <p id="li-note" class="status-msg"></p>
+    <div id="li-history-progress" class="job-progress" style="display:none;"></div>
     <div class="table-scroll">
         <table id="li-table" class="data-table" translate="no">
             <thead><tr>
@@ -46,5 +52,6 @@
 
 {{define "scripts"}}
 <script src="{{asset "/table-utils.js"}}"></script>
+<script src="{{asset "/job-progress.js"}}"></script>
 <script src="{{asset "/lastintel.js"}}"></script>
 {{end}}

@@ -70,6 +70,17 @@ func TestFailuresWrapErrUpstream(t *testing.T) {
 	}
 }
 
+func TestGetHistory(t *testing.T) {
+	got := serve(t, 200, `{"result":{"structuredContent":{"series":[{"stat":"power","points":[{"observedAt":"2026-12-25T12:00:00Z","value":7}]}]}}}`)
+	s, err := GetHistory(context.Background(), "c1", 720)
+	if err != nil || len(s) != 1 || s[0].Stat != "power" || s[0].Points[0].Value != 7 || s[0].Points[0].At.Hour() != 12 {
+		t.Fatalf("series = %+v, %v", s, err)
+	}
+	if a := (*got)["params"].(map[string]any)["arguments"].(map[string]any); a["commanderId"] != "c1" || a["hours"] != float64(720) {
+		t.Errorf("arguments = %v", a)
+	}
+}
+
 func TestGetRoster(t *testing.T) {
 	got := serve(t, 200, `{"result":{"structuredContent":{"tag":"ALP","serverId":7,"rosterDay":"2026-12-28","roster":[
 		{"name":"One","rank":3,"power":10,"kills":2,"hqLevel":35,"metrics":{"heroPower":6}},

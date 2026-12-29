@@ -134,6 +134,7 @@ func call(ctx context.Context, tool string, args map[string]any, out any) error 
 // RosterMember is one member of an alliance. HeroPower is measured; HeroPowerEst is the
 // site's own estimate, given where it has no measured figure.
 type RosterMember struct {
+	UID          string `json:"uid"`
 	Name         string `json:"name"`
 	Rank         int    `json:"rank"`
 	Power        *int64 `json:"power"`
@@ -160,4 +161,27 @@ func GetRoster(ctx context.Context, allianceID string) (*Roster, error) {
 		return nil, err
 	}
 	return &out, nil
+}
+
+// Point is one recorded value of a series.
+type Point struct {
+	At    time.Time `json:"observedAt"`
+	Value int64     `json:"value"`
+}
+
+// Series is one figure of a commander over time: power, kills, heroPower or hq.
+type Series struct {
+	Stat   string  `json:"stat"`
+	Points []Point `json:"points"`
+}
+
+// GetHistory reads what lastintel recorded of one commander (RosterMember.UID) in the last
+// hours. A longer window than the token allows comes back narrowed.
+func GetHistory(ctx context.Context, commanderID string, hours int) ([]Series, error) {
+	var out struct {
+		Series []Series `json:"series"`
+	}
+	err := call(ctx, "get_commander_history", map[string]any{"commanderId": commanderID, "hours": hours,
+		"stats": []string{"power", "kills", "heroPower", "hq"}}, &out)
+	return out.Series, err
 }

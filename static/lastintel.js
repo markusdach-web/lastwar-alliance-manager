@@ -86,6 +86,16 @@
                 btn.disabled = false;
             }
         });
+        JobProgress.attach({
+            kind: 'lastintel_history',
+            startBtn: $('li-history'),
+            cancelBtn: $('li-history-stop'),
+            container: $('li-history-progress'),
+            statusEl: $('li-status'),
+            busyEls: [$('li-import')],
+            summarize: c => `${c.days || 0} days added.`,
+            onDone: load,
+        });
         load();
     });
 })();

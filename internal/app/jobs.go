@@ -41,6 +41,7 @@ import (
 const (
 	JobLastRankExtended  = "lastrank_extended"
 	JobNAPMembers        = "nap_members"
+	JobLastIntelHistory  = "lastintel_history"
 	JobExtAllianceGather = "ext_alliance_gather"
 	JobProspectRefresh   = "prospect_refresh"
 )

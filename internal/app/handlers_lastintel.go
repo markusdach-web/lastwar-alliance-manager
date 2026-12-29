@@ -147,22 +147,9 @@ func importLastIntelMembers(w http.ResponseWriter, r *http.Request) {
 // import of the same day replaces them. userID 0 is the daily import, which nobody's private
 // aliases influence.
 func runLastIntelImport(ctx context.Context, userID int, username string) (string, int, []string, error) {
-	var tag string
-	var server int
-	if err := db.QueryRow(`SELECT COALESCE(alliance_tag, ''), COALESCE(our_server_id, 0) FROM settings WHERE id = 1`).
-		Scan(&tag, &server); err != nil {
-		return "", 0, nil, err
-	}
-	tag = strings.TrimSpace(tag)
-	if tag == "" || server == 0 {
-		return "", 0, nil, errLastIntelNoIdentity
-	}
-	roster, err := lastIntelRoster(ctx, tag, server)
+	roster, err := loadOwnLastIntelRoster(ctx)
 	if err != nil {
-		return "", 0, nil, fmt.Errorf("%w: %v", errLastIntelUnreachable, err)
-	}
-	if roster == nil {
-		return "", 0, nil, errLastIntelNotListed
+		return "", 0, nil, err
 	}
 	if _, err := time.Parse("2006-01-02", roster.Day); err != nil {
 		return "", 0, nil, fmt.Errorf("%w: roster day %q", errLastIntelUnreachable, roster.Day)
@@ -261,20 +248,20 @@ func saveLastIntelRoster(roster *lastintel.Roster, userID int, share bool) (int,
 	}
 	sort.Strings(unmatched)
 	if share {
-		if err := shareLastIntelReadings(tx); err != nil {
+		if err := shareLastIntelReadings(tx, 0); err != nil {
 			return 0, nil, err
 		}
 	}
 	return saved, unmatched, tx.Commit()
 }
 
-// shareLastIntelReadings records every stored reading in the member histories, dated by when
-// it was read. Estimated hero power stays out: the histories hold readings, not estimates.
-func shareLastIntelReadings(tx *sql.Tx) error {
+// shareLastIntelReadings records every stored reading (one member's, or everyone's for 0) in
+// the member histories, dated by when it was read. Estimated hero power stays out: the histories hold readings, not estimates.
+func shareLastIntelReadings(tx *sql.Tx, memberID int) error {
 	rows, err := tx.Query(`
 		SELECT member_id, strftime('%Y-%m-%d %H:%M:%S', read_at), power, kills, hq_level,
 		       CASE WHEN hero_estimated THEN NULL ELSE hero_power END
-		FROM lastintel_readings ORDER BY read_at`)
+		FROM lastintel_readings WHERE ? IN (0, member_id) ORDER BY read_at`, memberID)
 	if err != nil {
 		return err
 	}
@@ -305,7 +292,7 @@ func shareLastIntelReadings(tx *sql.Tx) error {
 			st := memberStats[category]
 			if st.NoDecrease {
 				var best int64
-				if err := tx.QueryRow("SELECT COALESCE(MAX("+st.Column+"), 0) FROM "+st.Table+" WHERE member_id = ?", x.member).Scan(&best); err != nil {
+				if err := tx.QueryRow("SELECT COALESCE(MAX("+st.Column+"), 0) FROM "+st.Table+" WHERE member_id = ? AND datetime(recorded_at) <= datetime(?)", x.member, x.at).Scan(&best); err != nil {
 					return err
 				}
 				if v.Int64 <= best {

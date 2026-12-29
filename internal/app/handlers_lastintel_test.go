@@ -167,3 +167,56 @@ func TestLastIntelDailyImport(t *testing.T) {
 		t.Errorf("activity user = %v, %v", user, err)
 	}
 }
+
+func TestLastIntelHistoryJob(t *testing.T) {
+	setupPreviewTestDB(t)
+	t.Setenv("LASTINTEL", "on")
+	t.Setenv("LASTINTEL_TOKEN", "tok")
+	db.Exec(`UPDATE settings SET alliance_tag = 'ALP', our_server_id = 7`)
+	oldRoster, oldHistory := lastIntelRoster, lastIntelHistory
+	t.Cleanup(func() { lastIntelRoster, lastIntelHistory = oldRoster, oldHistory })
+	lastIntelRoster = func(context.Context, string, int) (*lastintel.Roster, error) {
+		return &lastintel.Roster{Members: []lastintel.RosterMember{{UID: "u1", Name: "leader"}, {UID: "u2", Name: "Stranger"}}}, nil
+	}
+	day := time.Now().UTC().Truncate(24 * time.Hour)
+	at := func(back, hour int) time.Time { return day.AddDate(0, 0, -back).Add(time.Duration(hour) * time.Hour) }
+	lastIntelHistory = func(_ context.Context, id string, hours int) ([]lastintel.Series, error) {
+		if id != "u1" || hours != 720 {
+			t.Errorf("asked %s for %d", id, hours)
+		}
+		return []lastintel.Series{
+			{Stat: "power", Points: []lastintel.Point{{At: at(3, 5), Value: 10}, {At: at(3, 20), Value: 11},
+				{At: at(2, 5), Value: 12}, {At: at(2, 20), Value: 13}, {At: at(0, 0), Value: 99}}},
+			{Stat: "hq", Points: []lastintel.Point{{At: at(3, 6), Value: 30}, {At: at(2, 6), Value: 31}}},
+		}, nil
+	}
+	var member int
+	db.QueryRow(`SELECT id FROM members WHERE name = 'Leader'`).Scan(&member)
+	db.Exec(`DELETE FROM hq_level_history`)
+	db.Exec(`INSERT INTO hq_level_history (member_id, hq_level) VALUES (?, 32)`, member)
+
+	job := &lastIntelHistoryJob{actor: jobActor{UserID: 1, Username: "admin"}}
+	items, err := job.Plan(context.Background())
+	if err != nil || len(items) != 1 || items[0].RefID != member {
+		t.Fatalf("plan = %+v, %v", items, err)
+	}
+	for i, want := range []int{2, 0} { // the second run adds nothing
+		step, err := job.Step(context.Background(), items[0])
+		if err != nil || step.Counters["days"] != want {
+			t.Fatalf("run %d = %+v, %v", i, step, err)
+		}
+	}
+	list := func(q string) (s string) {
+		db.QueryRow(q, member).Scan(&s)
+		return
+	}
+	if got := list(`SELECT GROUP_CONCAT(power || '@' || strftime('%H', recorded_at)) FROM (SELECT * FROM power_history WHERE member_id = ? AND source = 'lastintel' ORDER BY recorded_at)`); got != "10@05,13@20" {
+		t.Errorf("power history = %s", got)
+	}
+	if got := list(`SELECT GROUP_CONCAT(hq_level) FROM (SELECT * FROM hq_level_history WHERE member_id = ? ORDER BY recorded_at)`); got != "30,31,32" {
+		t.Errorf("hq history = %s", got)
+	}
+	if lastIntelPageFor(&AuthUser{ID: 2, Rank: "R5"}) {
+		t.Error("open to an officer")
+	}
+}
