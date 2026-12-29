@@ -192,3 +192,28 @@
 }
 
 .dash-card-link:hover { text-decoration: underline; }
+
+/* Season card: the servers of the season group, each a link to its page. */
+.dash-servers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.dash-server {
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-mid);
+    text-decoration: none;
+}
+
+.dash-server:hover,
+.dash-server.own {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+.dash-server.own { font-weight: 700; }

@@ -18,6 +18,7 @@ const VS_FALLBACK  = cfg.vsFallback === 'true';
 
 const CARD_META = {
     'health':       { label: 'Alliance Health',  icon: 'shield' },
+    'season':       { label: 'Season',           icon: 'flag' },
     'vs':           { label: 'VS Performance',   icon: 'swords' },
     'donations':    { label: 'Donations',        icon: 'gift' },
     'schedule':     { label: 'Schedule',         icon: 'calendar' },
@@ -403,6 +404,59 @@ function relTimeShort(iso) {
     return Math.round(hrs / 24) + 'd ago';
 }
 
+const LASTINTEL_SERVER = 'https://lastintel.io/warzones/';
+
+// An instant as weekday, date and time on the reader's clock.
+function localMoment(ms) {
+    return new Date(ms).toLocaleString(I18n.lang === 'de' ? 'de-DE' : undefined,
+        { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+
+function serverLink(id, text, className) {
+    return el('a', { className, href: LASTINTEL_SERVER + id, target: '_blank', rel: 'noopener noreferrer',
+        translate: 'no', textContent: text });
+}
+
+function renderSeason(card, data) {
+    card.querySelector('.dash-card-loading')?.remove();
+    const list = el('ul', { className: 'dash-list' });
+    const row = (name, value) => list.appendChild(el('li', null,
+        el('span', { className: 'dash-list-name', textContent: name }),
+        el('span', { className: 'dash-list-value', textContent: value })));
+
+    if (data.state) {
+        const when = data.at ? localMoment(data.at) : '';
+        const label = { upcoming: 'starts {0}', running: 'ends {0}', ended: 'ended {0}' }[data.state];
+        row(`Season ${data.season}`, when ? label.replace('{0}', when)
+            : data.state === 'ended' ? 'over' : 'running');
+    }
+    if (data.shiny_from) {
+        const now = Date.now();
+        row('Day with many starred secret tasks', now >= data.shiny_from && now < data.shiny_to
+            ? `now, until ${localMoment(data.shiny_to)}` : `from ${localMoment(data.shiny_from)}`);
+    }
+    card.appendChild(list);
+    if (data.shiny_from) {
+        card.appendChild(el('p', { className: 'dash-week-note', textContent: 'Lasts 24 hours and comes back every third day.' }));
+    }
+
+    if (data.group.length) {
+        card.appendChild(el('p', { className: 'dash-section-label', textContent: `Season group (${data.group.length} servers)` }));
+        const servers = el('div', { className: 'dash-servers' });
+        data.group.forEach(id => servers.appendChild(serverLink(id, '#' + id, 'dash-server' + (id === data.server ? ' own' : ''))));
+        card.appendChild(servers);
+    }
+
+    const link = el('a', { className: 'dash-card-link', href: LASTINTEL_SERVER + data.server, target: '_blank', rel: 'noopener noreferrer' });
+    link.textContent = `Server ${data.server} on lastintel \u2192`;
+    card.appendChild(link);
+    const fetched = new Date(data.fetched_at).getTime();
+    card.appendChild(el('p', { className: 'dash-week-note' },
+        el('span', { textContent: 'Data:' }), ' ',
+        el('a', { href: 'https://lastintel.io', target: '_blank', rel: 'noopener noreferrer', translate: 'no', textContent: 'lastintel.io' }),
+        ' · ', el('span', { textContent: 'fetched' }), ' ' + localMoment(fetched)));
+}
+
 // The donation card: this week so far, and last week's weekly verdict when last week had
 // a weekly minimum (a minimum switched off this week does not un-judge last week). Both
 // weeks are resolved on the server; the browser computes no Monday.
@@ -585,6 +639,7 @@ async function boot() {
     const needAllies        = visibleIds.has('diplomacy');
     const needAccountability = visibleIds.has('accountability');
     const needDonations     = visibleIds.has('donations');
+    const needSeason        = visibleIds.has('season');
     const needLastRankReview = visibleIds.has('lastrank-review');
 
     // Render card shells in prefs order (visible only)
@@ -616,6 +671,7 @@ async function boot() {
         fetches.donationsPrev = fetch('/api/donations?week=previous').then(r => r.ok ? r.json() : Promise.reject());
     }
     if (needAccountability) fetches.accountability = fetch('/api/accountability/summary').then(r => r.ok ? r.json() : Promise.reject());
+    if (needSeason) fetches.season = fetch('/api/lastintel/season').then(r => r.ok ? r.json() : Promise.reject());
     if (needLastRankReview) fetches.lastrankReview = fetch('/api/lastrank/review/summary').then(r => r.ok ? r.json() : Promise.reject());
 
     const results = {};
@@ -633,6 +689,10 @@ async function boot() {
     if (cardEls['health']) {
         if (results.members) renderHealth(cardEls['health'], results.members);
         else { cardEls['health'].querySelector('.dash-card-loading')?.remove(); cardEls['health'].appendChild(errorEl('Failed to load members.')); }
+    }
+    if (cardEls['season']) {
+        if (results.season) renderSeason(cardEls['season'], results.season);
+        else { cardEls['season'].querySelector('.dash-card-loading')?.remove(); cardEls['season'].appendChild(errorEl('Failed to load the season.')); }
     }
     if (cardEls['vs']) {
         if (results.vs && results.members) renderVS(cardEls['vs'], results.vs, results.members, joinedAtById, dayImported);

@@ -185,3 +185,38 @@ func GetHistory(ctx context.Context, commanderID string, hours int) ([]Series, e
 		"stats": []string{"power", "kills", "heroPower", "hq"}}, &out)
 	return out.Series, err
 }
+
+// Season is a server's place in the game's season calendar. Times are Unix milliseconds, 0
+// when lastintel doesn't know one.
+type Season struct {
+	URL      string      `json:"url"`
+	ServerID int         `json:"serverId"`
+	SeasonID int         `json:"seasonId"`
+	Open     bool        `json:"open"`
+	Start    int64       `json:"startTime"`
+	End      int64       `json:"endTime"`
+	Group    SeasonGroup `json:"group"`
+	// Upcoming is the next season, only while the game previews it.
+	Upcoming *struct {
+		SeasonID int         `json:"seasonId"`
+		Start    int64       `json:"startTime"`
+		Group    SeasonGroup `json:"group"`
+	} `json:"upcoming"`
+	// NextShinyDay is when the next day rich in starred secret tasks opens, or the running one
+	// did. It lasts 24 hours and comes back every third day.
+	NextShinyDay int64 `json:"nextShinyDay"`
+}
+
+// SeasonGroup is the servers the game puts together for a season.
+type SeasonGroup struct {
+	Servers []int `json:"warzones"`
+}
+
+// GetSeason reads one server's season.
+func GetSeason(ctx context.Context, server int) (*Season, error) {
+	var out Season
+	if err := call(ctx, "get_warzone_season", map[string]any{"serverId": server}, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}

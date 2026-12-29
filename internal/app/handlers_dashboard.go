@@ -11,6 +11,10 @@ func allowedCards(data PageData) []DashboardCard {
 	cards := []DashboardCard{
 		{ID: "health", Visible: true},
 	}
+	// lastintel's figures: everyone while they are shared, else administrators.
+	if data.LastIntelAt != "" || data.LastIntel {
+		cards = append(cards, DashboardCard{ID: "season", Visible: true})
+	}
 	if data.Permissions.ViewVSPoints {
 		cards = append(cards, DashboardCard{ID: "vs", Visible: true})
 	}

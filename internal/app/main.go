@@ -875,6 +875,7 @@ func buildRouter() *mux.Router {
 	// Dyno
 	// lastintel.io readings of our own members, for administrators.
 	router.HandleFunc("/api/lastintel/members", authMiddleware(requireLastIntel(getLastIntelMembers))).Methods("GET")
+	router.HandleFunc("/api/lastintel/season", authMiddleware(getLastIntelSeason)).Methods("GET")
 	router.HandleFunc("/api/lastintel/import", demoBlock(authMiddleware(requireLastIntel(importLastIntelMembers)))).Methods("POST")
 	wikiReaders := []string{"view_wiki", "manage_wiki"}
 	router.HandleFunc("/api/wiki", authMiddleware(requireAnyPermission(wikiReaders, getWiki))).Methods("GET")
