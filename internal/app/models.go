@@ -972,6 +972,8 @@ type RankPermissions struct {
 	ViewMemberMap             bool `json:"view_member_map"`
 	ManageMemberMap           bool `json:"manage_member_map"`
 	ViewPowerTable            bool `json:"view_power_table"`
+	ViewWiki                  bool `json:"view_wiki"`
+	ManageWiki                bool `json:"manage_wiki"`
 	ExportData                bool `json:"export_data"`
 	// Off = the rank sees its own profile and nothing else, whatever it holds besides.
 	ViewAlliance bool `json:"view_alliance"`
@@ -1101,6 +1103,10 @@ var PermissionGroups = []PermissionGroup{
 	}},
 	{Feature: "Combat Power Table", Rows: []PermissionRow{
 		{Key: "view_power_table", Label: "View"},
+	}},
+	{Feature: "Wiki", Rows: []PermissionRow{
+		{Key: "view_wiki", Label: "View"},
+		{Key: "manage_wiki", Label: "Manage"},
 	}},
 	{Feature: "Table Exports", Rows: []PermissionRow{
 		{Key: "export_data", Label: "CSV and Excel"},

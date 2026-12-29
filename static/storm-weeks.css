@@ -15,7 +15,7 @@
 .sw-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
 .sw-pill {
     padding: 4px 10px;
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--color-border);
     border-radius: 6px;
     background: var(--bg-primary);
     color: var(--text-secondary);
@@ -46,7 +46,7 @@
 .sw-role-head { margin: 16px 0 6px; }
 .sw-role-head h4 { margin: 0 auto 0 0; }
 .sw-ranks { display: flex; flex-wrap: wrap; gap: 4px; font-size: 0.8rem; }
-.sw-ranks span { padding: 1px 6px; border: 1px solid var(--border-color); border-radius: 4px; }
+.sw-ranks span { padding: 1px 6px; border: 1px solid var(--color-border); border-radius: 4px; }
 .sw-ranks .none { opacity: 0.45; }
 
 .sw-slot {
@@ -55,8 +55,8 @@
     gap: 6px;
     margin-bottom: 4px;
     padding: 3px 6px;
-    border: 1px solid var(--border-color);
-    border-left: 4px solid var(--border-color);
+    border: 1px solid var(--color-border);
+    border-left: 4px solid var(--color-border);
     border-radius: 6px;
 }
 .sw-slot .sw-no { width: 1.9em; color: var(--color-text-muted); text-align: right; font-variant-numeric: tabular-nums; }

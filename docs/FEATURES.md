@@ -151,6 +151,11 @@ The **Duel League** tab of the VS Hub page tracks alliance-vs-alliance Duel Leag
 - **List:** Member, rank, place, country and accuracy, searchable, sortable and exportable.
 - **Places:** Set with `manage_member_map`: a country alone, or a postcode or town in Germany, Austria, Switzerland and eight neighbouring countries. Only the middle of the postcode area or town is stored, never an address. No rank holds either permission until an admin grants it.
 
+### 📖 Wiki
+- **The alliance's knowledge base:** Pages with guides, rules and explanations, grouped by category, with a search over titles and texts. Pinned pages come first, and the start page shows what changed last. Needs `view_wiki` (R3 and up by default).
+- **Writing:** Headings, lists, tables, bold text, links, links between pages and pictures, inserted from a toolbar with a preview; a picture can also be pasted. Needs `manage_wiki` (R4 and R5 by default).
+- **History:** Every save is kept (the last 50 per page), so an earlier text can be looked at and brought back. A save never overwrites one somebody else made in the meantime.
+
 ### 🌩️ Desert Storm Planner
 - **Task Force Configuration**: Set up two Task Forces (A/B) with custom time slots for coordinated Storm events.
 - **Member Registration**: Members self-register for Storm participation; leaders get a live view of sign-ups by TF.

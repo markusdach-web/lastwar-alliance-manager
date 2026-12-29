@@ -428,6 +428,11 @@ func clearUserReferences(q interface {
 	if _, err := q.Exec(`UPDATE donation_day_entries SET entered_by = NULL WHERE entered_by IN (SELECT id FROM users WHERE `+userWhere+`)`, args...); err != nil {
 		return err
 	}
+	for tbl, col := range map[string]string{"wiki_pages": "updated_by", "wiki_versions": "saved_by"} {
+		if _, err := q.Exec(`UPDATE `+tbl+` SET `+col+` = NULL WHERE `+col+` IN (SELECT id FROM users WHERE `+userWhere+`)`, args...); err != nil {
+			return err
+		}
+	}
 	for _, tbl := range []string{"vs_week_minimums", "donation_week_minimums"} {
 		if _, err := q.Exec(`UPDATE `+tbl+` SET set_by = NULL WHERE set_by IN (SELECT id FROM users WHERE `+userWhere+`)`, args...); err != nil {
 			return err

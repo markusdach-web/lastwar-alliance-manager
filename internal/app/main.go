@@ -871,6 +871,14 @@ func buildRouter() *mux.Router {
 	// lastintel.io readings of our own members, for administrators.
 	router.HandleFunc("/api/lastintel/members", authMiddleware(requireLastIntel(getLastIntelMembers))).Methods("GET")
 	router.HandleFunc("/api/lastintel/import", demoBlock(authMiddleware(requireLastIntel(importLastIntelMembers)))).Methods("POST")
+	wikiReaders := []string{"view_wiki", "manage_wiki"}
+	router.HandleFunc("/api/wiki", authMiddleware(requireAnyPermission(wikiReaders, getWiki))).Methods("GET")
+	router.HandleFunc("/api/wiki", authMiddleware(requirePermission("manage_wiki", createWikiPage))).Methods("POST")
+	router.HandleFunc("/api/wiki/{id:[0-9]+}", authMiddleware(requirePermission("manage_wiki", updateWikiPage))).Methods("PUT")
+	router.HandleFunc("/api/wiki/{id:[0-9]+}", authMiddleware(requirePermission("manage_wiki", deleteWikiPage))).Methods("DELETE")
+	router.HandleFunc("/api/wiki/{id:[0-9]+}/versions", authMiddleware(requirePermission("manage_wiki", getWikiVersions))).Methods("GET")
+	router.HandleFunc("/api/wiki/images", demoBlock(authMiddleware(requirePermission("manage_wiki", uploadWikiImage)))).Methods("POST")
+	router.HandleFunc("/api/wiki/images/{id:[0-9]+}", authMiddleware(requireAnyPermission(wikiReaders, getWikiImage))).Methods("GET")
 	router.HandleFunc("/api/member-map", authMiddleware(requireAnyPermission([]string{"view_member_map", "manage_member_map"}, getMemberMap))).Methods("GET")
 	router.HandleFunc("/api/member-map/places", authMiddleware(requirePermission("manage_member_map", searchMapPlaces))).Methods("GET")
 	router.HandleFunc("/api/member-map/{id:[0-9]+}", authMiddleware(requirePermission("manage_member_map", saveMemberLocation))).Methods("PUT")
@@ -1068,6 +1076,7 @@ func buildRouter() *mux.Router {
 		"/hive":               "hive",
 		"/member-map":         "member-map",
 		"/power-table":        "power-table",
+		"/wiki":               "wiki",
 		"/lastintel":          "lastintel",
 	}
 
@@ -1106,6 +1115,7 @@ func buildRouter() *mux.Router {
 				"hive":               data.Permissions.ViewHive || data.Permissions.ManageHive,
 				"member-map":         data.Permissions.ViewMemberMap || data.Permissions.ManageMemberMap,
 				"power-table":        data.Permissions.ViewPowerTable,
+				"wiki":               data.Permissions.ViewWiki || data.Permissions.ManageWiki,
 				"lastintel":          data.LastIntel,
 				"comms":              data.Permissions.ViewComms || data.Permissions.ViewPolls,
 			}

@@ -1,0 +1,84 @@
+{{define "head_tags"}}
+<link rel="stylesheet" href="{{asset "/table-utils.css"}}">
+<link rel="stylesheet" href="{{asset "/wiki.css"}}">
+{{end}}
+
+{{define "header_text"}}
+    <h1>
+        <svg width="18" height="18" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-book"/></svg>
+        Wiki
+    </h1>
+    <h2>Guides, rules and knowledge of the alliance</h2>
+{{end}}
+
+{{define "content"}}
+<div id="wiki" class="wiki">
+    <nav class="wiki-index card" aria-label="Pages">
+        <div class="filter-search-wrap quick-search">
+            <input type="text" id="wiki-search" class="form-input" placeholder="Search the wiki..." aria-label="Search the wiki..." autocomplete="off">
+            <button type="button" id="wiki-search-clear" style="display:none;" aria-label="Clear search"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-x"/></svg></button>
+        </div>
+        {{if .Permissions.ManageWiki}}
+        <button type="button" id="wiki-new" class="btn btn-primary"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-plus"/></svg> New page</button>
+        {{end}}
+        <div id="wiki-list"></div>
+    </nav>
+
+    <section class="wiki-main card">
+        <button type="button" id="wiki-back" class="btn btn-secondary btn-sm"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-chevron-left"/></svg> All pages</button>
+        <div id="wiki-view">Loading...</div>
+        {{if .Permissions.ManageWiki}}
+        <form id="wiki-form" class="wiki-form" style="display:none;">
+            <div class="wiki-fields">
+                <div class="form-group"><label for="wiki-title">Title</label><input type="text" id="wiki-title" class="form-input" maxlength="120" required></div>
+                <div class="form-group"><label for="wiki-category">Category</label><input type="text" id="wiki-category" class="form-input" maxlength="60" list="wiki-categories" autocomplete="off"><datalist id="wiki-categories"></datalist></div>
+            </div>
+            <label class="wiki-pin"><input type="checkbox" id="wiki-pinned"> Pin to the start page</label>
+            <div class="wiki-tools" id="wiki-tools" role="toolbar" aria-label="Formatting">
+                <button type="button" class="btn btn-secondary btn-sm" data-tool="heading" title="Heading" aria-label="Heading"><svg width="16" height="16" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-h-2"/></svg></button>
+                <button type="button" class="btn btn-secondary btn-sm" data-tool="bold" title="Bold" aria-label="Bold"><svg width="16" height="16" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-bold"/></svg></button>
+                <button type="button" class="btn btn-secondary btn-sm" data-tool="list" title="List" aria-label="List"><svg width="16" height="16" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-list"/></svg></button>
+                <button type="button" class="btn btn-secondary btn-sm" data-tool="table" title="Table" aria-label="Table"><svg width="16" height="16" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-table"/></svg></button>
+                <button type="button" class="btn btn-secondary btn-sm" data-tool="link" title="Link" aria-label="Link"><svg width="16" height="16" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-link"/></svg></button>
+                <button type="button" class="btn btn-secondary btn-sm" data-tool="image" title="Picture" aria-label="Picture"><svg width="16" height="16" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-photo"/></svg></button>
+                <select id="wiki-page-link" class="form-input" aria-label="Link to a page" translate="no"></select>
+                <button type="button" id="wiki-preview-btn" class="btn btn-secondary btn-sm" aria-pressed="false"><svg width="16" height="16" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-eye"/></svg> Preview</button>
+                <input type="file" id="wiki-file" accept="image/*" hidden>
+            </div>
+            <textarea id="wiki-body" class="form-input" rows="18" maxlength="100000" aria-label="Text"></textarea>
+            <div id="wiki-preview" class="wiki-text tl-text" style="display:none;"></div>
+            <p class="help-text">## Heading, **bold**, - list, 1. numbered list, &gt; note, [[Page title]]. A picture can also be pasted.</p>
+            <div class="modal-actions">
+                <button type="submit" id="wiki-save" class="btn btn-primary">Save</button>
+                <button type="button" id="wiki-cancel" class="btn btn-secondary">Cancel</button>
+            </div>
+        </form>
+        {{end}}
+    </section>
+</div>
+{{end}}
+
+{{define "scripts"}}
+<div id="wiki-config" data-can-manage="{{if .Permissions.ManageWiki}}true{{else}}false{{end}}" hidden></div>
+<script src="{{asset "/table-utils.js"}}"></script>
+<script src="{{asset "/wiki.js"}}"></script>
+{{end}}
+
+{{define "modals"}}
+{{if .Permissions.ManageWiki}}
+<div id="wiki-history-modal" class="modal">
+    <div class="modal-content wiki-history">
+        <h2>History</h2>
+        <div class="form-group">
+            <label for="wiki-version">Saved version</label>
+            <select id="wiki-version" class="form-input" translate="no"></select>
+        </div>
+        <div id="wiki-version-text" class="wiki-text tl-text"></div>
+        <div class="modal-actions">
+            <button type="button" id="wiki-restore" class="btn btn-primary">Bring back this text</button>
+            <button type="button" id="wiki-history-close" class="btn btn-secondary">Close</button>
+        </div>
+    </div>
+</div>
+{{end}}
+{{end}}
