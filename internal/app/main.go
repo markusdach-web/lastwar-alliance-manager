@@ -294,6 +294,9 @@ func Main() {
 	// and in demo mode, where it makes no request at all.
 	startReleaseChecker()
 
+	// Our own roster from lastintel.io once a day, while its figures are shared.
+	startLastIntelDaily()
+
 	router := buildRouter()
 
 	// 4. Initialize CSRF Protection. filippo.io/csrf ignores the key (it checks

@@ -4794,7 +4794,7 @@ window.I18N_DE = {
     "Data:": "Daten:",
     "fetched": "abgerufen",
     "Fetched": "Abgerufen",
-    "These figures also go into every member's history.": "Diese Zahlen fließen auch in den Verlauf jedes Mitglieds ein.",
+    "Fetched automatically once a day. These figures also go into every member's history.": "Wird einmal am Tag automatisch abgerufen. Diese Zahlen fließen auch in den Verlauf jedes Mitglieds ein.",
     "lastintel can't be reached right now": "lastintel ist gerade nicht erreichbar",
     "lastintel lists no alliance with this tag on this server": "lastintel kennt auf diesem Server keine Allianz mit diesem Kürzel",
     "Set the alliance tag and server in the settings first": "Trage zuerst Allianzkürzel und Server in den Einstellungen ein",

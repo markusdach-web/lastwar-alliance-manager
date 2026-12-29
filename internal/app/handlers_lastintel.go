@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -116,46 +117,108 @@ func getLastIntelMembers(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"members": rows, "shared": lastIntelShared()})
 }
 
-// importLastIntelMembers is POST /api/lastintel/import: read our roster once and store it as
-// that day's readings; a second import on the same day replaces them.
+// Why an import can't run; the wording is the page's.
+var (
+	errLastIntelNoIdentity  = errors.New("Set the alliance tag and server in the settings first")
+	errLastIntelNotListed   = errors.New("lastintel lists no alliance with this tag on this server")
+	errLastIntelUnreachable = errors.New("lastintel can't be reached right now")
+)
+
+// importLastIntelMembers is POST /api/lastintel/import.
 func importLastIntelMembers(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
+	day, saved, unmatched, err := runLastIntelImport(r.Context(), user.ID, user.Username)
+	switch {
+	case errors.Is(err, errLastIntelNoIdentity):
+		http.Error(w, errLastIntelNoIdentity.Error(), http.StatusConflict)
+	case errors.Is(err, errLastIntelNotListed):
+		http.Error(w, errLastIntelNotListed.Error(), http.StatusNotFound)
+	case errors.Is(err, errLastIntelUnreachable):
+		slog.Error("importLastIntelMembers: fetch failed", "error", err)
+		http.Error(w, errLastIntelUnreachable.Error(), http.StatusBadGateway)
+	case err != nil:
+		dbError(w, "importLastIntelMembers", err)
+	default:
+		writeJSON(w, map[string]any{"saved": saved, "unmatched": unmatched, "day": day})
+	}
+}
+
+// runLastIntelImport reads our roster once and stores it as that day's readings; a second
+// import of the same day replaces them. userID 0 is the daily import, which nobody's private
+// aliases influence.
+func runLastIntelImport(ctx context.Context, userID int, username string) (string, int, []string, error) {
 	var tag string
 	var server int
 	if err := db.QueryRow(`SELECT COALESCE(alliance_tag, ''), COALESCE(our_server_id, 0) FROM settings WHERE id = 1`).
 		Scan(&tag, &server); err != nil {
-		dbError(w, "importLastIntelMembers: settings", err)
-		return
+		return "", 0, nil, err
 	}
 	tag = strings.TrimSpace(tag)
 	if tag == "" || server == 0 {
-		http.Error(w, "Set the alliance tag and server in the settings first", http.StatusConflict)
-		return
+		return "", 0, nil, errLastIntelNoIdentity
 	}
-	roster, err := lastIntelRoster(r.Context(), tag, server)
+	roster, err := lastIntelRoster(ctx, tag, server)
 	if err != nil {
-		slog.Error("importLastIntelMembers: fetch failed", "error", err)
-		http.Error(w, "lastintel can't be reached right now", http.StatusBadGateway)
-		return
+		return "", 0, nil, fmt.Errorf("%w: %v", errLastIntelUnreachable, err)
 	}
 	if roster == nil {
-		http.Error(w, "lastintel lists no alliance with this tag on this server", http.StatusNotFound)
-		return
+		return "", 0, nil, errLastIntelNotListed
 	}
 	if _, err := time.Parse("2006-01-02", roster.Day); err != nil {
-		slog.Error("importLastIntelMembers: roster day", "day", roster.Day)
-		http.Error(w, "lastintel can't be reached right now", http.StatusBadGateway)
-		return
+		return "", 0, nil, fmt.Errorf("%w: roster day %q", errLastIntelUnreachable, roster.Day)
 	}
-
-	saved, unmatched, err := saveLastIntelRoster(roster, user.ID, lastIntelShared())
+	saved, unmatched, err := saveLastIntelRoster(roster, userID, lastIntelShared())
 	if err != nil {
-		dbError(w, "importLastIntelMembers: save", err)
-		return
+		return "", 0, nil, err
 	}
-	logActivity(user.ID, user.Username, "imported", "lastintel_readings", roster.Day, true,
-		fmt.Sprintf("%d members, %d names not matched", saved, len(unmatched)))
-	writeJSON(w, map[string]any{"saved": saved, "unmatched": unmatched, "day": roster.Day})
+	details := fmt.Sprintf("%d members, %d names not matched", saved, len(unmatched))
+	if userID == 0 {
+		details += ", daily import"
+	}
+	logActivity(userID, username, "imported", "lastintel_readings", roster.Day, true, details)
+	return roster.Day, saved, unmatched, nil
+}
+
+// The daily import: a minute after boot, then hourly, it runs once the last fetch is
+// lastIntelDailyAge old. The age is read from the readings, so a server that slept through the
+// hour catches up when it wakes. A failed attempt waits lastIntelRetry.
+const (
+	lastIntelDailyAge = 23 * time.Hour
+	lastIntelRetry    = 6 * time.Hour
+)
+
+func startLastIntelDaily() {
+	go func() {
+		var attempted time.Time
+		time.Sleep(time.Minute)
+		for {
+			attempted = lastIntelDailyTick(time.Now(), attempted)
+			time.Sleep(time.Hour)
+		}
+	}()
+}
+
+// lastIntelDailyTick imports when due and returns the time of the last attempt.
+func lastIntelDailyTick(now, attempted time.Time) time.Time {
+	if !lastIntelShared() || now.Sub(attempted) < lastIntelRetry {
+		return attempted
+	}
+	if at, err := time.Parse(time.RFC3339, lastIntelFetchedAt()); err == nil && now.Sub(at) < lastIntelDailyAge {
+		return attempted
+	}
+	if !beginWrite() { // an update is being installed
+		return attempted
+	}
+	defer endWrite()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	day, saved, unmatched, err := runLastIntelImport(ctx, 0, "system")
+	if err != nil {
+		slog.Error("lastintel daily import failed", "error", err)
+	} else {
+		slog.Info("lastintel daily import", "day", day, "saved", saved, "unmatched", len(unmatched))
+	}
+	return now
 }
 
 // saveLastIntelRoster stores the roster's readings, and with share set also brings every

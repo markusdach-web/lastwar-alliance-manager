@@ -51,7 +51,7 @@
         if (!res.ok) { showToast('Failed to load data.', 'error'); return; }
         const data = await res.json();
         $('li-note').textContent = data.shared
-            ? 'These figures also go into every member\'s history.'
+            ? 'Fetched automatically once a day. These figures also go into every member\'s history.'
             : 'Only administrators see these figures. They stay out of the other pages.';
         if (!data.members.length) {
             const td = cell('Nothing fetched yet.');

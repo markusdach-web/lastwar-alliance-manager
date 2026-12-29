@@ -2,9 +2,11 @@ package app
 
 import (
 	"context"
+	"database/sql"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"lastwar-alliance/internal/lastintel"
 )
@@ -126,5 +128,42 @@ func TestExternalAllianceLastIntelMark(t *testing.T) {
 	save("PUT", "/api/external-alliances/1", `{"tag":"ALP","power":7,"from_lastintel":true}`)
 	if !marked() {
 		t.Error("not marked on update")
+	}
+}
+
+func TestLastIntelDailyImport(t *testing.T) {
+	setupPreviewTestDB(t)
+	db.Exec(`UPDATE settings SET alliance_tag = 'ALP', our_server_id = 7`)
+	calls, power := 0, int64(100)
+	var fail error
+	old := lastIntelRoster
+	lastIntelRoster = func(context.Context, string, int) (*lastintel.Roster, error) {
+		calls++
+		return &lastintel.Roster{Day: "2026-12-20", Members: []lastintel.RosterMember{{Name: "leader", Rank: 5, Power: &power}}}, fail
+	}
+	t.Cleanup(func() { lastIntelRoster = old })
+	now := time.Now()
+	step := func(what string, at, attempted time.Time, want int) time.Time {
+		t.Helper()
+		got := lastIntelDailyTick(at, attempted)
+		if calls != want {
+			t.Fatalf("%s: %d calls, want %d", what, calls, want)
+		}
+		return got
+	}
+	t.Setenv("LASTINTEL_TOKEN", "tok")
+	t.Setenv("LASTINTEL", "admins")
+	step("not shared", now, time.Time{}, 0)
+	t.Setenv("LASTINTEL", "on")
+	fail = lastintel.ErrUpstream
+	failed := step("first", now, time.Time{}, 1)
+	step("just failed", now.Add(time.Hour), failed, 1)
+	fail = nil
+	step("retry", now.Add(7*time.Hour), failed, 2)
+	step("fresh, after a restart", now.Add(time.Hour), time.Time{}, 2)
+	step("a day later", now.Add(24*time.Hour), time.Time{}, 3)
+	var user sql.NullInt64
+	if err := db.QueryRow(`SELECT user_id FROM activity_log WHERE entity_type = 'lastintel_readings' LIMIT 1`).Scan(&user); err != nil || user.Valid {
+		t.Errorf("activity user = %v, %v", user, err)
 	}
 }
