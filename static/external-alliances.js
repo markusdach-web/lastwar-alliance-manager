@@ -90,14 +90,14 @@
             // Export the bare tag: not the ↗ link glyph, and never a B/G-swapped "[2B]".
             const tagCell = el('td', { 'data-export-text': a.tag || '' });
             tagCell.appendChild(el('span', { className: 'ext-tag', text: a.tag ? '[' + a.tag + ']' : '—' }));
-            if (a.lastrank_id) tagCell.appendChild(el('a', { className: 'ext-lr', href: 'https://lastrank.fun/a/' + a.lastrank_id, target: '_blank', rel: 'noopener noreferrer', title: 'View on LastRank' }, '↗'));
+            if (a.lastrank_id) tagCell.appendChild(el('a', { className: 'ext-lr lastrank-only', href: 'https://lastrank.fun/a/' + a.lastrank_id, target: '_blank', rel: 'noopener noreferrer', title: 'View on LastRank' }, '↗'));
             const cells = [
                 tagCell,
                 el('td', { text: a.name || '—' }),
                 el('td', { className: 'ext-num', text: a.server != null ? a.server : '—' }),
                 figureCell(a, a.power),
                 figureCell(a, a.kills),
-                el('td', { className: 'ext-num', text: a.member_count != null ? a.member_count : '—' }),
+                figureCell(a, a.member_count),
                 el('td', {}, relBadges(a)),
                 el('td', { className: 'ext-num', text: (a.updated_at || '').slice(0, 10) || '—' }),
             ];
@@ -256,7 +256,7 @@
             guard: () => {
                 if (server.value.trim()) return null;
                 server.focus();
-                return 'Enter the server number — LastRank search matches it strictly.';
+                return 'Enter the server number — the search needs it.';
             },
             remoteSearch: q => api('GET', '/api/external-alliances/search?q=' + encodeURIComponent(q)
                 + '&without_id=1&server=' + encodeURIComponent(server.value.trim())).then(list => list || []),
@@ -308,9 +308,9 @@
 
         modalApi.close = modal(editing ? 'Edit alliance' : 'Add alliance', [
             idGrid,
-            el('div', { className: 'vsl-help', text: 'Type a tag or name to search your registry; enter the server to look up on LastRank.' }),
+            el('div', { className: 'vsl-help', text: 'Type a tag or name to search your registry; enter the server to look it up online.' }),
             el('div', { className: 'vsl-form-grid' }, field('Power', power), field('Kills', kills), field('Members', members)),
-            field('LastRank link', el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;' }, lr, lookupBtn)), note,
+            el('div', { className: 'lastrank-only' }, field('LastRank link', el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;' }, lr, lookupBtn))), note,
         ], async () => {
             if (!tag.value.trim() && !name.value.trim()) throw new Error('Tag or name is required');
             const payload = {
@@ -365,9 +365,13 @@
             container: gatherProgress,
             statusEl: gatherStatus,
             cancelBtn: document.getElementById('ext-gather-cancel'),
-            confirm: 'Re-pull power, kills & members for every alliance with a LastRank link? '
+            confirm: usesLastIntel()
+                ? 'Fetch the latest power, kills and members from lastintel.io for every alliance with a tag and a server?'
+                : 'Re-pull power, kills & members for every alliance with a LastRank link? '
                 + 'Each is fetched at ~1/second on the server — you can leave this page.',
-            summarize: c => `Refreshed ${c.refreshed || 0} alliance(s) from LastRank.`,
+            summarize: c => usesLastIntel()
+                ? `Refreshed ${c.refreshed || 0} alliance(s) from lastintel.`
+                : `Refreshed ${c.refreshed || 0} alliance(s) from LastRank.`,
             onDone: () => load(),
         });
     }

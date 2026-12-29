@@ -33,11 +33,17 @@ type extGatherJob struct{ actor jobActor }
 
 // Plan takes registry rows with a LastRank link, oldest-updated first so an
 // interrupted run resumes on the stalest data rather than restarting at the top.
+//
+// While lastintel is in use it takes the rows lastintel can find instead: tag and server.
 func (j *extGatherJob) Plan(ctx context.Context) ([]jobItem, error) {
+	where := `lastrank_id IS NOT NULL AND TRIM(lastrank_id) != ''`
+	if lastIntelShared() {
+		where = `TRIM(COALESCE(tag, '')) != '' AND server > 0`
+	}
 	rows, err := db.Query(`
 		SELECT id, COALESCE(tag, ''), COALESCE(name, '')
 		FROM external_alliances
-		WHERE lastrank_id IS NOT NULL AND TRIM(lastrank_id) != ''
+		WHERE ` + where + `
 		ORDER BY COALESCE(updated_at, '') ASC, id ASC`)
 	if err != nil {
 		return nil, err
@@ -67,6 +73,9 @@ func (j *extGatherJob) Plan(ctx context.Context) ([]jobItem, error) {
 }
 
 func (j *extGatherJob) Step(ctx context.Context, it jobItem) (jobStep, error) {
+	if lastIntelShared() {
+		return refreshFromLastIntel(ctx, it.RefID)
+	}
 	snap, err := refreshOneExternalAlliance(ctx, it.RefID)
 	if err != nil {
 		// A row whose link was cleared between Plan and Step is a skip, not a
@@ -93,8 +102,12 @@ func (j *extGatherJob) Finish(ctx context.Context, counters map[string]int, proc
 	if refreshed == 0 {
 		return
 	}
-	logActivity(j.actor.UserID, j.actor.Username, "imported", "external_alliance", "LastRank gather", false,
-		fmt.Sprintf("refreshed %d of %d alliances from LastRank", refreshed, processed))
+	source := "LastRank"
+	if lastIntelShared() {
+		source = "lastintel"
+	}
+	logActivity(j.actor.UserID, j.actor.Username, "imported", "external_alliance", source+" gather", false,
+		fmt.Sprintf("refreshed %d of %d alliances from %s", refreshed, processed, source))
 }
 
 // formatBigInt renders a large count compactly for the progress line, matching the

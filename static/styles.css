@@ -1994,6 +1994,12 @@ button {
     animation: fadeIn 0.2s ease-out;
 }
 
+/* LastRank's controls and links, while lastintel is the source (layout.html sets the class).
+   !important: page scripts show several of them with an inline display. */
+.uses-lastintel .lastrank-only {
+    display: none !important;
+}
+
 .hidden {
     display: none !important;
 }

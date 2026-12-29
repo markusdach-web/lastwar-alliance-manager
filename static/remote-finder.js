@@ -42,7 +42,7 @@ function buildRemoteFinder(opts) {
     const prefix = opts.prefix || 'finder';
     const localSearch = opts.localSearch || (() => []);
     const guard = opts.guard || (() => null);
-    const actionLabel = opts.actionLabel || (q => 'Look up “' + q + '” on LastRank');
+    const actionLabel = opts.actionLabel || (q => 'Look up “' + q + '” ' + (usesLastIntel() ? 'on lastintel' : 'on LastRank'));
     const searchingText = opts.searchingText || 'Searching…';
     const emptyText = opts.emptyText || (() => 'No matches found.');
 

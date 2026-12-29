@@ -88,7 +88,7 @@ func lastIntelSearchAlliances(ctx context.Context, query string, server *int, li
 		tag, name, srv := h.Tag, h.Name, h.ServerID
 		out = append(out, VSLeagueAllianceSearchResult{
 			Tag: &tag, Name: &name, Server: &srv, Power: h.Power, Kills: h.Kills,
-			Source: "lastintel",
+			Source: "lastintel", LastIntelID: h.ID,
 		})
 	}
 	return out, nil

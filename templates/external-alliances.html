@@ -44,19 +44,26 @@
             <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-plus"/></svg> Add Alliance
         </button>
         <button type="button" id="ext-refresh-trigger-btn" class="btn btn-secondary">
-            <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-cloud-download"/></svg> Refresh from LastRank
+            <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-cloud-download"/></svg> {{if .LastIntelAt}}Refresh from lastintel{{else}}Refresh from LastRank{{end}}
         </button>
     </div>
 
     <section class="ext-gather-section" id="ext-gather-section" style="display:none;">
         <div class="ext-gather-card">
-            <h4 class="icon-heading"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-cloud-download"/></svg> Refresh from LastRank</h4>
+            <h4 class="icon-heading"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-cloud-download"/></svg> {{if .LastIntelAt}}Refresh from lastintel{{else}}Refresh from LastRank{{end}}</h4>
+            {{if .LastIntelAt}}
+            <p class="ext-gather-help">
+                Fetches power, kills and member count from lastintel.io for every alliance with a tag and a server.
+                It runs on the server, one alliance after the other, least recently updated first.
+            </p>
+            {{else}}
             <p class="ext-gather-help">
                 Re-pull power, kills and member count for every alliance that has a
                 <a href="https://lastrank.fun" target="_blank" rel="noopener noreferrer">lastrank.fun</a> link.
                 Each alliance is fetched individually and paced at ~1/second — least-recently-updated first, so an
                 interrupted run resumes where it left off.
             </p>
+            {{end}}
             <div class="ext-gather-actions">
                 <button type="button" id="ext-gather-btn" class="btn btn-primary">
                     <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-crosshair"/></svg> Gather Latest Stats
@@ -111,7 +118,7 @@
                     <button class="filter-chip ext-rel-chip" data-rel="prospect">Prospect source</button>
                     <button class="filter-chip ext-rel-chip" data-rel="unlinked">No relationship</button>
                 </div>
-                <div class="filter-row">
+                <div class="filter-row lastrank-only">
                     <span class="filter-chip-label">LastRank:</span>
                     <button class="filter-chip ext-lr-chip active" data-lr="all">All</button>
                     <button class="filter-chip ext-lr-chip" data-lr="linked">Linked</button>
@@ -152,6 +159,14 @@
                 <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-binoculars"/></svg>
                 Scout an alliance
             </h4>
+            {{if .LastIntelAt}}
+            <p class="rep-help">
+                Type a tag or a name: your registry is searched first, then lastintel.io across every server.
+                A tag often exists on many servers, so check the server number before picking.
+                The report isn't saved, it stays in this tab until you leave.
+                If the alliance is already in your registry, its power, kills and member count are refreshed.
+            </p>
+            {{else}}
             <p class="rep-help">
                 Search your registry, or look up any alliance on
                 <a href="https://lastrank.fun" target="_blank" rel="noopener noreferrer">lastrank.fun</a>
@@ -161,16 +176,17 @@
                 The report is <strong>not saved</strong> &mdash; it lives in this tab until you leave.
                 If the alliance is already in your registry, its power, kills and member count are refreshed.
             </p>
+            {{end}}
             <div class="rep-lookup-row">
                 <div class="rep-find-wrap">
-                    <input type="text" id="rep-alliance-input" class="form-input" placeholder="Tag, name, or lastrank.fun link…" autocomplete="off">
+                    <input type="text" id="rep-alliance-input" class="form-input" placeholder="{{if .LastIntelAt}}Tag or name…{{else}}Tag, name, or lastrank.fun link…{{end}}" autocomplete="off">
                 </div>
-                <button type="button" id="rep-run-btn" class="btn btn-primary">
+                <button type="button" id="rep-run-btn" class="btn btn-primary lastrank-only">
                     <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-binoculars"/></svg>
                     Report
                 </button>
             </div>
-            <label class="rep-extended-toggle">
+            <label class="rep-extended-toggle lastrank-only">
                 <input type="checkbox" id="rep-extended">
                 <span>
                     <strong>Extended report</strong>
@@ -234,7 +250,7 @@
                         {{/* Extended-only filters. Hidden until an extended run supplies the
                              data they act on — offering them beforehand would mean chips that
                              silently match nothing. JS reveals them (Category B inline style). */}}
-                        <div class="filter-row rep-ext-row" style="display:none;">
+                        <div class="filter-row rep-ext-row lastrank-only" style="display:none;">
                             <span class="filter-chip-label">Profession:</span>
                             <button class="filter-chip rep-prof-chip active" data-prof="all">All</button>
                             <button class="filter-chip rep-prof-chip" data-prof="Engineer">Engineer</button>
@@ -248,7 +264,7 @@
                             <button class="filter-chip rep-kills-chip" data-kills="100k">100K&ndash;1M</button>
                             <button class="filter-chip rep-kills-chip" data-kills="low">Under 100K</button>
                         </div>
-                        <div class="filter-row rep-ext-row" style="display:none;">
+                        <div class="filter-row rep-ext-row lastrank-only" style="display:none;">
                             <span class="filter-chip-label">Origin:</span>
                             <button class="filter-chip rep-origin-chip active" data-origin="all">All</button>
                             <button class="filter-chip rep-origin-chip" data-origin="native">Native</button>
@@ -263,7 +279,7 @@
                     <span class="status-msg" id="rep-export-hint"></span>
                 </div>
                 <div class="table-scroll">
-                    <table class="data-table sortable-table" id="rep-table" data-export-csv="alliance-report.csv" translate="no">
+                    <table class="data-table sortable-table" id="rep-table" data-export-csv="alliance-report.csv" data-lastintel-figures translate="no">
                         <thead id="rep-thead"></thead>
                         <tbody id="rep-tbody"></tbody>
                     </table>

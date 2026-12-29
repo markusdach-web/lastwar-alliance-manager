@@ -935,7 +935,8 @@
                     if (initOur.p == null) ourPower.value = sum('power');
                     if (initOur.k == null) ourKills.value = sum('current_kills');
                     if (initOur.m == null) ourMembers.value = active.length;
-                    ourSnapNote.textContent = 'Our numbers summed from the roster — editable (set a LastRank alliance id in Settings for exact values).';
+                    ourSnapNote.textContent = usesLastIntel() ? 'Our numbers summed from the roster — editable.'
+                        : 'Our numbers summed from the roster — editable (set a LastRank alliance id in Settings for exact values).';
                 } catch (e) { ourSnapNote.textContent = 'Enter our power / kills / members.'; }
             }
         }).catch(() => { });
@@ -960,7 +961,7 @@
             } else {
                 snap = null;
                 setLock([oppPower, oppKills, oppMembers], false); // manual registry entry — editable
-                snapNote.textContent = 'From your registry — no LastRank snapshot saved yet; use Look up to capture one.';
+                snapNote.textContent = usesLastIntel() ? 'From your registry.' : 'From your registry — no LastRank snapshot saved yet; use Look up to capture one.';
             }
         }
 
@@ -973,14 +974,14 @@
             guard: () => {
                 if (oppServer.value.trim()) return null;
                 oppServer.focus();
-                return 'Enter the opponent server number — LastRank search matches it strictly.';
+                return 'Enter the server number — the search needs it.';
             },
             remoteSearch: q => api('GET', '/api/external-alliances/search?q=' + encodeURIComponent(q)
-                + '&server=' + encodeURIComponent(oppServer.value.trim())).then(list => list || []),
+                + '&without_id=1&server=' + encodeURIComponent(oppServer.value.trim())).then(list => list || []),
             localHead: 'In your registry',
-            remoteHead: 'From LastRank',
-            searchingText: 'Searching LastRank…',
-            emptyText: () => 'No LastRank matches on server ' + oppServer.value.trim() + '.',
+            remoteHead: 'Found online',
+            searchingText: 'Searching…',
+            emptyText: () => 'No matches on server ' + oppServer.value.trim() + '.',
             position: f => {
                 if (!f) return;
                 const cell = f.closest('.vsl-field') || f;
@@ -998,11 +999,18 @@
                     };
                 }
                 return {
-                    label: (m.tag ? '[' + m.tag + '] ' : '') + (m.name || m.lastrank_id.slice(0, 8)),
+                    label: (m.tag ? '[' + m.tag + '] ' : '') + (m.name || (m.lastrank_id || '').slice(0, 8)),
                     meta: [m.server != null ? 'S' + m.server : null, m.power != null ? formatCompact(m.power) + ' pw' : null,
                         m.kills != null ? formatCompact(m.kills) + ' k' : null].filter(Boolean).join(' · '),
                     onPick: async r => {
                         oppTag.value = r.tag || ''; oppName.value = r.name || ''; if (r.server != null) oppServer.value = r.server;
+                        if (!r.lastrank_id) {
+                            // A week keeps its figures; lastintel allows only the latest copy of another alliance's.
+                            snap = null; lrInput.value = '';
+                            setLock([oppPower, oppKills, oppMembers], false);
+                            snapNote.textContent = 'Name and server are filled in. Enter the figures yourself: lastintel’s may not be kept in a week.';
+                            return;
+                        }
                         lrInput.value = r.lastrank_id;
                         snapNote.textContent = 'Confirming…';
                         try {
@@ -1038,8 +1046,8 @@
                 ? 'The game’s random week-1 seed. Locks our slot (and our opponent) when you capture the bracket.'
                 : 'Auto-computed from prior results when the bracket is captured — set here only to override.' }),
             oppGrid,
-            el('span', { className: 'vsl-help', text: 'Type an opponent tag or name to search your registry; enter the server to look up on LastRank.' }),
-            field('Opponent LastRank link', el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;' }, lrInput, lookupBtn)),
+            el('span', { className: 'vsl-help', text: 'Type an opponent tag or name to search your registry; enter the server to look it up online.' }),
+            el('div', { className: 'lastrank-only' }, field('Opponent LastRank link', el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;' }, lrInput, lookupBtn))),
             snapNote,
             el('p', { className: 'vsl-help', style: 'margin-top:6px;font-weight:700;', text: 'Power snapshot (frozen for this week)' }),
             el('div', { className: 'vsl-form-grid' }, field('Our power', ourPower), field('Our kills', ourKills), field('Our members', ourMembers)),
@@ -1289,14 +1297,13 @@
                 guard: () => {
                     if (serverInput.value.trim()) return null;
                     serverInput.focus();
-                    return 'Enter this alliance’s server # to search LastRank.';
+                    return 'Enter the server number — the search needs it.';
                 },
                 remoteSearch: q => api('GET', '/api/external-alliances/search?q=' + encodeURIComponent(q)
-                    + '&server=' + encodeURIComponent(serverInput.value.trim())).then(list => list || []),
-                actionLabel: () => 'Look up on LastRank',
+                    + '&without_id=1&server=' + encodeURIComponent(serverInput.value.trim())).then(list => list || []),
                 localHead: 'Registry',
-                remoteHead: 'LastRank',
-                searchingText: 'Searching LastRank…',
+                remoteHead: 'Found online',
+                searchingText: 'Searching…',
                 emptyText: () => 'No matches on server ' + serverInput.value.trim() + '.',
                 item: (a, kind) => ({
                     label: (a.tag ? '[' + a.tag + '] ' : '') + (a.name || ''),

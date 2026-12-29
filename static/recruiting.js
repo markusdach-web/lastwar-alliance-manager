@@ -437,6 +437,7 @@ function buildProspectCard(p, typeContext) {
     // LastRank profile link (public data) — only when this prospect is linked.
     if (p.lastrank_public_id) {
         const lrLink = document.createElement('a');
+        lrLink.className = 'lastrank-only';
         lrLink.href = 'https://lastrank.fun/p/' + p.lastrank_public_id;
         lrLink.target = '_blank';
         lrLink.rel = 'noopener noreferrer';
@@ -521,7 +522,7 @@ function buildProspectCard(p, typeContext) {
             actions.appendChild(moveBtn);
 
             const lrBtn = document.createElement('button');
-            lrBtn.className = 'btn btn-secondary btn-sm';
+            lrBtn.className = 'btn btn-secondary btn-sm lastrank-only';
             lrBtn.textContent = p.lastrank_public_id ? 'Refresh LastRank' : 'Look up on LastRank';
             lrBtn.addEventListener('click', () => openLastRankProspectModal(p));
             actions.appendChild(lrBtn);

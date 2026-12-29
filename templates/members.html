@@ -28,7 +28,7 @@
                     <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-photo"/></svg> Upload photos
                 </button>
                 <input type="file" id="photos-files" accept="image/*" multiple style="display:none" aria-label="Upload photos">
-                <button type="button" id="lastrank-trigger-btn" class="btn btn-secondary" style="display:none;">
+                <button type="button" id="lastrank-trigger-btn" class="btn btn-secondary lastrank-only" style="display:none;">
                     <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-cloud-download"/></svg> Sync from LastRank
                 </button>
             </div>
@@ -49,7 +49,7 @@
                 </div>
             </section>
 
-            <section class="lastrank-section" id="lastrank-section" style="display: none;">
+            <section class="lastrank-section lastrank-only" id="lastrank-section" style="display: none;">
                 <div class="lastrank-card">
                     <h4 class="icon-heading"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-cloud-download"/></svg> Sync from LastRank</h4>
                     <p class="lastrank-help">
@@ -304,7 +304,7 @@
                     <textarea id="member-notes" class="form-input" rows="3" placeholder="Internal notes visible to officers only..."></textarea>
                 </div>
 
-                <div id="modal-lastrank-section" class="form-group" style="display: none;">
+                <div id="modal-lastrank-section" class="form-group lastrank-only" style="display: none;">
                     <label for="member-lastrank-id">LastRank Player ID:</label>
                     <input type="text" id="member-lastrank-id" class="form-input" placeholder="Paste lastrank.fun URL or ID — leave blank to clear">
                     <span id="member-lastrank-link" class="help-text">Set automatically when synced. Edit or clear here to fix a mistaken pairing.</span>

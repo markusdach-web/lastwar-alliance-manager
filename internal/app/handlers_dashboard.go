@@ -36,7 +36,9 @@ func allowedCards(data PageData) []DashboardCard {
 	// Gated on manage_members, matching the review endpoints: only someone who can
 	// ACT on a queued decision should be told there are decisions waiting.
 	if data.Permissions.ManageMembers {
-		cards = append(cards, DashboardCard{ID: "lastrank-review", Visible: true})
+		if data.LastIntelAt == "" { // LastRank's surfaces are hidden while lastintel is in use
+			cards = append(cards, DashboardCard{ID: "lastrank-review", Visible: true})
+		}
 	}
 	return cards
 }

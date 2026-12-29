@@ -665,6 +665,8 @@ type VSLeagueAllianceSearchResult struct {
 	CapturedAt *string `json:"captured_at"`
 	// Source is "lastintel" on a hit from there (which has no LastRank id); empty is LastRank.
 	Source string `json:"source,omitempty"`
+	// LastIntelID is lastintel's own id of such a hit, which the Scout Report reads it by.
+	LastIntelID string `json:"lastintel_id,omitempty"`
 }
 
 // LastRankPendingChange is one queued Phase-1 decision.
@@ -773,6 +775,10 @@ type AllianceReportMember struct {
 	HeroPower    *int64  `json:"hero_power"`
 	AllianceRank *int    `json:"alliance_rank"` // 5=R5 … 1=R1, nil=unranked
 	BaseLevel    *int    `json:"base_level"`    // HQ level
+	// From lastintel only: LastRank's kills cost a request per member (AllianceReportPlayer),
+	// and its hero power is never an estimate.
+	Kills         *int64 `json:"kills,omitempty"`
+	HeroEstimated bool   `json:"hero_estimated,omitempty"`
 }
 
 // AllianceReportPlayer is the extended per-member payload, from GET /v1/players/{id}.
@@ -823,6 +829,9 @@ type AllianceReport struct {
 	LastSeenAt  string                 `json:"last_seen_at"`
 	Members     []AllianceReportMember `json:"members"`
 	Registry    AllianceReportRegistry `json:"registry"`
+	// Set on a report from lastintel: its page there, and when we fetched it (RFC 3339).
+	SourceURL string `json:"source_url,omitempty"`
+	FetchedAt string `json:"fetched_at,omitempty"`
 }
 
 // VSLeagueAnalytics is the cross-season roll-up (a season is only 4 weeks, so trends are only

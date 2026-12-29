@@ -12,7 +12,7 @@
   <script src="{{asset "/i18n.js"}}"></script>
   {{block "head_tags" .}}{{end}}
 </head>
-<body>
+<body{{if .LastIntelAt}} class="uses-lastintel"{{end}}>
   <div id="csrf-container" hidden>{{.CSRFToken}}</div>
 
   <!-- DRY nav links — rendered in sidebar AND more-sheet -->

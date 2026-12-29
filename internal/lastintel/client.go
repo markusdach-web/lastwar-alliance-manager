@@ -139,6 +139,7 @@ type RosterMember struct {
 	Rank         int    `json:"rank"`
 	Power        *int64 `json:"power"`
 	Kills        *int64 `json:"kills"`
+	Country      string `json:"country"`
 	HQLevel      *int64 `json:"hqLevel"`
 	HeroPowerEst *int64 `json:"heroPowerEst"`
 	Metrics      struct {
@@ -146,12 +147,18 @@ type RosterMember struct {
 	} `json:"metrics"`
 }
 
-// Roster is an alliance's members on Day (YYYY-MM-DD, UTC).
+// Roster is an alliance's own figures, and its members on Day (YYYY-MM-DD, UTC).
 type Roster struct {
-	Tag      string         `json:"tag"`
-	ServerID int            `json:"serverId"`
-	Day      string         `json:"rosterDay"`
-	Members  []RosterMember `json:"roster"`
+	URL       string         `json:"url"`
+	Name      string         `json:"name"`
+	Tag       string         `json:"tag"`
+	ServerID  int            `json:"serverId"`
+	Power     *int64         `json:"power"`
+	Kills     *int64         `json:"armyKill"`
+	Count     int            `json:"curMember"`
+	MaxMember int            `json:"maxMember"`
+	Day       string         `json:"rosterDay"`
+	Members   []RosterMember `json:"roster"`
 }
 
 // GetRoster reads one alliance's roster by lastintel's id, as SearchAlliances returns it.

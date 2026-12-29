@@ -57,10 +57,18 @@ const _ = uint(allianceReportEnrichTimeout - lastrank.EnrichTimeout - time.Secon
 // endpoint (POST /api/external-alliances/lookup) sets the precedent.
 func allianceReport(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		LastRankID string `json:"lastrank_id"`
+		LastRankID  string `json:"lastrank_id"`
+		LastIntelID string `json:"lastintel_id"`
+		Tag         string `json:"tag"`
+		Server      int    `json:"server"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+	// Named by lastintel's id, or by tag and server: the report comes from there.
+	if lastIntelShared() && (body.LastIntelID != "" || (strings.TrimSpace(body.Tag) != "" && body.Server > 0)) {
+		lastIntelReport(w, r, body.LastIntelID, strings.TrimSpace(body.Tag), body.Server)
 		return
 	}
 	if strings.TrimSpace(body.LastRankID) == "" {

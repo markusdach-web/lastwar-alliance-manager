@@ -220,3 +220,86 @@ func TestLastIntelHistoryJob(t *testing.T) {
 		t.Error("open to an officer")
 	}
 }
+
+// The registry refresh and the Scout Report read lastintel while it is shared: the latest
+// figures replace a row's, and no history, new row or member is stored.
+func TestOtherAlliancesFromLastIntel(t *testing.T) {
+	setupPreviewTestDB(t)
+	t.Setenv("LASTINTEL_TOKEN", "tok")
+	t.Setenv("LASTINTEL", "on")
+	db.Exec(`UPDATE settings SET alliance_tag = 'ALP', our_server_id = 7`)
+	db.Exec(`INSERT INTO external_alliances (tag, name, server, power, kills, member_count) VALUES
+		('BET', 'Old', 9, 1, 2, 3), ('GON', 'Gone', 9, 1, 2, 3), ('NOS', 'No server', NULL, 1, 2, 3), ('BET', 'Namesake', 10, 1, 2, 3)`)
+	n := func(v int64) *int64 { return &v }
+	beta := &lastintel.Roster{URL: "https://lastintel.io/a/b", Name: "Beta", Tag: "BET", ServerID: 9, Power: n(500), Kills: n(60), Count: 2, MaxMember: 100, Day: "2026-12-20",
+		Members: []lastintel.RosterMember{{Name: "One", Rank: 5, Power: n(300), Kills: n(40), HQLevel: n(30), HeroPowerEst: n(90), Country: "DE"}, {Name: "Two", Power: n(200)}}}
+	oldRoster, oldByID := lastIntelRoster, lastIntelRosterByID
+	lastIntelRoster = func(_ context.Context, tag string, server int) (*lastintel.Roster, error) {
+		if tag == "BET" && server == 9 {
+			return beta, nil
+		}
+		return nil, nil
+	}
+	lastIntelRosterByID = func(_ context.Context, id string) (*lastintel.Roster, error) {
+		return &lastintel.Roster{Name: "Us", Tag: "ALP", ServerID: 7, Power: n(1)}, nil
+	}
+	t.Cleanup(func() { lastIntelRoster, lastIntelRosterByID = oldRoster, oldByID })
+
+	row := func(id int) (name string, power, kills, members int64, marked bool) {
+		if err := db.QueryRow(`SELECT name, power, kills, member_count, lastintel_at IS NOT NULL FROM external_alliances WHERE id = ?`, id).
+			Scan(&name, &power, &kills, &members, &marked); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	job := &extGatherJob{}
+	items, err := job.Plan(context.Background())
+	if err != nil || len(items) != 3 {
+		t.Fatalf("plan = %v, %v; want the 3 rows with a server", items, err)
+	}
+	for _, it := range items {
+		step, err := job.Step(context.Background(), it)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := map[bool]string{true: "done", false: "skip"}[it.RefID == 1]; step.State != want {
+			t.Errorf("row %d = %q, want %q", it.RefID, step.State, want)
+		}
+	}
+	if name, p, k, m, marked := row(1); name != "Beta" || p != 500 || k != 60 || m != 2 || !marked {
+		t.Errorf("refreshed row = %s %d %d %d %v", name, p, k, m, marked)
+	}
+	if name, p, _, _, marked := row(4); name != "Namesake" || p != 1 || marked {
+		t.Errorf("the namesake on another server changed: %s %d %v", name, p, marked)
+	}
+
+	router := buildRouter()
+	report := func(body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("POST", "/api/external-alliances/report", strings.NewReader(body))
+		req.AddCookie(sessionCookie(t, 1, ""))
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		return w
+	}
+	beta.Power = n(700)
+	w := report(`{"tag":"BET","server":9}`)
+	for _, want := range []string{`"name":"One"`, `"kills":40`, `"hero_power":90,`, `"hero_estimated":true`, `"country":"DE"`, `"in_registry":true`, `"source_url":"https://lastintel.io/a/b"`, `"fetched_at":"`} {
+		if w.Code != 200 || !strings.Contains(w.Body.String(), want) {
+			t.Errorf("report = %d, lacks %s: %s", w.Code, want, w.Body)
+		}
+	}
+	if _, p, _, _, _ := row(1); p != 700 {
+		t.Errorf("report left power at %d", p)
+	}
+	if w := report(`{"tag":"XXX","server":9}`); w.Code != 404 {
+		t.Errorf("unknown alliance = %d", w.Code)
+	}
+	if w := report(`{"lastintel_id":"us"}`); w.Code != 200 || !strings.Contains(w.Body.String(), `"is_own":true`) {
+		t.Errorf("own alliance = %d %s", w.Code, w.Body)
+	}
+	var rows, history int
+	db.QueryRow(`SELECT (SELECT COUNT(*) FROM external_alliances), (SELECT COUNT(*) FROM alliance_stats_history)`).Scan(&rows, &history)
+	if rows != 4 || history != 0 {
+		t.Errorf("%d registry rows and %d history rows, want 4 and 0", rows, history)
+	}
+}

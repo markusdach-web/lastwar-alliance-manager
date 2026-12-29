@@ -830,7 +830,7 @@ function buildMemberCard(member) {
     // LastRank profile link (public data) — only when this member is linked.
     if (member.lastrank_public_id) {
         const lrLink = document.createElement('a');
-        lrLink.className = 'icon-btn';
+        lrLink.className = 'icon-btn lastrank-only';
         lrLink.href = 'https://lastrank.fun/p/' + member.lastrank_public_id;
         lrLink.target = '_blank';
         lrLink.rel = 'noopener noreferrer';

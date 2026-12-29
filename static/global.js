@@ -554,6 +554,13 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
+// lastintel is the source of other alliances' figures, so LastRank's controls and links are
+// hidden (.lastrank-only) and lookups go there.
+function usesLastIntel() {
+    const cfg = document.getElementById('layout-config');
+    return !!cfg && cfg.dataset.lastintel === 'true';
+}
+
 // ---- LastRank review nudge ----
 //
 // The review queue is filled by the manual sync AND, once the scheduler is on, by
@@ -564,7 +571,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // deliberately cheap — one request, and only for users who could act on the answer.
 (function () {
     const cfg = document.getElementById('layout-config');
-    if (!cfg || cfg.dataset.canManageMembers !== 'true') return;
+    if (!cfg || cfg.dataset.canManageMembers !== 'true' || usesLastIntel()) return;
 
     const FLAG = 'lastrank-review-nudged';
     try {

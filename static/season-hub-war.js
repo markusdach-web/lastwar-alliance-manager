@@ -632,7 +632,7 @@
                 .then(d => { showToast(d.written ? 'Observation recorded.' : 'Already recorded.'); load(true); })
                 .catch(err => showToast(err.message, 'error'));
         } }, 'Record');
-        const fromLR = !target.own && lastrankID ? el('button', { type: 'button', className: 'btn btn-secondary btn-sm', onclick: () => {
+        const fromLR = !target.own && lastrankID && !usesLastIntel() ? el('button', { type: 'button', className: 'btn btn-secondary btn-sm', onclick: () => {
             fromLR.disabled = true;
             send('POST', '/api/season-hub/war/observations/lastrank', { season_id: season.id, season_alliance_id: target.season_alliance_id })
                 .then(d => {
@@ -658,7 +658,7 @@
                 field('Note', note, 'land-field-wide')),
             el('p', { className: 'hub-section-note', textContent: 'Leave a figure blank when it was not seen — a blank is unknown, never zero.' }),
             el('div', { className: 'tab-toolbar' }, save, fromLR),
-            !target.own && !lastrankID ? el('p', { className: 'hub-section-note', textContent: 'No LastRank link yet — load their players under Compare players to link it, then record from LastRank here.' }) : null);
+            !target.own && !lastrankID && !usesLastIntel() ? el('p', { className: 'hub-section-note', textContent: 'No LastRank link yet — load their players under Compare players to link it, then record from LastRank here.' }) : null);
     }
 
     // ── Opponents ────────────────────────────────────────────────────────────
@@ -741,6 +741,7 @@
         const box = el('details', { className: 'war-obs-form war-pairing', open: !!players[o.id] }, el('summary', null, 'Compare players'));
         const body = el('div');
         box.appendChild(body);
+        const LI = usesLastIntel(); // finds them by tag and server, and nothing of theirs is stored
         const draw = () => {
             const theirs = players[o.id];
             const parts = [];
@@ -748,10 +749,10 @@
                 const link = el('input', { type: 'text', className: 'form-input', value: o.lastrank_id || '', placeholder: 'lastrank.fun link or id' });
                 const go = el('button', { type: 'button', className: 'btn btn-secondary btn-sm', onclick: () => {
                     go.disabled = true;
-                    send('POST', '/api/external-alliances/report', { lastrank_id: link.value.trim() })
+                    send('POST', '/api/external-alliances/report', LI ? { tag: o.tag, server: o.server } : { lastrank_id: link.value.trim() })
                         .then(r => {
                             players[o.id] = r; draw();
-                            if (!editable()) return;
+                            if (LI || !editable()) return;
                             // Keep the link on the alliance and record LastRank's power and member count.
                             return send('PUT', '/api/season-hub/alliances', { season_id: season.id,
                                 external_alliance_id: o.external_alliance_id, lastrank_id: r.lastrank_id })
@@ -763,13 +764,13 @@
                         .catch(err => showToast(err.message, 'error'))
                         .finally(() => { go.disabled = false; });
                 } }, theirs ? 'Reload players' : 'Load players');
-                parts.push(el('div', { className: 'tab-toolbar' }, field('LastRank alliance', link), go),
-                    el('p', { className: 'hub-section-note', textContent: 'Their players are shown here only and never saved. The link stays on the alliance, and its power, members and top 10/5/3 hero power are recorded.' }));
+                parts.push(el('div', { className: 'tab-toolbar' }, LI ? null : field('LastRank alliance', link), go),
+                    el('p', { className: 'hub-section-note', textContent: LI ? 'Their players come from lastintel.io, are shown here only and never saved.' : 'Their players are shown here only and never saved. The link stays on the alliance, and its power, members and top 10/5/3 hero power are recorded.' }));
             }
             if (theirs) {
                 const withHP = (theirs.members || []).filter(p => p.hero_power != null).sort((a, b) => b.hero_power - a.hero_power);
                 const known = withHP.slice(0, 10);
-                parts.push(el('p', { className: 'hub-section-note', textContent: 'LastRank holds ' + (theirs.members || []).length + ' of their players (the game shows ' +
+                parts.push(el('p', { className: 'hub-section-note', textContent: LI ? 'Hero power marked with ~ is an estimate by lastintel.' : 'LastRank holds ' + (theirs.members || []).length + ' of their players (the game shows ' +
                     theirs.member_count + ' members); hero power is known for ' + withHP.length + '. Its players come from the server rankings, so the ones missing are from the low end.' }));
                 const ours = data.own_top || [];
                 const rows = [];
@@ -779,7 +780,7 @@
                     rows.push(el('div', { className: 'war-pair' },
                         el('span', { className: 'war-pair-n', textContent: '#' + (i + 1) }),
                         el('span', { className: 'war-pair-side', translate: 'no' }, a ? a.name : '—', el('small', { textContent: a ? compact(a.hero_power) : '' })),
-                        el('span', { className: 'war-pair-side', translate: 'no' }, b ? b.name : 'unknown', el('small', { textContent: b ? compact(b.hero_power) : '' })),
+                        el('span', { className: 'war-pair-side', translate: 'no' }, b ? b.name : 'unknown', el('small', { textContent: b ? (b.hero_estimated ? '~' : '') + compact(b.hero_power) : '' })),
                         el('span', { className: 'war-pair-delta' + (delta == null ? '' : delta >= 0 ? ' up' : ' down'),
                             textContent: delta == null ? '' : (delta > 0 ? '+' : '') + delta.toFixed(1) + '%' })));
                 }
@@ -825,13 +826,13 @@
             guard: () => {
                 if (server.value.trim()) return null;
                 server.focus();
-                return 'Enter the server number — LastRank search matches it strictly.';
+                return 'Enter the server number — the search needs it.';
             },
-            remoteSearch: q => api('/api/external-alliances/search?q=' + encodeURIComponent(q) + '&server=' + encodeURIComponent(server.value.trim())).then(l => l || []),
+            remoteSearch: q => api('/api/external-alliances/search?q=' + encodeURIComponent(q) + '&without_id=1&server=' + encodeURIComponent(server.value.trim())).then(l => l || []),
             localHead: 'In your registry',
-            remoteHead: 'From LastRank',
-            searchingText: 'Searching LastRank…',
-            emptyText: () => 'No LastRank matches on server ' + server.value.trim() + '.',
+            remoteHead: 'Found online',
+            searchingText: 'Searching…',
+            emptyText: () => 'No matches on server ' + server.value.trim() + '.',
             item: (x, kind) => ({
                 label: (x.tag ? '[' + x.tag + '] ' : '') + (x.name || ''),
                 meta: [x.server != null ? 'S' + x.server : null, x.power != null ? formatCompact(x.power) + ' pw' : null].filter(Boolean).join(' · '),
@@ -865,7 +866,7 @@
         const grid = el('div', { className: 'land-target-grid war-add-grid' }, field('Server', server), field('Tag', tag), field('Name', name),
             field('Relationship', rel), field('Faction', faction), finder.dropdown);
         slot.replaceChildren(el('div', { className: 'card land-drop' }, el('strong', { textContent: 'Add an opponent' }),
-            el('p', { className: 'hub-section-note', textContent: 'Type a tag or name to search your registry; enter the server to look it up on LastRank. Tag and server together name an alliance.' }),
+            el('p', { className: 'hub-section-note', textContent: 'Type a tag or name to search your registry; enter the server to look it up online. Tag and server together name an alliance.' }),
             grid, lrNote, el('div', { className: 'tab-toolbar' }, save,
                 el('button', { type: 'button', className: 'btn btn-secondary btn-sm', onclick: () => slot.replaceChildren() }, 'Cancel'))));
         if (warID) slot.scrollIntoView({ behavior: 'smooth', block: 'center' });

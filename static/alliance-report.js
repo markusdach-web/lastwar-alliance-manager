@@ -33,6 +33,8 @@
     const countEl = document.getElementById('rep-count');
     const exportHint = document.getElementById('rep-export-hint');
     if (!runBtn || !input) return;
+    // From lastintel one request brings every member with kills, so there is no extended pass.
+    const LASTINTEL = usesLastIntel();
 
     // Deliberately no OUR_SERVER_ID here. Scout targets are usually VS Duel League
     // opponents, and that league is CROSS-SERVER — defaulting the search to our own server
@@ -101,14 +103,14 @@
             if (!f) return [];
             return registryCache
                 .filter(a => window.foldSearch(a.tag || '').includes(f) || window.foldSearch(a.name || '').includes(f))
-                .filter(a => a.lastrank_id)
+                .filter(a => LASTINTEL ? a.tag && a.server : a.lastrank_id)
                 .slice(0, 8);
         },
         // scope=any → the site's own search, every server. No server parameter at all.
         remoteSearch: async q =>
-            (await api('GET', '/api/external-alliances/search?scope=any&q=' + encodeURIComponent(q))) || [],
-        guard: q => q.length < 2 ? 'Type at least 2 characters to search LastRank.' : null,
-        actionLabel: q => 'Search LastRank for “' + q + '” (all servers)',
+            (await api('GET', '/api/external-alliances/search?' + (LASTINTEL ? 'without_id=1' : 'scope=any') + '&q=' + encodeURIComponent(q))) || [],
+        guard: q => q.length < 2 ? 'Type at least 2 characters to search.' : null,
+        actionLabel: q => LASTINTEL ? 'Search lastintel for “' + q + '” (all servers)' : 'Search LastRank for “' + q + '” (all servers)',
         item: (a, kind) => {
             const tag = a.tag ? '[' + a.tag + '] ' : '';
             // Server leads the meta line: a tag search routinely returns the same tag on a
@@ -116,11 +118,19 @@
             const bits = [];
             bits.push(a.server != null ? 'Server ' + a.server : 'server unknown');
             if (a.power != null) bits.push(formatCompact(a.power) + ' power');
-            bits.push(kind === 'local' ? 'in your registry' : 'LastRank');
+            bits.push(kind === 'local' ? 'in your registry' : LASTINTEL ? 'lastintel.io' : 'LastRank');
             return {
                 label: tag + (a.name || ''),
                 meta: bits.join(' · '),
-                onPick: () => { input.value = a.lastrank_id || ''; runReport(); },
+                onPick: () => {
+                    if (LASTINTEL) {
+                        input.value = a.tag || '';
+                        runReport({ lastintel_id: a.lastintel_id, tag: a.tag, server: a.server });
+                        return;
+                    }
+                    input.value = a.lastrank_id || '';
+                    runReport();
+                },
             };
         },
         prefix: 'finder',
@@ -128,20 +138,21 @@
     input.parentElement.appendChild(finder.dropdown);
 
     // ---- basic report ----
-    async function runReport() {
+    // target names the alliance on lastintel; without one the field holds a LastRank link.
+    async function runReport(target) {
         if (running) return;
         const raw = input.value.trim();
-        if (!raw) { showToast('Paste an alliance link or pick one from the list.', 'error'); return; }
+        if (!raw && !target) { showToast('Paste an alliance link or pick one from the list.', 'error'); return; }
 
         finder.close();
         running = true;
         runBtn.disabled = true;
         setStatus('Fetching the alliance…');
         try {
-            const data = await api('POST', '/api/external-alliances/report', { lastrank_id: raw });
+            const data = await api('POST', '/api/external-alliances/report', target || { lastrank_id: raw });
             alliance = data;
-            rows = (data.members || []).map(m => ({ ...m, _ext: null, _s_name: window.foldSearch(m.name) }));
-            hasExtended = false;
+            rows = (data.members || []).map(m => ({ ...m, _ext: LASTINTEL ? { kills: m.kills } : null, _s_name: window.foldSearch(m.name) }));
+            hasExtended = LASTINTEL;
             syncExtendedFilterVisibility();
             renderSummary();
             // LastRank only knows players it has actually seen, so members[] is often
@@ -152,7 +163,7 @@
             applyFilters();
             announceSave(data.registry);
             setStatus('');
-            if (extendedBox.checked) await runExtended();
+            if (extendedBox.checked && !LASTINTEL) await runExtended();
         } catch (e) {
             setStatus('');
             showToast(e.message || 'Could not build that report.', 'error');
@@ -167,11 +178,11 @@
         if (!rows.length) {
             // The saved-stats toast would bury the thing the officer actually needs to
             // know, which is why the table is empty.
-            showToast('LastRank has no member records for this alliance — see the note above.', 'info');
+            showToast(LASTINTEL ? 'lastintel lists no members for this alliance.' : 'LastRank has no member records for this alliance — see the note above.', 'info');
             return;
         }
         if (reg.is_own) {
-            showToast('That is your own alliance — recorded in your own stats history.', 'info');
+            showToast(LASTINTEL ? 'That is your own alliance. Nothing was saved.' : 'That is your own alliance — recorded in your own stats history.', 'info');
         } else if (!reg.in_registry) {
             showToast('Report ready. This alliance is not in your registry, so nothing was saved.', 'info');
         } else if (reg.stats_applied || reg.history_added) {
@@ -287,7 +298,7 @@
             ['Average power', formatCompact(avg)],
             ['Top power', formatCompact(powers.length ? Math.max(...powers) : null)],
             ['Highest HQ', hqs.length ? Math.max(...hqs) : '—'],
-            ['Last seen', dateOnly(alliance.last_seen_at)],
+            [LASTINTEL ? 'Roster from' : 'Last seen', dateOnly(alliance.last_seen_at)],
         ];
         if (kills.length) tiles.push(['Roster kills', formatCompact(kills.reduce((a, b) => a + b, 0))]);
 
@@ -301,6 +312,11 @@
                     target: '_blank', rel: 'noopener noreferrer',
                     title: 'View on LastRank',
                 }, '↗')
+                : null,
+            alliance.fetched_at
+                ? el('span', { className: 'rep-alliance-meta' },
+                    el('a', { href: alliance.source_url || 'https://lastintel.io', target: '_blank', rel: 'noopener noreferrer', text: 'lastintel.io' }),
+                    ' · ' + formatFetchedAt(alliance.fetched_at))
                 : null);
 
         const grid = el('div', { className: 'rep-tiles' },
@@ -308,7 +324,9 @@
                 el('span', { className: 'rep-tile-label', text: label }),
                 el('span', { className: 'rep-tile-value', text: String(value) }))));
 
-        summaryEl.replaceChildren(header, grid, coverageNote());
+        summaryEl.replaceChildren(header, grid, LASTINTEL
+            ? el('p', { className: 'rep-coverage', text: 'Hero power marked with ~ is an estimate by lastintel.' })
+            : coverageNote());
         summaryEl.style.display = 'block';
     }
 
@@ -478,7 +496,7 @@
     ];
 
     function render() {
-        const cols = hasExtended ? BASE_COLS.concat(EXT_COLS) : BASE_COLS;
+        const cols = LASTINTEL ? BASE_COLS.concat(EXT_COLS[0]) : hasExtended ? BASE_COLS.concat(EXT_COLS) : BASE_COLS;
 
         const headRow = el('tr', {});
         cols.forEach(c => {
@@ -513,11 +531,13 @@
                     nameCell,
                     el('td', { text: rankLabel(r.alliance_rank) }),
                     el('td', { className: 'rep-num', text: formatCompact(r.power), 'data-export-value': r.power != null ? r.power : '' }),
-                    el('td', { className: 'rep-num', text: formatCompact(r.hero_power), 'data-export-value': r.hero_power != null ? r.hero_power : '' }),
+                    el('td', { className: 'rep-num', text: (r.hero_estimated ? '~' : '') + formatCompact(r.hero_power), 'data-export-value': r.hero_power != null ? r.hero_power : '' }),
                     el('td', { className: 'rep-num', text: r.base_level != null ? String(r.base_level) : '—' }),
                     el('td', { text: r.country || '—' }),
                 ];
-                if (hasExtended) {
+                if (LASTINTEL) {
+                    cells.push(el('td', { className: 'rep-num', text: formatCompact(r.kills) }));
+                } else if (hasExtended) {
                     cells.push(
                         el('td', { className: 'rep-num', text: e ? formatCompact(e.kills) : '—', 'data-export-value': e && e.kills != null ? e.kills : '' }),
                         el('td', { text: (e && e.profession) || '—' }),
@@ -559,7 +579,7 @@
 
     // ---- wiring ----
     runBtn.addEventListener('click', () => runReport());
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); runReport(); } });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !LASTINTEL) { e.preventDefault(); runReport(); } });
 
     FilterPanel.setupSearch('rep-search', 'rep-clear-search', applyFilters);
     CHIP_GROUPS.forEach(([sel, attr]) => FilterPanel.setupChipGroup(sel, attr, applyFilters));

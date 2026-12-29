@@ -616,7 +616,9 @@ function renderNap(data) {
 
     if (!data.alliances.length) {
         container.replaceChildren(napEmptyState(
-            `No alliances cached yet. Refresh from LastRank to load the top alliances on server ${data.server}.`
+            usesLastIntel()
+                ? 'The NAP list needs the server ranking from LastRank, which is not in use.'
+                : `No alliances cached yet. Refresh from LastRank to load the top alliances on server ${data.server}.`
         ));
         return;
     }
