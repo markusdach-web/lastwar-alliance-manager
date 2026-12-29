@@ -41,7 +41,8 @@
             cell((m.hero_power && m.hero_estimated ? '~' : '') + formatCompact(m.hero_power), m.hero_power),
             cell(formatCompact(m.kills), m.kills),
             cell(kills7 === null ? '—' : (kills7 > 0 ? '+' : '') + formatCompact(kills7), kills7),
-            cell(m.hq_level || '—', m.hq_level), cell(m.day));
+            cell(m.hq_level || '—', m.hq_level), cell(m.day),
+            cell(formatFetchedAt(m.fetched_at), m.fetched_at));
         return tr;
     }
 
@@ -51,10 +52,10 @@
         const data = await res.json();
         $('li-note').textContent = data.shared
             ? 'These figures also go into every member\'s history.'
-            : 'Until lastintel agrees, only administrators see these figures. They stay out of the other pages.';
+            : 'Only administrators see these figures. They stay out of the other pages.';
         if (!data.members.length) {
             const td = cell('Nothing fetched yet.');
-            td.colSpan = 10;
+            td.colSpan = 11;
             const tr = document.createElement('tr');
             tr.appendChild(td);
             $('li-tbody').replaceChildren(tr);

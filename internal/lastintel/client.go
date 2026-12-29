@@ -3,11 +3,12 @@
 // (documented at https://lastintel.io/mcp).
 //
 // As in internal/lastrank, the endpoint, client and limiter are unexported, so no caller can
-// reach the service outside the shared pace. Its anonymous allowance is a few hundred calls a
-// day; nothing here retries.
+// reach the service outside the shared pace. An account's allowance is 2,000 calls a day, and
+// far less without a token; nothing here retries.
 //
 // Its terms ask for written permission before its data is shown inside another product. The
-// app therefore calls this package only when the operator has switched it on.
+// app therefore calls this package only when the operator has switched it on. The conditions
+// that came with ours are in docs/LASTINTEL.md.
 package lastintel
 
 import (
@@ -18,6 +19,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"strings"
 	"time"
 
 	"golang.org/x/time/rate"
@@ -28,6 +31,9 @@ var (
 	limiter    = rate.NewLimiter(rate.Every(time.Second), 1)
 	httpClient = &http.Client{Timeout: 10 * time.Second}
 )
+
+// Token is the operator's API token (LASTINTEL_TOKEN), empty without one.
+func Token() string { return strings.TrimSpace(os.Getenv("LASTINTEL_TOKEN")) }
 
 // maxBody bounds a response; a full alliance roster is about 25 KB.
 const maxBody = 4 << 20
@@ -88,6 +94,9 @@ func call(ctx context.Context, tool string, args map[string]any, out any) error 
 	req.Header.Set("Accept", "application/json, text/event-stream")
 	req.Header.Set("MCP-Protocol-Version", "2025-06-18")
 	req.Header.Set("User-Agent", "alliance-manager/1.0")
+	if t := Token(); t != "" {
+		req.Header.Set("Authorization", "Bearer "+t)
+	}
 
 	resp, err := httpClient.Do(req)
 	if err != nil {

@@ -732,7 +732,11 @@
 
     // Auto-wire every table[data-export-csv] present at load.
     document.addEventListener('DOMContentLoaded', () => {
-        document.querySelectorAll('table[data-export-csv]').forEach(table => attach({ table }));
+        // lastintel's permission excludes exporting its figures: tables that show them have no
+        // export while they are in the app.
+        const cfg = document.getElementById('layout-config');
+        const skip = cfg && cfg.dataset.lastintel === 'true' ? ':not([data-lastintel-figures])' : '';
+        document.querySelectorAll('table[data-export-csv]' + skip).forEach(table => attach({ table }));
     });
 
     window.TableExport = {

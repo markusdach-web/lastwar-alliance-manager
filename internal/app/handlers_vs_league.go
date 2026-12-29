@@ -1574,7 +1574,7 @@ func getExternalAlliances(w http.ResponseWriter, r *http.Request) {
 			ELSE 'never'
 		END AS ally_status,
 		(SELECT COUNT(*) FROM prospects pr WHERE pr.source_alliance_id = ea.id) AS prospect_count,
-		ea.power_rank
+		ea.power_rank, COALESCE(strftime('%Y-%m-%dT%H:%M:%SZ', ea.lastintel_at), '')
 		FROM external_alliances ea`
 	var args []any
 	if tag := strings.TrimSpace(r.URL.Query().Get("tag")); tag != "" {
@@ -1602,7 +1602,7 @@ func getExternalAlliances(w http.ResponseWriter, r *http.Request) {
 		var a ExternalAlliance
 		if err := rows.Scan(&a.ID, &a.LastRankID, &a.Tag, &a.Name, &a.Server, &a.Power,
 			&a.Kills, &a.MemberCount, &a.LastSeenAt, &a.UpdatedAt,
-			&a.AllyStatus, &a.ProspectCount, &a.NAPRank); err != nil {
+			&a.AllyStatus, &a.ProspectCount, &a.NAPRank, &a.LastIntelAt); err != nil {
 			dbError(w, "getExternalAlliances scan", err)
 			return
 		}
@@ -1743,6 +1743,8 @@ type externalAlliancePayload struct {
 	Kills       *int64  `json:"kills"`
 	MemberCount *int    `json:"member_count"`
 	LastRankID  *string `json:"lastrank_id"`
+	// FromLastIntel: power and kills are the ones just picked from the lastintel search.
+	FromLastIntel bool `json:"from_lastintel"`
 }
 
 func (p externalAlliancePayload) label() string {
@@ -1768,9 +1770,9 @@ func createExternalAlliance(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "The LastRank link/id isn't valid — paste a lastrank.fun/a/<id> link or a 32-char id")
 		return
 	}
-	res, err := db.Exec(`INSERT INTO external_alliances (tag, name, server, power, kills, member_count, lastrank_id)
-		VALUES (?,?,?,?,?,?,?)`,
-		nullStr(p.Tag), nullStr(p.Name), p.Server, p.Power, p.Kills, p.MemberCount, lrid)
+	res, err := db.Exec(`INSERT INTO external_alliances (tag, name, server, power, kills, member_count, lastrank_id, lastintel_at)
+		VALUES (?,?,?,?,?,?,?, CASE WHEN ? THEN CURRENT_TIMESTAMP END)`,
+		nullStr(p.Tag), nullStr(p.Name), p.Server, p.Power, p.Kills, p.MemberCount, lrid, p.FromLastIntel)
 	if err != nil {
 		dbError(w, "createExternalAlliance", err)
 		return
@@ -1800,8 +1802,9 @@ func updateExternalAlliance(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err := db.Exec(`UPDATE external_alliances SET tag=?, name=?, server=?, power=?, kills=?,
-		member_count=?, lastrank_id=?, updated_at=CURRENT_TIMESTAMP WHERE id=?`,
-		nullStr(p.Tag), nullStr(p.Name), p.Server, p.Power, p.Kills, p.MemberCount, lrid, id); err != nil {
+		member_count=?, lastrank_id=?, updated_at=CURRENT_TIMESTAMP,
+		lastintel_at=CASE WHEN ? THEN CURRENT_TIMESTAMP ELSE lastintel_at END WHERE id=?`,
+		nullStr(p.Tag), nullStr(p.Name), p.Server, p.Power, p.Kills, p.MemberCount, lrid, p.FromLastIntel, id); err != nil {
 		dbError(w, "updateExternalAlliance", err)
 		return
 	}
@@ -1997,6 +2000,7 @@ func searchExternalAlliancesLastRank(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Could not reach lastintel for that search", http.StatusBadGateway)
 			return
 		}
+		w.Header().Set("Cache-Control", "no-store")
 		writeJSON(w, results)
 		return
 	}

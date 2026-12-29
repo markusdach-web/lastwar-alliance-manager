@@ -714,3 +714,10 @@ document.addEventListener('DOMContentLoaded', () => {
         return realToast(message, type, duration);
     };
 })();
+
+// When figures from another site were fetched, in the reader's own time.
+function formatFetchedAt(iso) {
+    const d = new Date(iso);
+    return isNaN(d) ? '—' : d.toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
+}
+document.querySelectorAll('.data-source time').forEach(t => { t.textContent = formatFetchedAt(t.dateTime); });

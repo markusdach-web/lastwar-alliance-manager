@@ -87,7 +87,7 @@ func getMembers(w http.ResponseWriter, r *http.Request) {
 			   COALESCE(lk.recorded_at, '') as latest_kills_date,
 			   COALESCE(msa.skills, '') as skills,
 			   m.lastrank_public_id, m.lastrank_synced_at,
-			   `+memberPhotoSQL+`, COALESCE(m.lastrank_photo_failover, ''),
+			   ` + memberPhotoSQL + `, COALESCE(m.lastrank_photo_failover, ''),
 			   COALESCE(m.joined_at, '')
 		FROM members m
 		LEFT JOIN latest_power lp ON lp.member_id = m.id
@@ -143,7 +143,14 @@ func getMembers(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Database error", http.StatusInternalServerError)
 		return
 	}
+	fromLastIntel, err := lastIntelFields(db)
+	if err != nil {
+		slog.Error("getMembers: sources failed", "error", err)
+		http.Error(w, "Database error", http.StatusInternalServerError)
+		return
+	}
 	for i := range members {
+		members[i].LastIntelFields = fromLastIntel[members[i].ID]
 		members[i].TeamPowers = teams[members[i].ID]
 		members[i].TeamTypes = types[members[i].ID]
 	}

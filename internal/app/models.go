@@ -53,6 +53,8 @@ type Member struct {
 	// Avatar URLs hotlinked from the game CDN (populated by the extended sync).
 	LastRankPhotoURL      string `json:"lastrank_photo_url"`
 	LastRankPhotoFailover string `json:"lastrank_photo_failover"`
+	// LastIntelFields names the current figures that came from lastintel (lastIntelFields).
+	LastIntelFields []string `json:"lastintel_fields,omitempty"`
 }
 
 type FormerMember struct {
@@ -915,6 +917,8 @@ type ExternalAlliance struct {
 	InNAP    bool `json:"in_nap"`
 	NAPRank  *int `json:"nap_rank,omitempty"` // ladder position on our server, when known
 	SameServ bool `json:"same_server"`        // on our server, whether or not inside the pact
+	// LastIntelAt is when power and kills were fetched from lastintel.io; empty: not from there.
+	LastIntelAt string `json:"lastintel_at,omitempty"`
 }
 
 type RankPermissions struct {
@@ -1513,7 +1517,8 @@ type PageData struct {
 	ActivePage        string
 	IsAuthenticated   bool
 	Username          string
-	LastIntel         bool // may open the lastintel page
+	LastIntel         bool   // may open the lastintel page
+	LastIntelAt       string // see lastIntelFetchedAt
 	IsAdmin           bool
 	Rank              string
 	Permissions       RankPermissions

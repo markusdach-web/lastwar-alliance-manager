@@ -67,6 +67,17 @@
         return wrap;
     }
 
+    // Figures from lastintel name their source and fetch time, and stay out of the export.
+    function figureCell(a, value) {
+        const td = el('td', { className: 'ext-num', text: formatCompact(value), 'data-export-value': value != null && !a.lastintel_at ? value : '' });
+        if (a.lastintel_at && value != null) {
+            td.appendChild(el('div', { className: 'vsl-help' },
+                el('a', { href: 'https://lastintel.io', target: '_blank', rel: 'noopener noreferrer', text: 'lastintel.io' }),
+                ' · ' + formatFetchedAt(a.lastintel_at)));
+        }
+        return td;
+    }
+
     function render(list) {
         tbody.replaceChildren();
         if (!list.length) {
@@ -84,8 +95,8 @@
                 tagCell,
                 el('td', { text: a.name || '—' }),
                 el('td', { className: 'ext-num', text: a.server != null ? a.server : '—' }),
-                el('td', { className: 'ext-num', text: formatCompact(a.power), 'data-export-value': a.power != null ? a.power : '' }),
-                el('td', { className: 'ext-num', text: formatCompact(a.kills), 'data-export-value': a.kills != null ? a.kills : '' }),
+                figureCell(a, a.power),
+                figureCell(a, a.kills),
                 el('td', { className: 'ext-num', text: a.member_count != null ? a.member_count : '—' }),
                 el('td', {}, relBadges(a)),
                 el('td', { className: 'ext-num', text: (a.updated_at || '').slice(0, 10) || '—' }),
@@ -207,6 +218,7 @@
         const kills = inp('number', a.kills, 'kills');
         const members = inp('number', a.member_count, 'members');
         let lastrankId = a.lastrank_id || null;
+        let picked = null; // the lastintel hit the figures came from
         const lr = inp('text', a.lastrank_id, 'paste lastrank.fun/a/… link');
         lr.style.flex = '1'; lr.style.minWidth = '150px';
         const note = el('span', { className: 'vsl-help' });
@@ -281,6 +293,7 @@
                         if (r.server != null) server.value = r.server;
                         if (r.power != null) power.value = r.power;
                         if (r.kills != null) kills.value = r.kills;
+                        picked = r.source === 'lastintel' ? r : null;
                         if (!r.lastrank_id) { note.textContent = 'Values from lastintel.io'; return; }
                         lastrankId = r.lastrank_id; lr.value = r.lastrank_id;
                         note.textContent = 'Confirming…';
@@ -305,6 +318,7 @@
                 power: numOrNull(power.value), kills: numOrNull(kills.value), member_count: numOrNull(members.value),
                 lastrank_id: strOrNull(lr.value) || (lastrankId || null),
             };
+            payload.from_lastintel = !!picked && payload.power === (picked.power ?? null) && payload.kills === (picked.kills ?? null);
             if (editing) await api('PUT', '/api/external-alliances/' + a.id, payload);
             else await api('POST', '/api/external-alliances', payload);
             await load();

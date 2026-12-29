@@ -23,7 +23,7 @@
     </div>
     <p id="li-note" class="status-msg"></p>
     <div class="table-scroll">
-        <table id="li-table" class="data-table" data-export-csv="lastintel.csv" translate="no">
+        <table id="li-table" class="data-table" translate="no">
             <thead><tr>
                 <th data-sort="name">Member</th>
                 <th data-sort="rank">Rank</th>
@@ -35,16 +35,16 @@
                 <th data-sort="kills7" data-sort-type="number" data-sort-first="desc">Kills 7 days</th>
                 <th data-sort="hq" data-sort-type="number" data-sort-first="desc">HQ</th>
                 <th data-sort="day">As of</th>
+                <th data-sort="fetched">Fetched</th>
             </tr></thead>
             <tbody id="li-tbody"></tbody>
         </table>
     </div>
-    <p class="status-msg"><span>~ marks a hero power lastintel estimates.</span> <a href="https://lastintel.io" target="_blank" rel="noopener noreferrer" translate="no">lastintel.io</a></p>
+    <p class="status-msg"><span>Hero power marked with ~ is an estimate by lastintel.</span> <span>Data:</span> <a href="https://lastintel.io" target="_blank" rel="noopener noreferrer" translate="no">lastintel.io</a></p>
 </section>
 {{end}}
 
 {{define "scripts"}}
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.mini.min.js"></script>
 <script src="{{asset "/table-utils.js"}}"></script>
 <script src="{{asset "/lastintel.js"}}"></script>
 {{end}}

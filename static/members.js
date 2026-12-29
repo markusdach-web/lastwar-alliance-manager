@@ -349,13 +349,15 @@ function buildExportTable(members) {
     const tbody = document.createElement('tbody');
     members.forEach(m => {
         const tr = document.createElement('tr');
+        // lastintel's figures may be shown, not exported.
+        const own = (field, v) => v != null && !(m.lastintel_fields || []).includes(field) ? v : '';
         [
             m.name || '',
             m.rank || '',
-            m.level != null ? m.level : '',
-            m.power != null ? m.power : '',
-            m.hero_power != null ? m.hero_power : '',
-            m.current_kills != null ? m.current_kills : '',
+            own('hq_level', m.level),
+            own('power', m.power),
+            own('hero_power', m.hero_power),
+            own('kills', m.current_kills),
             m.profession || '',
             m.squad_type || '',
             m.squad_power != null ? m.squad_power : '',

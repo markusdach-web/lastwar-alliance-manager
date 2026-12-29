@@ -955,7 +955,8 @@
                 lrInput.value = m.lastrank_id;
                 snap = { alliance_id: m.lastrank_id, tag: m.tag, name: m.name, server_id: m.server, power: m.power, kills: m.kills, member_count: m.member_count, last_seen_at: m.lastrank_seen_at };
                 snapNote.textContent = 'From saved lookup · power ' + formatCompact(m.power || 0) + ' · kills ' + formatCompact(m.kills || 0) + ' · ' + (m.member_count != null ? m.member_count : '?') + '/100';
-                fillOppSnapshot(m.power, m.kills, m.member_count);
+                // A week keeps its figures; lastintel allows only the latest copy of another alliance's.
+                if (!m.lastintel_at) fillOppSnapshot(m.power, m.kills, m.member_count);
             } else {
                 snap = null;
                 setLock([oppPower, oppKills, oppMembers], false); // manual registry entry — editable

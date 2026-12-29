@@ -3,6 +3,7 @@ package app
 import "testing"
 
 func TestLastIntelEnabledFor(t *testing.T) {
+	t.Setenv("LASTINTEL_TOKEN", "tok")
 	admin := &AuthUser{ID: 1, IsAdmin: true}
 	officer := &AuthUser{ID: 2, Rank: "R4"}
 	previewing := &AuthUser{ID: 1, Rank: "R4", RealIsAdmin: true}

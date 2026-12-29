@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"os"
 	"sort"
 	"strconv"
 	"strings"
@@ -17,12 +16,6 @@ import (
 
 // lastIntelRoster is swapped by tests.
 var lastIntelRoster = fetchLastIntelRoster
-
-// lastIntelShared reports whether lastintel's figures may be shown to everyone. Only then do
-// they enter the members' own histories.
-func lastIntelShared() bool {
-	return strings.EqualFold(strings.TrimSpace(os.Getenv("LASTINTEL")), "on")
-}
 
 // lastIntelPageFor gates the lastintel page and its endpoints: administrators, and only while
 // the operator has the source switched on.
@@ -61,6 +54,7 @@ type lastIntelRow struct {
 	Rank          string `json:"rank"`
 	SourceRank    string `json:"source_rank"`
 	Day           string `json:"day"`
+	FetchedAt     string `json:"fetched_at"`
 	Power         *int64 `json:"power"`
 	Power7        *int64 `json:"power_7d"`
 	Power30       *int64 `json:"power_30d"`
@@ -76,7 +70,8 @@ type lastIntelRow struct {
 // days before it (the latest reading at least that old; nil when there is none).
 func loadLastIntelRows(q rowQueryer) ([]lastIntelRow, error) {
 	rows, err := q.Query(`
-		SELECT m.id, m.name, m.rank, l.rank, l.day, l.power, l.kills, l.hq_level, l.hero_power, l.hero_estimated
+		SELECT m.id, m.name, m.rank, l.rank, l.day, l.power, l.kills, l.hq_level, l.hero_power, l.hero_estimated,
+			strftime('%Y-%m-%dT%H:%M:%SZ', l.read_at)
 		FROM lastintel_readings l JOIN members m ON m.id = l.member_id
 		WHERE m.rank != 'EX'
 		ORDER BY m.id, l.day DESC`)
@@ -88,7 +83,7 @@ func loadLastIntelRows(q rowQueryer) ([]lastIntelRow, error) {
 	for rows.Next() {
 		var x lastIntelRow
 		if err := rows.Scan(&x.MemberID, &x.Name, &x.Rank, &x.SourceRank, &x.Day, &x.Power, &x.Kills,
-			&x.HQLevel, &x.HeroPower, &x.HeroEstimated); err != nil {
+			&x.HQLevel, &x.HeroPower, &x.HeroEstimated, &x.FetchedAt); err != nil {
 			return nil, err
 		}
 		if len(out) == 0 || out[len(out)-1].MemberID != x.MemberID {
@@ -117,6 +112,7 @@ func getLastIntelMembers(w http.ResponseWriter, r *http.Request) {
 		dbError(w, "getLastIntelMembers: query failed", err)
 		return
 	}
+	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, map[string]any{"members": rows, "shared": lastIntelShared()})
 }
 

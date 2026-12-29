@@ -69,6 +69,7 @@ func getPageData(r *http.Request, title, activePage string) PageData {
 		user := loadSessionUser(session)
 		if user != nil {
 			data.IsAuthenticated = true
+			data.LastIntelAt = lastIntelFetchedAt()
 			data.PreviewRank = user.PreviewRank
 			data.CanExitPreview = user.RealIsAdmin && user.PreviewRank != ""
 			if user.RealIsAdmin {

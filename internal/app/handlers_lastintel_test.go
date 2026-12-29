@@ -70,13 +70,61 @@ func TestLastIntelImportIsForAdminsAlone(t *testing.T) {
 		t.Error("readings reached the shared history while limited to administrators")
 	}
 	t.Setenv("LASTINTEL", "on")
+	if serve("POST", "/api/lastintel/import", 1, ""); count("power_history") != 0 {
+		t.Error("shared without an API token")
+	}
+	t.Setenv("LASTINTEL_TOKEN", "tok")
 	serve("POST", "/api/lastintel/import", 1, "")
 	if count("power_history") == 0 || count("hero_power_history") != 0 {
 		t.Errorf("shared: power %d, estimated hero %d", count("power_history"), count("hero_power_history"))
 	}
 
+	if b := serve("GET", "/profile", 3, "").Body.String(); !strings.Contains(b, `class="data-source"`) {
+		t.Error("source and fetch time missing on a page")
+	}
+	if b := serve("GET", "/api/members", 1, "").Body.String(); !strings.Contains(b, `"lastintel_fields":["power","kills","hq_level"]`) {
+		t.Errorf("members = %s", b)
+	}
+
 	t.Setenv("LASTINTEL", "")
 	if w := serve("GET", "/api/lastintel/members", 1, ""); w.Code != 403 {
 		t.Errorf("switched off = %d, want 403", w.Code)
+	}
+}
+
+// The mark follows the figures: a save from the search sets it, other figures clear it.
+func TestExternalAllianceLastIntelMark(t *testing.T) {
+	setupPreviewTestDB(t)
+	router := buildRouter()
+	save := func(method, p, body string) {
+		req := httptest.NewRequest(method, p, strings.NewReader(body))
+		req.AddCookie(sessionCookie(t, 1, ""))
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		if w.Code >= 300 {
+			t.Fatalf("%s %s = %d %s", method, p, w.Code, w.Body)
+		}
+	}
+	marked := func() (b bool) {
+		if err := db.QueryRow(`SELECT lastintel_at IS NOT NULL FROM external_alliances`).Scan(&b); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	save("POST", "/api/external-alliances", `{"tag":"ALP","power":5,"from_lastintel":true}`)
+	if !marked() {
+		t.Error("not marked on create")
+	}
+	save("PUT", "/api/external-alliances/1", `{"tag":"ALP","name":"Alpha","power":5}`)
+	if !marked() {
+		t.Error("a rename cleared the mark")
+	}
+	save("PUT", "/api/external-alliances/1", `{"tag":"ALP","power":6}`)
+	if marked() {
+		t.Error("typed figures kept the mark")
+	}
+	save("PUT", "/api/external-alliances/1", `{"tag":"ALP","power":7,"from_lastintel":true}`)
+	if !marked() {
+		t.Error("not marked on update")
 	}
 }

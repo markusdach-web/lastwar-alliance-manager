@@ -18,6 +18,7 @@ func serve(t *testing.T, status int, body string) *map[string]any {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
 		json.Unmarshal(b, got)
+		(*got)["authorization"] = r.Header.Get("Authorization")
 		w.WriteHeader(status)
 		io.WriteString(w, body)
 	}))
@@ -31,6 +32,7 @@ func TestSearchAlliancesKeepsAlliancesOnly(t *testing.T) {
 	got := serve(t, 200, `{"result":{"structuredContent":{"items":[
 		{"type":"alliance","id":"x1","url":"https://lastintel.io/alliances/x1","name":"Alpha","tag":"ALP","serverId":7,"power":5000000000,"kills":12},
 		{"type":"commander","id":"p1","name":"Alpha Player","serverId":7}]}}}`)
+	t.Setenv("LASTINTEL_TOKEN", " tok ")
 	server := 7
 	hits, err := SearchAlliances(context.Background(), "alp", &server, 20)
 	if err != nil {
@@ -41,6 +43,9 @@ func TestSearchAlliancesKeepsAlliancesOnly(t *testing.T) {
 	}
 	params := (*got)["params"].(map[string]any)
 	args := params["arguments"].(map[string]any)
+	if (*got)["authorization"] != "Bearer tok" {
+		t.Errorf("authorization = %v", (*got)["authorization"])
+	}
 	if params["name"] != "search_commanders_and_alliances" || args["query"] != "alp" || args["warzones"].([]any)[0] != float64(7) {
 		t.Errorf("request params = %v", params)
 	}
