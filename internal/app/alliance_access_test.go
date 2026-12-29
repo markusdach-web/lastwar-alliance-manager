@@ -18,7 +18,8 @@ var openRoutes = regexp.MustCompile(`^/(login|setup|invite|reset-password|wopi|a
 func TestProfileOnlyRankReachesNothingElse(t *testing.T) {
 	setupPreviewTestDB(t)
 	if _, err := db.Exec(`UPDATE rank_permissions SET permissions =
-		json_set(permissions, '$.view_alliance', json('false'), '$.manage_members', json('true'), '$.manage_settings', json('true'))
+		json_set(permissions, '$.view_alliance', json('false'), '$.manage_members', json('true'), '$.manage_settings', json('true'),
+		'$.view_wiki', json('false'), '$.manage_wiki', json('false'))
 		WHERE rank = 'R3'`); err != nil {
 		t.Fatal(err)
 	}
@@ -78,6 +79,32 @@ func TestProfileOnlyRankReachesNothingElse(t *testing.T) {
 	}
 	if s := serve("GET", "/api/settings", cookie).Body.String(); !strings.Contains(s, "pwd_min_length") || strings.Contains(s, "login_message") {
 		t.Errorf("settings for a profile-only user: %s", s)
+	}
+
+	// view_wiki opens the wiki to such a rank for reading, and nothing more.
+	if strings.Contains(page, `href="/wiki"`) {
+		t.Error("the wiki is linked without view_wiki")
+	}
+	if _, err := db.Exec(`UPDATE rank_permissions SET permissions =
+		json_set(permissions, '$.view_wiki', json('true'), '$.manage_wiki', json('true')) WHERE rank = 'R3'`); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{"/wiki", "/api/wiki"} {
+		if w := serve("GET", p, cookie); w.Code != http.StatusOK {
+			t.Errorf("GET %s with view_wiki = %d, want 200", p, w.Code)
+		}
+	}
+	if w := serve("GET", "/api/wiki/images/1", cookie); w.Code != http.StatusNotFound {
+		t.Errorf("a missing wiki picture = %d, want 404", w.Code)
+	}
+	if w := serve("POST", "/api/wiki", cookie); w.Code != http.StatusForbidden {
+		t.Errorf("writing the wiki = %d, want 403", w.Code)
+	}
+	if w := serve("GET", "/api/members", cookie); w.Code != http.StatusForbidden {
+		t.Errorf("members with view_wiki = %d, want 403", w.Code)
+	}
+	if !strings.Contains(serve("GET", "/profile", cookie).Body.String(), `href="/wiki"`) {
+		t.Error("the menu does not link the wiki")
 	}
 
 	// An admin previewing the rank sees the same, and can still leave the preview.

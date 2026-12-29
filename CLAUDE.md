@@ -2248,7 +2248,8 @@ preview is active (an unlinked admin has none).
 `refuseProfileOnly` (`alliance_access.go`) runs inside `authMiddleware` and the mobile bearer
 middleware and answers 403 on every route outside `profileOnlyRoutes`; `getPageData` hands such a
 user empty `Permissions`, so pages and menu entries close with it. It overrides every other key.
-A new endpoint My Profile calls needs its row in `profileOnlyRoutes`; no other route belongs there.
+A new endpoint My Profile calls needs its row in `profileOnlyRoutes`; no other route belongs there. The one exception is reading the wiki
+(`wikiReadRoute`): such a rank keeps `view_wiki`, never `manage_wiki`.
 
 ### Pass `canManage` to the template, not the permission column name
 Handlers resolve the boolean server-side and pass it to the template. The column name never reaches the frontend.

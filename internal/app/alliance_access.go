@@ -1,6 +1,9 @@
 package app
 
-import "net/http"
+import (
+	"net/http"
+	"strings"
+)
 
 // profileOnlyRoutes is all a user without view_alliance may call: what the My Profile page
 // loads and saves, and the admin's way out of a rank preview. Anything not listed is
@@ -19,6 +22,13 @@ var profileOnlyRoutes = map[string]bool{
 	"GET /api/mobile/capabilities": true,
 }
 
+// wikiReadRoute is the one opening beyond the own profile: a rank without view_alliance that
+// holds view_wiki may read the wiki. The routes' own gate still checks the key.
+func wikiReadRoute(r *http.Request) bool {
+	return r.Method == http.MethodGet &&
+		(r.URL.Path == "/api/wiki" || strings.HasPrefix(r.URL.Path, "/api/wiki/images/"))
+}
+
 // hasAllianceAccess reports whether the user may see anything beyond their own profile.
 // An account linked to no member has no rank, and so no access.
 func hasAllianceAccess(user *AuthUser) bool {
@@ -28,7 +38,7 @@ func hasAllianceAccess(user *AuthUser) bool {
 // refuseProfileOnly answers 403 and returns true when the user is limited to their own
 // profile and the route is not part of it. Both the session and the mobile middleware call it.
 func refuseProfileOnly(w http.ResponseWriter, r *http.Request, user *AuthUser) bool {
-	if profileOnlyRoutes[r.Method+" "+r.URL.Path] || hasAllianceAccess(user) {
+	if profileOnlyRoutes[r.Method+" "+r.URL.Path] || wikiReadRoute(r) || hasAllianceAccess(user) {
 		return false
 	}
 	http.Error(w, "Forbidden: You do not have permission to access this feature.", http.StatusForbidden)

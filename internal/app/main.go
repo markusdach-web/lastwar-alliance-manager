@@ -92,9 +92,10 @@ func getPageData(r *http.Request, title, activePage string) PageData {
 			} else if user.Rank != "" {
 				data.Permissions = getRankPermissions(user.Rank)
 			}
-			// Limited to the own profile: no page and no menu entry follows from another key.
+			// Limited to the own profile: no page and no menu entry follows from another key
+			// but view_wiki (wikiReadRoute).
 			if !hasAllianceAccess(user) {
-				data.Permissions = RankPermissions{Rank: user.Rank}
+				data.Permissions = RankPermissions{Rank: user.Rank, ViewWiki: data.Permissions.ViewWiki}
 			}
 		}
 	}
