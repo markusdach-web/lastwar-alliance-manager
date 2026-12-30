@@ -1,0 +1,41 @@
+/* Desert Storm map: who fights where. The map itself is one SVG with its own colours. */
+.sm-views { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 14px; }
+.sm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.sm-bar h3 { margin: 0 auto 0 0; }
+#sm-card > .help-text { margin-bottom: 8px; }
+.sm-tray {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    margin-bottom: 12px;
+    padding: 8px;
+    border: 1px dashed var(--color-border);
+    border-radius: 8px;
+}
+.sm-tray.drop { border-color: var(--color-primary); background: var(--bg-secondary); }
+.sm-tray .none { color: var(--color-text-muted); }
+.sm-name {
+    padding: 5px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+button.sm-name { cursor: pointer; }
+.sm-name small { color: var(--color-text-muted); font-weight: 400; }
+.sm-name.picked { border-color: var(--color-primary); box-shadow: 0 0 0 2px var(--color-primary); }
+.sm-ghost { position: fixed; z-index: 3000; pointer-events: none; transform: translate(-50%, -120%); }
+
+/* Below 820px the names would be too small to read, so the map scrolls sideways instead. */
+.sm-scroll { overflow-x: auto; border-radius: 10px; }
+.sm-scroll > svg { display: block; width: 100%; min-width: 820px; max-width: 1200px; height: auto; margin: 0 auto; border-radius: 10px; }
+.sm-scroll.editing [data-post], .sm-scroll.editing [data-slot] { cursor: pointer; }
+.sm-scroll [data-post] { outline: none; }
+.sm-scroll .sm-hit { fill: transparent; }
+.sm-scroll.placing .sm-hit { fill: rgba(255, 255, 255, 0.16); stroke: rgba(255, 255, 255, 0.75); stroke-width: 3; stroke-dasharray: 12 8; }
+.sm-scroll [data-post].drop .sm-hit, .sm-scroll.placing [data-post]:hover .sm-hit, .sm-scroll [data-post]:focus-visible .sm-hit { fill: rgba(255, 255, 255, 0.34); }

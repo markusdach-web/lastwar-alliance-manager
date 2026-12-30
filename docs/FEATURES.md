@@ -171,6 +171,7 @@ The **Duel League** tab of the VS Hub page tracks alliance-vs-alliance Duel Leag
 * **Tip Jar** (off by default): With `TIP_JAR_URL` set to your own donation page, every signed-in user finds a Tip Jar page in the menu that links to it. It is voluntary and unlocks nothing; the app handles no payments.
 
 ### 🌩️ Desert Storm Planner
+- **Desert Storm map** *(view: `view_storm`; place: `manage_storm`)*: On the weekly lineup, a drawn map of the battlefield for each team. Pick or drag a starter onto one of the 11 buildings; positions are saved with the week, can be taken over from the week before, and the finished map can be saved as a picture for the alliance chat.
 - **Task Force Configuration**: Set up two Task Forces (A/B) with custom time slots for coordinated Storm events.
 - **Member Registration**: Members self-register for Storm participation; leaders get a live view of sign-ups by TF.
 - **Group & Building Management**: Organize registered members into groups, assign them to specific buildings, and track assignments in real time.

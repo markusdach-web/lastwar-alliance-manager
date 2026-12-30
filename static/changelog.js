@@ -4,6 +4,10 @@
 (() => {
     const DAYS = [
         ['2026-12-30', [
+            ['new', '/desert-storm', 'Karte für den Wüstensturm', 'Jeder Starter lässt sich auf einer eigenen Karte einem Gebäude zuweisen, je Team. Die fertige Karte gibt es auch als Bild für den Chat.',
+                'Desert Storm map', 'Every starter can be given a building on a map of our own, for each team. The finished map can be saved as a picture for the chat.',
+                'Carte de la Tempête du Désert', 'Chaque titulaire peut recevoir un bâtiment sur notre propre carte, par équipe. La carte terminée s\'enregistre aussi en image pour le chat.',
+                'Mappa della Tempesta del Deserto', 'Ogni titolare può ricevere un edificio su una mappa tutta nostra, per squadra. La mappa finita si può salvare come immagine per la chat.'],
             ['better', '', 'Quellenhinweis nur, wo er hingehört', 'Der Hinweis auf lastintel.io steht jetzt nur noch auf Seiten, die Zahlen von dort zeigen.',
                 'Source note only where it belongs', 'The note naming lastintel.io now appears only on pages that show its figures.',
                 'Mention de la source au bon endroit', 'La mention de lastintel.io n\'apparaît plus que sur les pages qui affichent ses chiffres.',

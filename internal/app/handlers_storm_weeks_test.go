@@ -86,6 +86,25 @@ func TestStormWeeksThroughTheRouter(t *testing.T) {
 	call("PUT", path(second), lineup(1, "sub", false), 200)
 	call("PUT", path(second), `{"version":2,"slots":[{"task_force":"A","role":"sub","position":1,"member_id":99999}]}`, 409)
 
+	// The map: a Desert Storm starter's building is stored and logged; nobody else has one.
+	post := func(version int, role, post string) string {
+		return fmt.Sprintf(`{"version":%d,"slots":[{"task_force":"A","role":%q,"position":1,"member_id":%d,"post":%q}]}`, version, role, f.r3Member, post)
+	}
+	third, canyon := newWeek("DS", "2027-01-01"), newWeek("CS", "2026-12-31")
+	call("PUT", path(third), post(1, "starter", "nowhere"), 400)
+	call("PUT", path(third), post(1, "sub", "arsenal"), 400)
+	call("PUT", path(canyon), post(1, "starter", "arsenal"), 400)
+	call("PUT", path(third), post(1, "starter", "arsenal"), 200)
+	if b := call("GET", path(third), "", 200); !strings.Contains(b, `"post":"arsenal"`) {
+		t.Errorf("post not stored: %s", b)
+	}
+	call("PUT", path(third), post(2, "starter", "nuclear_silo"), 200)
+	if n := countT(t, `SELECT COUNT(*) FROM activity_log WHERE details LIKE '%Arsenal → Nuclear Silo%'`); n != 1 {
+		t.Errorf("%d log rows for a changed position, want 1", n)
+	}
+	call("DELETE", path(third), "", 204)
+	call("DELETE", path(canyon), "", 204)
+
 	member := func() (m StormMember) {
 		t.Helper()
 		var res struct{ Members []StormMember }

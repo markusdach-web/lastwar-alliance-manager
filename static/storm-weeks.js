@@ -16,7 +16,9 @@
     let week = null;
     let members = new Map();
     let windowWeeks = 0;
-    let slots = new Map();   // "A|starter|1" → { member_id, absent }
+    let slots = new Map();   // "A|starter|1" → { member_id, absent, post }
+    let map = null;          // Desert Storm only (storm-map.js)
+    let mapTeam = '';        // the team whose map is on screen, '' = the lineup
     let editing = false;     // the week dialog edits the notes of the week on screen
 
     function el(tag, className, text) {
@@ -115,7 +117,7 @@
             version: week.version, notes: week.notes, result_a: week.result_a, result_b: week.result_b,
             slots: Array.from(slots, ([key, s]) => {
                 const [task_force, role, position] = key.split('|');
-                return { task_force, role, position: Number(position), member_id: s.member_id, absent: s.absent };
+                return { task_force, role, position: Number(position), member_id: s.member_id, absent: s.absent, post: s.post };
             }),
         };
         const id = week.id;
@@ -178,7 +180,8 @@
         select.setAttribute('aria-label', `Team ${tf} ${role === 'starter' ? 'starter' : 'substitute'} ${pos}`);
         fillSelect(select, key);
         select.addEventListener('change', () => {
-            if (select.value) slots.set(key, { member_id: Number(select.value), absent: false });
+            // Whoever takes over a place takes over its position on the map.
+            if (select.value) slots.set(key, { member_id: Number(select.value), absent: false, post: cur ? cur.post : '' });
             else slots.delete(key);
             render();
             const again = document.querySelector(`[data-slot="${key}"] select`);
@@ -282,6 +285,7 @@
         $('sw-prev').disabled = i <= 0;
         $('sw-next').disabled = i >= weeks.length - 1;
         $('sw-teams').replaceChildren(teamCard('A'), teamCard('B'));
+        renderMap();
         if (!MANAGE) return;
         const absent = Array.from(slots.values()).filter(s => s.absent).length;
         $('sw-booked').textContent = week.applied ? '✓ Reliability booked' : '⏳ Reliability not booked yet';
@@ -290,9 +294,64 @@
         $('sw-notes-text').textContent = week.notes;
     }
 
+    // ---- Map ----
+
+    const starters = tf => Array.from({ length: PLACES.starter }, (_, i) => keyOf(tf, 'starter', i + 1))
+        .filter(key => slots.has(key) && members.has(slots.get(key).member_id))
+        .map(key => {
+            const s = slots.get(key), m = members.get(s.member_id);
+            return { key, id: m.id, name: m.name, t1: m.t1, post: s.post };
+        });
+
+    function renderMap() {
+        if (!map) return;
+        document.querySelectorAll('#sm-views button').forEach(b => {
+            b.classList.toggle('active', b.dataset.view === mapTeam);
+            b.setAttribute('aria-pressed', b.dataset.view === mapTeam);
+        });
+        $('sm-card').style.display = mapTeam ? '' : 'none';
+        $('sw-teams').style.display = mapTeam ? 'none' : '';
+        if (MANAGE) $('sw-legend').style.display = mapTeam ? 'none' : '';
+        if (!mapTeam) return;
+        $('sm-title').textContent = `Team ${mapTeam}`;
+        map.render(starters(mapTeam));
+    }
+
+    // Gives each starter without a position the one they had the week before.
+    async function copyPosts() {
+        const before = weeks[weeks.findIndex(w => w.id === week.id) - 1];
+        if (!before) { showToast('There is no earlier week.', 'info'); return; }
+        const shown = week.id;
+        const res = await fetch(`/api/storm-weeks/${before.id}`);
+        if (!res.ok) { showToast('Failed to load data.', 'error'); return; }
+        const posts = new Map(((await res.json()).week.slots || []).map(s => [s.member_id, s.post]));
+        if (week.id !== shown) return;
+        const found = starters(mapTeam).filter(p => !p.post && posts.get(p.id));
+        if (!found.length) { showToast('The week before has no positions to take over.', 'info'); return; }
+        found.forEach(p => { slots.get(p.key).post = posts.get(p.id); });
+        renderMap();
+        changed();
+    }
+
+    function wireMap() {
+        if (!$('sm-map')) return;
+        map = StormMap.create({
+            box: $('sm-map'), tray: $('sm-tray'), manage: MANAGE,
+            onPlace: (key, post) => { slots.get(key).post = post; changed(); },
+        });
+        document.querySelectorAll('#sm-views button').forEach(b => b.addEventListener('click', () => { mapTeam = b.dataset.view; renderMap(); }));
+        $('sm-png').addEventListener('click', () => map.download(
+            `${I18n.t('Desert Storm')} · Team ${mapTeam} · ${dateText(week.battle_date)}`, `desert-storm_${week.battle_date}_team-${mapTeam}.png`));
+        if (MANAGE) $('sm-copy').addEventListener('click', copyPosts);
+    }
+
     function showParts(any) {
         $('sw-nav').style.display = any ? '' : 'none';
         $('sw-empty').style.display = any ? 'none' : '';
+        if (map) {
+            $('sm-views').style.display = any ? '' : 'none';
+            if (!any) $('sm-card').style.display = 'none';
+        }
         if (MANAGE) {
             $('sw-state').style.display = any ? '' : 'none';
             $('sw-legend').style.display = any ? '' : 'none';
@@ -319,7 +378,7 @@
             week = data.week;
             windowWeeks = data.window;
             members = new Map(data.members.map(m => [m.id, m]));
-            slots = new Map((week.slots || []).map(s => [keyOf(s.task_force, s.role, s.position), { member_id: s.member_id, absent: s.absent }]));
+            slots = new Map((week.slots || []).map(s => [keyOf(s.task_force, s.role, s.position), { member_id: s.member_id, absent: s.absent, post: s.post }]));
             dirty = false;
             showParts(true);
             render();
@@ -624,6 +683,7 @@
             QuickSearch.attach({ input: 'sw-ban-search', container: 'sw-ban-tbody', rows: 'tr', emptyText: 'No members match your search.' });
             window.addEventListener('beforeunload', e => { if (dirty || saving) e.preventDefault(); });
         }
+        wireMap();
         load();
     });
 })();

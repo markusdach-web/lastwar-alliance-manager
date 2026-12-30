@@ -37,12 +37,29 @@ var stormKinds = map[string]struct {
 // stormPlaces is how many members a task force lines up in each role.
 var stormPlaces = map[string]int{"starter": 20, "sub": 10}
 
+// stormPosts are the Desert Storm buildings a starter can be sent to, by the keys the group
+// planner uses (static/storm.js). static/storm-map.js draws them.
+var stormPosts = map[string]string{
+	"field_hospital_1":  "Field Hospital I",
+	"field_hospital_2":  "Field Hospital II",
+	"field_hospital_3":  "Field Hospital III",
+	"field_hospital_4":  "Field Hospital IV",
+	"oil_refinery_1":    "Oil Refinery I",
+	"oil_refinery_2":    "Oil Refinery II",
+	"science_hub":       "Science Hub",
+	"info_center":       "Info Center",
+	"nuclear_silo":      "Nuclear Silo",
+	"arsenal":           "Arsenal",
+	"mercenary_factory": "Mercenary Factory",
+}
+
 type StormWeekSlot struct {
 	TaskForce string `json:"task_force"`
 	Role      string `json:"role"`
 	Position  int    `json:"position"`
 	MemberID  int    `json:"member_id"`
 	Absent    bool   `json:"absent"`
+	Post      string `json:"post"` // a stormPosts key; "" = none, always so for Canyon Storm and substitutes
 }
 
 // StormWeek is one week. The list endpoint leaves Slots nil.
@@ -129,7 +146,7 @@ func loadStormWeeks(q rowQueryer, kind string) ([]StormWeek, error) {
 	}
 	rows.Close()
 
-	slots, err := q.Query(`SELECT s.week_id, s.task_force, s.role, s.position, s.member_id, s.absent
+	slots, err := q.Query(`SELECT s.week_id, s.task_force, s.role, s.position, s.member_id, s.absent, s.post
 		FROM storm_week_slots s JOIN storm_weeks w ON w.id = s.week_id
 		WHERE w.kind = ? ORDER BY s.task_force, s.role, s.position`, kind)
 	if err != nil {
@@ -139,7 +156,7 @@ func loadStormWeeks(q rowQueryer, kind string) ([]StormWeek, error) {
 	for slots.Next() {
 		var id int
 		var s StormWeekSlot
-		if err := slots.Scan(&id, &s.TaskForce, &s.Role, &s.Position, &s.MemberID, &s.Absent); err != nil {
+		if err := slots.Scan(&id, &s.TaskForce, &s.Role, &s.Position, &s.MemberID, &s.Absent, &s.Post); err != nil {
 			return nil, err
 		}
 		weeks[at[id]].Slots = append(weeks[at[id]].Slots, s)
@@ -417,6 +434,9 @@ func checkStormWeek(s *StormWeek) string {
 			return "Unknown place in the lineup"
 		}
 		key := stormPlaceName(sl)
+		if _, ok := stormPosts[sl.Post]; sl.Post != "" && (!ok || sl.Role != "starter") {
+			return "Unknown position on the map"
+		}
 		if places[key] {
 			return "A place in the lineup can hold only one member"
 		}
@@ -460,7 +480,14 @@ func stormWeekChanges(old, cur StormWeek, names map[int]string) string {
 			changes = append(changes, names[s.MemberID]+": no longer absent")
 		}
 	}
+	posts := map[int]string{}
+	for _, s := range old.Slots {
+		posts[s.MemberID] = s.Post
+	}
 	for _, s := range cur.Slots {
+		if was := posts[s.MemberID]; was != s.Post {
+			changes = append(changes, names[s.MemberID]+": "+or(stormPosts[was], "no position")+" → "+or(stormPosts[s.Post], "no position"))
+		}
 		key := stormPlaceName(s)
 		o, ok := was[key]
 		delete(was, key)
@@ -540,6 +567,10 @@ func updateStormWeek(w http.ResponseWriter, r *http.Request) {
 		names[m.ID] = m.Name
 	}
 	for _, s := range in.Slots {
+		if s.Post != "" && kind != "DS" {
+			http.Error(w, "Unknown position on the map", http.StatusBadRequest)
+			return
+		}
 		if _, ok := names[s.MemberID]; !ok {
 			http.Error(w, "A member in this lineup no longer exists. Reload the page.", http.StatusConflict)
 			return
@@ -559,8 +590,8 @@ func updateStormWeek(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			break
 		}
-		_, err = tx.Exec(`INSERT INTO storm_week_slots (week_id, task_force, role, position, member_id, absent) VALUES (?, ?, ?, ?, ?, ?)`,
-			id, s.TaskForce, s.Role, s.Position, s.MemberID, s.Absent)
+		_, err = tx.Exec(`INSERT INTO storm_week_slots (week_id, task_force, role, position, member_id, absent, post) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			id, s.TaskForce, s.Role, s.Position, s.MemberID, s.Absent, s.Post)
 	}
 	if err == nil {
 		err = tx.Commit()
