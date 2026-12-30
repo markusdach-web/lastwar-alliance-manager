@@ -181,6 +181,7 @@ function openPowerHistory(m) {
         const lists = await Promise.all(['hero-power-history', 'power-history'].map(path =>
             fetchHistory(`/${path}?member_id=${m.member_id}&limit=1000`)));
         return lists.flatMap((list, series) => list.map(r => ({ ...r, series })))
+            .filter(r => r.power > 0) // 0 was stored for a member whose power nobody had read
             .sort((a, b) => Date.parse(a.recorded_at) - Date.parse(b.recorded_at));
     });
 }
