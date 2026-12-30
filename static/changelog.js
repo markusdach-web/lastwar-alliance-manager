@@ -4,6 +4,10 @@
 (() => {
     const DAYS = [
         ['2026-12-30', [
+            ['new', '/tip-jar', 'Kaffeekasse', 'Wer mag, kann etwas zu den Kosten der Webseite beitragen. Das ist freiwillig und schaltet nichts frei.',
+                'Tip jar', 'If you like, you can put something towards the cost of the website. It is voluntary and unlocks nothing.',
+                'Cagnotte café', 'Si tu veux, tu peux participer aux frais du site. C\'est facultatif et ne débloque rien.',
+                'Cassa caffè', 'Se vuoi, puoi contribuire ai costi del sito. È facoltativo e non sblocca nulla.'],
             ['new', '', 'Unser Logo', 'Oben links steht jetzt das Banner unserer Allianz.',
                 'Our logo', 'Our alliance\'s banner is now at the top left.',
                 'Notre logo', 'La bannière de notre alliance figure maintenant en haut à gauche.',
