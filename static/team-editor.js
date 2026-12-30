@@ -39,7 +39,7 @@ function renderTeamEditor(container, member, canUpload = false) {
         input.className = 'form-input';
         input.min = '0';
         input.step = 'any';
-        input.placeholder = 'e.g. 40.16';
+        input.placeholder = '40.16';
         input.value = power ? power / 1e6 : '';
         powerGroup.append(powerLabel, input);
 

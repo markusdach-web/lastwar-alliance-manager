@@ -4,6 +4,10 @@
 (() => {
     const DAYS = [
         ['2026-12-30', [
+            ['better', '/profile', 'Mein Profil neu geordnet', 'Deine Werte im Spiel stehen jetzt zuerst und nutzen die ganze Breite. Passwort und Kontodaten sind ganz nach unten gerückt.',
+                'My Profile rearranged', 'Your in-game stats now come first and use the full width. Password and account information have moved to the bottom.',
+                'Mon profil réorganisé', 'Tes valeurs en jeu viennent maintenant en premier et occupent toute la largeur. Le mot de passe et les informations du compte sont tout en bas.',
+                'Il mio profilo riordinato', 'I tuoi valori di gioco ora vengono per primi e usano tutta la larghezza. Password e informazioni sull\'account sono in fondo.'],
             ['new', '/canyon-storm', 'Karte für den Schluchtsturm', 'Auch im Schluchtsturm lassen sich die Starter jetzt auf einer Karte verteilen: zwölf Gebäude, dazu links und rechts je drei Springer. Zu jedem Namen steht die Kampfkraft von T1, T2 und T3.',
                 'Map for Canyon Storm', 'Starters can now be placed on a map in Canyon Storm too: twelve buildings, plus three floaters each on the left and right. Every name shows the power of T1, T2 and T3.',
                 'Carte pour la Tempête du Canyon', 'Les titulaires peuvent maintenant être répartis sur une carte aussi pour la Tempête du Canyon : douze bâtiments, plus trois volants à gauche et à droite. Chaque nom affiche la puissance de T1, T2 et T3.',
