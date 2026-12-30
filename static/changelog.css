@@ -1,0 +1,12 @@
+.changelog { display: grid; gap: 16px; max-width: 820px; }
+.changelog-list { list-style: none; margin: 0; padding: 0; }
+.changelog-list li { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 12px 0; border-top: 1px solid var(--border-color); }
+.changelog-list li > div { flex: 1 1 260px; }
+.changelog-list li:first-child { border-top: 0; padding-top: 0; }
+.changelog-list li:last-child { padding-bottom: 0; }
+.changelog-kind { align-self: flex-start; min-width: 5.5rem; box-sizing: border-box; text-align: center; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: var(--color-success-bg); color: var(--color-success); }
+.changelog-kind.better { background: var(--color-info-bg); color: var(--color-info); }
+.changelog-kind.fixed { background: var(--color-warning-bg); color: var(--color-warning); }
+.changelog-list strong { display: block; color: var(--text-primary); }
+.changelog-list p { margin: 2px 0 0; color: var(--text-secondary); }
+.changelog-list a { display: inline-block; margin-top: 4px; color: var(--color-primary); }

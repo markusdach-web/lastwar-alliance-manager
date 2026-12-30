@@ -2700,6 +2700,10 @@ style as the existing ones (bullet, bolded lead phrase, plain-English descriptio
 its permission model). Do not document internal implementation details — it is written for end users
 and operators, not for us.
 
+**`static/changelog.js` is what members read** (the Changelog page): add an entry, in German and
+English, under the change's date for every change they can see. The file is public, so no member
+names or alliance figures.
+
 **`README.md` is the front page, not the feature list.** It carries one line per capability area and
 links to `docs/FEATURES.md` for the detail. Touch it only when a whole capability area appears or
 disappears — never for an individual feature. This deliberately trades a front page that goes slowly

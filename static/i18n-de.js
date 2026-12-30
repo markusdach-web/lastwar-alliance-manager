@@ -4985,4 +4985,6 @@ window.I18N_DE = {
     "Upload hero pictures": "Heldenbilder hochladen",
     "Choose several pictures at once, each named after its hero": "Mehrere Bilder auf einmal auswählen, jedes nach seinem Helden benannt",
     "{0} hero pictures saved.": "{0} Heldenbilder gespeichert.",
+    "Changelog": "Changelog",
+    "What is new on this website": "Was auf dieser Webseite neu ist",
 };

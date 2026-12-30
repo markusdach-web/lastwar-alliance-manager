@@ -1087,6 +1087,7 @@ func buildRouter() *mux.Router {
 		"/power-table":        "power-table",
 		"/wiki":               "wiki",
 		"/lastintel":          "lastintel",
+		"/changelog":          "changelog",
 	}
 
 	for path, templateName := range pages {
@@ -1126,6 +1127,7 @@ func buildRouter() *mux.Router {
 				"power-table":        data.Permissions.ViewPowerTable,
 				"wiki":               data.Permissions.ViewWiki || data.Permissions.ManageWiki,
 				"lastintel":          data.LastIntel,
+				"changelog":          data.Permissions.ViewAlliance,
 				"comms":              data.Permissions.ViewComms || data.Permissions.ViewPolls,
 			}
 

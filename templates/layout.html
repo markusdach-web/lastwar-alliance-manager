@@ -176,6 +176,12 @@
     </a>
     {{end}}
 
+    {{if .Permissions.ViewAlliance}}
+    <a href="/changelog" class="sidebar-link {{if eq .ActivePage "changelog"}}active{{end}}">
+      <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-history"/></svg>
+      Changelog
+    </a>
+    {{end}}
     <a href="/profile" class="sidebar-link {{if eq .ActivePage "profile"}}active{{end}}">
       <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-user"/></svg>
       My Profile

@@ -161,6 +161,10 @@ The **Duel League** tab of the VS Hub page tracks alliance-vs-alliance Duel Leag
 - **Writing:** Headings, lists, tables, bold text, links, links between pages and pictures, inserted from a toolbar with a preview; a picture can also be pasted. Needs `manage_wiki` (R4 and R5 by default).
 - **History:** Every save is kept (the last 50 per page), so an earlier text can be looked at and brought back. A save never overwrites one somebody else made in the meantime.
 
+### 🆕 Changelog
+
+* **Changelog:** A page listing what changed on the website, newest first, in German and English, with a link to each page the reader may open. Everyone who can see the alliance (`view_alliance`) can read it.
+
 ### 🌩️ Desert Storm Planner
 - **Task Force Configuration**: Set up two Task Forces (A/B) with custom time slots for coordinated Storm events.
 - **Member Registration**: Members self-register for Storm participation; leaders get a live view of sign-ups by TF.
