@@ -4,6 +4,10 @@
 (() => {
     const DAYS = [
         ['2026-12-30', [
+            ['new', '/canyon-storm', 'Karte für den Schluchtsturm', 'Auch im Schluchtsturm lassen sich die Starter jetzt auf einer Karte verteilen: zwölf Gebäude, dazu links und rechts je drei Springer. Zu jedem Namen steht die Kampfkraft von T1, T2 und T3.',
+                'Map for Canyon Storm', 'Starters can now be placed on a map in Canyon Storm too: twelve buildings, plus three floaters each on the left and right. Every name shows the power of T1, T2 and T3.',
+                'Carte pour la Tempête du Canyon', 'Les titulaires peuvent maintenant être répartis sur une carte aussi pour la Tempête du Canyon : douze bâtiments, plus trois volants à gauche et à droite. Chaque nom affiche la puissance de T1, T2 et T3.',
+                'Mappa per la Tempesta del Canyon', 'Ora i titolari si possono distribuire su una mappa anche nella Tempesta del Canyon: dodici edifici, più tre jolly a sinistra e a destra. Ogni nome mostra la potenza di T1, T2 e T3.'],
             ['better', '/allies#nap', 'NAP-Liste wieder da', 'Der NAP-Tab zeigt wieder die stärksten Allianzen unseres Servers mit Kampfkraft, Kills und Mitgliederzahl. Die Rangliste kommt jetzt von lastintel.io und erneuert sich von selbst.',
                 'NAP list is back', 'The NAP tab shows the strongest alliances on our server again, with power, kills and member count. The ranking now comes from lastintel.io and renews itself.',
                 'La liste NAP est de retour', 'L\'onglet NAP affiche de nouveau les alliances les plus fortes de notre serveur, avec puissance, éliminations et nombre de membres. Le classement vient maintenant de lastintel.io et se met à jour tout seul.',

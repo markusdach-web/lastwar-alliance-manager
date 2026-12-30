@@ -86,7 +86,7 @@ func TestStormWeeksThroughTheRouter(t *testing.T) {
 	call("PUT", path(second), lineup(1, "sub", false), 200)
 	call("PUT", path(second), `{"version":2,"slots":[{"task_force":"A","role":"sub","position":1,"member_id":99999}]}`, 409)
 
-	// The map: a Desert Storm starter's building is stored and logged; nobody else has one.
+	// The map: a starter's position is stored and logged, and belongs to its own storm.
 	post := func(version int, role, post string) string {
 		return fmt.Sprintf(`{"version":%d,"slots":[{"task_force":"A","role":%q,"position":1,"member_id":%d,"post":%q}]}`, version, role, f.r3Member, post)
 	}
@@ -101,6 +101,25 @@ func TestStormWeeksThroughTheRouter(t *testing.T) {
 	call("PUT", path(third), post(2, "starter", "nuclear_silo"), 200)
 	if n := countT(t, `SELECT COUNT(*) FROM activity_log WHERE details LIKE '%Arsenal → Nuclear Silo%'`); n != 1 {
 		t.Errorf("%d log rows for a changed position, want 1", n)
+	}
+	call("PUT", path(third), post(3, "starter", "virus_lab"), 400)
+	call("PUT", path(canyon), post(1, "starter", "virus_lab"), 200)
+
+	// A floater field holds three starters of a team, and the map shows T1 to T3.
+	floaters := func(version, n int) string {
+		var slots []string
+		for i := 1; i <= n; i++ {
+			mustExecT(t, fmt.Sprintf(`INSERT OR IGNORE INTO members (id, name, rank) VALUES (%d, 'Floater %d', 'R1')`, 900+i, i))
+			slots = append(slots, fmt.Sprintf(`{"task_force":"A","role":"starter","position":%d,"member_id":%d,"post":"floater_left"}`, i, 900+i))
+		}
+		return fmt.Sprintf(`{"version":%d,"slots":[%s]}`, version, strings.Join(slots, ","))
+	}
+	call("PUT", path(canyon), floaters(2, 4), 400)
+	call("PUT", path(canyon), floaters(2, 3), 200)
+	mustExecT(t, `INSERT INTO team_power_history (member_id, team, power) VALUES (901, 1, 51), (901, 2, 42), (901, 3, 33)`)
+	mustExecT(t, `UPDATE rank_permissions SET permissions = json_set(permissions, '$.view_storm', json('true'), '$.manage_storm', json('false')) WHERE rank = 'R3'`)
+	if b := serveRouter(t, "GET", path(canyon), "", sessionCookie(t, 1, "R3")).Body.String(); !strings.Contains(b, `"t1":51,"t2":42,"t3":33`) {
+		t.Errorf("a viewer's canyon week has no T1 to T3: %s", b)
 	}
 	call("DELETE", path(third), "", 204)
 	call("DELETE", path(canyon), "", 204)

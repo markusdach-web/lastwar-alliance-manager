@@ -1,28 +1,60 @@
-// The Desert Storm map: each starter's building, on a map drawn for this app (storm-map.svg).
+// The storm maps: each starter's position, on maps drawn for this app (storm-map.svg for Desert
+// Storm, canyon-map.svg for Canyon Storm).
 // Pick a name, then a building; with a mouse, names can also be dragged. storm-weeks.js owns
 // the data: it calls render() with the starters and gets every change through onPlace.
 (function () {
     'use strict';
 
     const NS = 'http://www.w3.org/2000/svg';
-    const WIDTH = 320, LABEL = 54, ROW = 30;
+    const LABEL = 54;
 
-    // x, y: the building's middle on storm-map.svg. top / foot: how far it reaches up and down.
+    // x, y: the building's middle on the drawing. top / foot: how far it reaches up and down.
     // room: height for names before they run into what lies below. The keys and names match
     // stormPosts on the server and the group planner (storm.js).
-    const POSTS = [
+    // sub: when it opens. A post with places is a field beside the battle, not a building:
+    // x, y is the middle of its top edge.
+    const DESERT = [
         { id: 'info_center', name: 'Info Center', x: 430, y: 175, top: 140, foot: 66, points: 10, room: 120 },
         { id: 'field_hospital_3', name: 'Field Hospital III', x: 1200, y: 160, top: 85, foot: 72, points: 30, room: 150 },
-        { id: 'arsenal', name: 'Arsenal', x: 800, y: 230, top: 135, foot: 90, points: 10, late: true, room: 118 },
+        { id: 'arsenal', name: 'Arsenal', x: 800, y: 230, top: 135, foot: 90, points: 10, sub: 'from minute 10', room: 118 },
         { id: 'oil_refinery_1', name: 'Oil Refinery I', x: 215, y: 420, top: 110, foot: 76, points: 50, room: 210 },
         { id: 'field_hospital_4', name: 'Field Hospital IV', x: 1385, y: 455, top: 80, foot: 72, points: 30, room: 180 },
-        { id: 'nuclear_silo', name: 'Nuclear Silo', x: 800, y: 640, top: 140, foot: 96, points: 80, late: true, room: 160 },
+        { id: 'nuclear_silo', name: 'Nuclear Silo', x: 800, y: 640, top: 140, foot: 96, points: 80, sub: 'from minute 10', room: 160 },
         { id: 'field_hospital_1', name: 'Field Hospital I', x: 215, y: 845, top: 80, foot: 72, points: 30, room: 210 },
         { id: 'oil_refinery_2', name: 'Oil Refinery II', x: 1385, y: 880, top: 110, foot: 76, points: 50, room: 210 },
-        { id: 'mercenary_factory', name: 'Mercenary Factory', x: 800, y: 1075, top: 135, foot: 92, points: 10, late: true, room: 240 },
+        { id: 'mercenary_factory', name: 'Mercenary Factory', x: 800, y: 1075, top: 135, foot: 92, points: 10, sub: 'from minute 10', room: 240 },
         { id: 'field_hospital_2', name: 'Field Hospital II', x: 400, y: 1240, top: 80, foot: 72, points: 30, room: 120 },
         { id: 'science_hub', name: 'Science Hub', x: 1200, y: 1240, top: 120, foot: 68, points: 10, room: 120 },
     ];
+
+    // Points and opening times come from public guides; which side carries I and which II is ours.
+    const CANYON = [
+        { id: 'data_center_1', name: 'Data Center I', x: 500, y: 190, top: 100, foot: 80, points: 20, room: 140 },
+        { id: 'data_center_2', name: 'Data Center II', x: 1400, y: 190, top: 100, foot: 80, points: 20, room: 140 },
+        { id: 'power_tower', name: 'Power Tower', x: 950, y: 390, top: 175, foot: 90, points: 50, room: 188 },
+        { id: 'serum_factory_1', name: 'Serum Factory I', x: 500, y: 640, top: 105, foot: 80, points: 20, sub: 'opens later', room: 160 },
+        { id: 'defense_system_2', name: 'Defense System II', x: 1400, y: 640, top: 115, foot: 80, points: 20, sub: 'opens later', room: 160 },
+        { id: 'virus_lab', name: 'Virus Lab', x: 950, y: 880, top: 135, foot: 104, points: 120, sub: 'opens last', room: 300 },
+        { id: 'defense_system_1', name: 'Defense System I', x: 500, y: 1060, top: 115, foot: 80, points: 20, sub: 'opens later', room: 150 },
+        { id: 'serum_factory_2', name: 'Serum Factory II', x: 1400, y: 1060, top: 105, foot: 80, points: 20, sub: 'opens later', room: 150 },
+        { id: 'sample_warehouse_1', name: 'Sample Warehouse I', x: 290, y: 1470, top: 100, foot: 76, points: 15, room: 110 },
+        { id: 'sample_warehouse_2', name: 'Sample Warehouse II', x: 730, y: 1470, top: 100, foot: 76, points: 15, room: 110 },
+        { id: 'sample_warehouse_3', name: 'Sample Warehouse III', x: 1170, y: 1470, top: 100, foot: 76, points: 15, room: 110 },
+        { id: 'sample_warehouse_4', name: 'Sample Warehouse IV', x: 1610, y: 1470, top: 100, foot: 76, points: 15, room: 110 },
+        { id: 'floater_left', name: 'Floaters', side: 'left', x: 139, y: 780, places: 3 },
+        { id: 'floater_right', name: 'Floaters', side: 'right', x: 1761, y: 780, places: 3 },
+    ];
+
+    // teams: how many team powers a name carries. width: two names side by side.
+    const MAPS = {
+        DS: { w: 1600, h: 1500, posts: DESERT, width: 320, row: 30, teams: 0, minWidth: 820, maxWidth: 1200 },
+        CS: { w: 1900, h: 1780, posts: CANYON, width: 424, row: 50, teams: 3, minWidth: 1040, maxWidth: 1600, zones: [
+            { name: 'Start: Rulebringers', x: 950, y: 44 },
+            { name: 'Safe zone', x: 950, y: 160 },
+            { name: 'Start: Dawnbreakers', x: 210, y: 1752 },
+            { name: 'Start: Dawnbreakers', x: 1690, y: 1752 },
+        ] },
+    };
 
     function svg(tag, attrs, text) {
         const node = document.createElementNS(NS, tag);
@@ -41,8 +73,11 @@
         return chars.join('') + '…';
     }
 
-    function create({ box, tray, manage, onPlace }) {
-        const root = svg('svg', { viewBox: '0 0 1600 1500', 'font-family': FONT });
+    function create({ kind, box, tray, manage, onPlace }) {
+        const { w: W, h: H, posts, width: WIDTH, row: ROW, teams: TEAMS, minWidth, maxWidth, zones = [] } = MAPS[kind];
+        const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, 'font-family': FONT });
+        root.style.minWidth = minWidth + 'px';
+        root.style.maxWidth = maxWidth + 'px';
         const ground = svg('g', { 'aria-hidden': 'true' });
         const layer = svg('g');
         root.append(ground, layer);
@@ -64,13 +99,48 @@
         ready.catch(() => showToast('Failed to load data.', 'error'));
 
         function nameTag(p, x, y, w, h) {
-            const size = Math.min(19, h * 0.68);
+            const size = Math.min(19, h * (TEAMS ? 0.4 : 0.68));
             const g = svg('g', { 'data-slot': p.key, translate: 'no' });
             const on = picked === p.key;
             g.append(
                 svg('rect', { x, y, width: w, height: h - 3, rx: 6, fill: on ? '#ffd35a' : '#ffffff', 'fill-opacity': on ? 1 : 0.93, stroke: on ? '#7a4d00' : '#3a2a18', 'stroke-opacity': on ? 1 : 0.35 }),
-                svg('text', { x: x + 8, y: y + (h - 3) / 2 + size * 0.35, 'font-size': size, 'font-weight': 600, fill: '#1f2733' }, fit(p.name, size, w - 14)),
+                svg('text', { x: x + 8, y: y + (h - 3) * (TEAMS ? 0.28 : 0.5) + size * 0.35, 'font-size': size, 'font-weight': 600, fill: '#1f2733' }, fit(p.name, size, w - 14)),
                 svg('title', {}, p.name));
+            for (let i = 0; i < TEAMS; i++) {
+                const small = size * 0.74, value = svg('text', { x: x + 8 + i * (w - 10) / TEAMS, y: y + (h - 3) * 0.74 + small * 0.35, 'font-size': small, fill: '#1f2733' });
+                value.append(svg('tspan', { fill: '#8a5a00', 'font-weight': 700 }, `T${i + 1} `), power(p, i));
+                g.appendChild(value);
+            }
+            return g;
+        }
+
+        const power = (p, i) => formatCompact(p.teams[i] || null, { decimals: 1 });
+        const places = id => (posts.find(b => b.id === id) || {}).places || Infinity;
+
+        function hit(b, x, y, width, height) {
+            const g = svg('g', { 'data-post': b.id });
+            if (manage) {
+                g.setAttribute('tabindex', '0');
+                g.setAttribute('role', 'button');
+                g.setAttribute('aria-label', I18n.t(b.name) + (b.side ? ' ' + I18n.t(b.side) : ''));
+            }
+            g.append(svg('rect', { class: 'sm-hit', fill: 'none', x, y, width, height, rx: 14 }));
+            return g;
+        }
+
+        // A field with a fixed number of numbered places.
+        function field(b) {
+            const here = people.filter(p => p.post === b.id);
+            const w = WIDTH / 2 - 3, left = b.x - w / 2, step = ROW + 8, height = LABEL + b.places * step + 8;
+            const g = hit(b, left - 28, b.y, w + 38, height);
+            g.prepend(svg('rect', { x: left - 28, y: b.y, width: w + 38, height, rx: 14, fill: '#241a10', 'fill-opacity': 0.78, stroke: '#ffd98a', 'stroke-width': 2 }));
+            g.append(svg('text', { x: b.x - 9, y: b.y + 35, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: '#ffffff' }, I18n.t(b.name)));
+            for (let i = 0; i < b.places; i++) {
+                const y = b.y + LABEL + i * step;
+                g.append(svg('text', { x: left - 13, y: y + ROW / 2 + 5, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 700, fill: '#ffd98a' }, String(i + 1)));
+                g.append(here[i] ? nameTag(here[i], left, y, w, ROW)
+                    : svg('rect', { x: left, y, width: w, height: ROW - 3, rx: 6, fill: '#ffffff', 'fill-opacity': 0.12, stroke: '#ffffff', 'stroke-opacity': 0.5, 'stroke-dasharray': '7 5' }));
+            }
             return g;
         }
 
@@ -80,20 +150,14 @@
             const rows = Math.ceil(here.length / 2);
             const h = Math.min(ROW, b.room / Math.max(rows, 1));
             const left = b.x - WIDTH / 2, y = b.y + b.foot;
-            const g = svg('g', { 'data-post': b.id });
-            if (manage) {
-                g.setAttribute('tabindex', '0');
-                g.setAttribute('role', 'button');
-                g.setAttribute('aria-label', I18n.t(b.name));
-            }
+            const g = hit(b, left, b.y - b.top, WIDTH, b.top + b.foot + LABEL + rows * h + 6);
             g.append(
-                svg('rect', { class: 'sm-hit', fill: 'none', x: left, y: b.y - b.top, width: WIDTH, height: b.top + b.foot + LABEL + rows * h + 6, rx: 14 }),
-                svg('rect', { x: left + 20, y, width: WIDTH - 40, height: LABEL - 5, rx: 9, fill: '#241a10', 'fill-opacity': 0.8 }),
+                svg('rect', { x: b.x - 140, y, width: 280, height: LABEL - 5, rx: 9, fill: '#241a10', 'fill-opacity': 0.8 }),
                 svg('text', { x: b.x, y: y + 22, 'text-anchor': 'middle', 'font-size': 21, 'font-weight': 700, fill: '#ffffff' }, I18n.t(b.name)),
-                svg('text', { x: b.x, y: y + 42, 'text-anchor': 'middle', 'font-size': 16, fill: '#ffd98a' }, `+${b.points}/s` + (b.late ? ' · ' + I18n.t('from minute 10') : '')));
+                svg('text', { x: b.x, y: y + 42, 'text-anchor': 'middle', 'font-size': 16, fill: '#ffd98a' }, `+${b.points}/s` + (b.sub ? ' · ' + I18n.t(b.sub) : '')));
             if (here.length) {
-                g.append(svg('circle', { cx: left + WIDTH - 22, cy: y + 6, r: 15, fill: '#e9b23c', stroke: '#241a10', 'stroke-width': 2 }),
-                    svg('text', { x: left + WIDTH - 22, y: y + 12, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, fill: '#241a10' }, String(here.length)));
+                g.append(svg('circle', { cx: b.x + 138, cy: y + 6, r: 15, fill: '#e9b23c', stroke: '#241a10', 'stroke-width': 2 }),
+                    svg('text', { x: b.x + 138, y: y + 12, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 700, fill: '#241a10' }, String(here.length)));
             }
             const w = WIDTH / 2 - 3;
             here.forEach((p, i) => {
@@ -106,7 +170,8 @@
         function draw() {
             if (!people.some(p => p.key === picked)) picked = null;
             box.classList.toggle('placing', picked !== null);
-            layer.replaceChildren(...POSTS.map(building));
+            layer.replaceChildren(...zones.map(z => svg('text', { x: z.x, y: z.y, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: '#ffffff', stroke: '#3c1a17', 'stroke-width': 5, 'paint-order': 'stroke' }, I18n.t(z.name))),
+                ...posts.map(b => (b.places ? field(b) : building(b))));
             const free = people.filter(p => !p.post);
             tray.replaceChildren(...free.map(p => {
                 const node = noTranslate(document.createElement(manage ? 'button' : 'span'));
@@ -116,11 +181,11 @@
                     node.type = 'button';
                     node.dataset.slot = p.key;
                     node.setAttribute('aria-pressed', picked === p.key);
-                    if (p.t1) {
-                        const t1 = document.createElement('small');
-                        t1.textContent = ' ' + formatCompact(p.t1, { decimals: 1 });
-                        node.appendChild(t1);
-                    }
+                }
+                if (TEAMS || (manage && p.teams[0])) {
+                    const small = document.createElement('small');
+                    small.textContent = ' ' + (TEAMS ? p.teams.slice(0, TEAMS).map((_, i) => `T${i + 1} ${power(p, i)}`).join(' · ') : power(p, 0));
+                    node.appendChild(small);
                 }
                 return node;
             }));
@@ -134,6 +199,11 @@
 
         function place(key, post) {
             const p = people.find(x => x.key === key);
+            if (p && p.post !== post && people.filter(x => x.post === post).length >= places(post)) {
+                showToast('All places there are taken.', 'info');
+                draw();
+                return;
+            }
             picked = null;
             if (p && p.post !== post) {
                 p.post = post;
@@ -221,17 +291,18 @@
                 const copy = root.cloneNode(true);
                 copy.querySelectorAll('.sm-hit').forEach(n => n.remove());
                 copy.setAttribute('xmlns', NS);
-                copy.setAttribute('viewBox', '0 -80 1600 1580');
-                copy.setAttribute('width', 1600);
-                copy.setAttribute('height', 1580);
-                copy.append(svg('rect', { x: 0, y: -80, width: 1600, height: 80, fill: '#241a10' }),
-                    svg('text', { x: 800, y: -26, 'text-anchor': 'middle', 'font-size': 40, 'font-weight': 700, fill: '#ffd98a' }, title));
+                copy.setAttribute('viewBox', `0 -80 ${W} ${H + 80}`);
+                copy.removeAttribute('style');
+                copy.setAttribute('width', W);
+                copy.setAttribute('height', H + 80);
+                copy.append(svg('rect', { x: 0, y: -80, width: W, height: 80, fill: '#241a10' }),
+                    svg('text', { x: W / 2, y: -26, 'text-anchor': 'middle', 'font-size': 40, 'font-weight': 700, fill: '#ffd98a' }, title));
                 const img = new Image();
                 img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
                 await img.decode();
                 const canvas = document.createElement('canvas');
-                canvas.width = 1600;
-                canvas.height = 1580;
+                canvas.width = W;
+                canvas.height = H + 80;
                 canvas.getContext('2d').drawImage(img, 0, 0);
                 const blob = await new Promise(done => canvas.toBlob(done, 'image/png'));
                 if (!blob) throw new Error();
@@ -245,7 +316,7 @@
             }
         }
 
-        return { render(list) { people = list; draw(); }, download };
+        return { render(list) { people = list; draw(); }, download, places };
     }
 
     window.StormMap = { create };

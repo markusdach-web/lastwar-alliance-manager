@@ -37,9 +37,9 @@ var stormKinds = map[string]struct {
 // stormPlaces is how many members a task force lines up in each role.
 var stormPlaces = map[string]int{"starter": 20, "sub": 10}
 
-// stormPosts are the Desert Storm buildings a starter can be sent to, by the keys the group
-// planner uses (static/storm.js). static/storm-map.js draws them.
-var stormPosts = map[string]string{
+// stormPosts are the positions a starter can be sent to, per storm. The Desert Storm keys are the
+// ones the group planner uses (static/storm.js). static/storm-map.js draws them all.
+var stormPosts = map[string]map[string]string{"DS": {
 	"field_hospital_1":  "Field Hospital I",
 	"field_hospital_2":  "Field Hospital II",
 	"field_hospital_3":  "Field Hospital III",
@@ -51,7 +51,25 @@ var stormPosts = map[string]string{
 	"nuclear_silo":      "Nuclear Silo",
 	"arsenal":           "Arsenal",
 	"mercenary_factory": "Mercenary Factory",
-}
+}, "CS": {
+	"data_center_1":      "Data Center I",
+	"data_center_2":      "Data Center II",
+	"power_tower":        "Power Tower",
+	"serum_factory_1":    "Serum Factory I",
+	"serum_factory_2":    "Serum Factory II",
+	"defense_system_1":   "Defense System I",
+	"defense_system_2":   "Defense System II",
+	"virus_lab":          "Virus Lab",
+	"sample_warehouse_1": "Sample Warehouse I",
+	"sample_warehouse_2": "Sample Warehouse II",
+	"sample_warehouse_3": "Sample Warehouse III",
+	"sample_warehouse_4": "Sample Warehouse IV",
+	"floater_left":       "Floaters left",
+	"floater_right":      "Floaters right",
+}}
+
+// stormFloaters is how many starters each floater position takes; buildings have no limit.
+const stormFloaters = 3
 
 type StormWeekSlot struct {
 	TaskForce string `json:"task_force"`
@@ -59,7 +77,7 @@ type StormWeekSlot struct {
 	Position  int    `json:"position"`
 	MemberID  int    `json:"member_id"`
 	Absent    bool   `json:"absent"`
-	Post      string `json:"post"` // a stormPosts key; "" = none, always so for Canyon Storm and substitutes
+	Post      string `json:"post"` // a stormPosts key; "" = none, always so for substitutes
 }
 
 // StormWeek is one week. The list endpoint leaves Slots nil.
@@ -82,6 +100,8 @@ type StormMember struct {
 	Name     string `json:"name"`
 	Rank     string `json:"rank"`
 	T1       int64  `json:"t1"`
+	T2       int64  `json:"t2"`
+	T3       int64  `json:"t3"`
 	Hero     int64  `json:"hero"`
 	PowerAge *int   `json:"power_age"` // days since the last team power, nil = never
 	Starts   int    `json:"starts"`
@@ -187,6 +207,8 @@ func loadStormRoster(q rowQueryer, now time.Time) ([]StormMember, error) {
 	rows, err := q.Query(`
 		SELECT m.id, m.name, m.rank,
 			COALESCE((SELECT power FROM team_power_history WHERE member_id = m.id AND team = 1 ORDER BY recorded_at DESC, id DESC LIMIT 1), 0),
+			COALESCE((SELECT power FROM team_power_history WHERE member_id = m.id AND team = 2 ORDER BY recorded_at DESC, id DESC LIMIT 1), 0),
+			COALESCE((SELECT power FROM team_power_history WHERE member_id = m.id AND team = 3 ORDER BY recorded_at DESC, id DESC LIMIT 1), 0),
 			COALESCE((SELECT power FROM hero_power_history WHERE member_id = m.id ORDER BY recorded_at DESC, id DESC LIMIT 1), 0),
 			COALESCE((SELECT date(MAX(datetime(recorded_at))) FROM team_power_history WHERE member_id = m.id), '')
 		FROM members m ORDER BY m.name COLLATE NOCASE`)
@@ -199,7 +221,7 @@ func loadStormRoster(q rowQueryer, now time.Time) ([]StormMember, error) {
 	for rows.Next() {
 		var m StormMember
 		var last string
-		if err := rows.Scan(&m.ID, &m.Name, &m.Rank, &m.T1, &m.Hero, &last); err != nil {
+		if err := rows.Scan(&m.ID, &m.Name, &m.Rank, &m.T1, &m.T2, &m.T3, &m.Hero, &last); err != nil {
 			return nil, err
 		}
 		if d, err := time.Parse("2006-01-02", last); err == nil {
@@ -275,7 +297,8 @@ func getStormWeeks(w http.ResponseWriter, r *http.Request) {
 }
 
 // getStormWeek returns one week and the roster around it. Someone who may only look gets the
-// lineup itself: names and results, no reliability, absences, bans or power.
+// lineup itself: names and results, no reliability, absences or bans. The Canyon Storm map also
+// shows T1 to T3, which every member with access to the alliance can look up.
 func getStormWeek(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.Atoi(mux.Vars(r)["id"])
 	manage := userHasPermission(getAuthUser(r), "manage_storm")
@@ -330,7 +353,11 @@ func getStormWeek(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		if !manage {
-			m = StormMember{ID: m.ID, Name: m.Name, Rank: m.Rank}
+			seen := StormMember{ID: m.ID, Name: m.Name, Rank: m.Rank}
+			if kind == "CS" {
+				seen.T1, seen.T2, seen.T3 = m.T1, m.T2, m.T3
+			}
+			m = seen
 		}
 		m.Banned = manage && banned[m.ID]
 		list = append(list, m)
@@ -434,7 +461,7 @@ func checkStormWeek(s *StormWeek) string {
 			return "Unknown place in the lineup"
 		}
 		key := stormPlaceName(sl)
-		if _, ok := stormPosts[sl.Post]; sl.Post != "" && (!ok || sl.Role != "starter") {
+		if sl.Post != "" && sl.Role != "starter" {
 			return "Unknown position on the map"
 		}
 		if places[key] {
@@ -480,13 +507,13 @@ func stormWeekChanges(old, cur StormWeek, names map[int]string) string {
 			changes = append(changes, names[s.MemberID]+": no longer absent")
 		}
 	}
-	posts := map[int]string{}
+	posts, postOf := stormPosts[old.Kind], map[int]string{}
 	for _, s := range old.Slots {
-		posts[s.MemberID] = s.Post
+		postOf[s.MemberID] = s.Post
 	}
 	for _, s := range cur.Slots {
-		if was := posts[s.MemberID]; was != s.Post {
-			changes = append(changes, names[s.MemberID]+": "+or(stormPosts[was], "no position")+" → "+or(stormPosts[s.Post], "no position"))
+		if was := postOf[s.MemberID]; was != s.Post {
+			changes = append(changes, names[s.MemberID]+": "+or(posts[was], "no position")+" → "+or(posts[s.Post], "no position"))
 		}
 		key := stormPlaceName(s)
 		o, ok := was[key]
@@ -566,10 +593,17 @@ func updateStormWeek(w http.ResponseWriter, r *http.Request) {
 	for _, m := range members {
 		names[m.ID] = m.Name
 	}
+	floaters := map[string]int{}
 	for _, s := range in.Slots {
-		if s.Post != "" && kind != "DS" {
+		if s.Post != "" && stormPosts[kind][s.Post] == "" {
 			http.Error(w, "Unknown position on the map", http.StatusBadRequest)
 			return
+		}
+		if strings.HasPrefix(s.Post, "floater_") {
+			if floaters[s.TaskForce+s.Post]++; floaters[s.TaskForce+s.Post] > stormFloaters {
+				http.Error(w, "All places there are taken.", http.StatusBadRequest)
+				return
+			}
 		}
 		if _, ok := names[s.MemberID]; !ok {
 			http.Error(w, "A member in this lineup no longer exists. Reload the page.", http.StatusConflict)

@@ -1,7 +1,7 @@
 {{define "head_tags"}}
 <link rel="stylesheet" href="{{asset "/table-utils.css"}}">
 <link rel="stylesheet" href="{{asset "/storm-weeks.css"}}">
-{{if eq .ActivePage "desert-storm"}}<link rel="stylesheet" href="{{asset "/storm-map.css"}}">{{end}}
+<link rel="stylesheet" href="{{asset "/storm-map.css"}}">
 {{end}}
 
 {{define "header_text"}}
@@ -51,7 +51,6 @@
         <span>⏳ team power not updated for 14+ days (d = days, — = never)</span>
     </p>
     {{end}}
-    {{if eq .ActivePage "desert-storm"}}
     <div class="sm-views" id="sm-views" role="group" aria-label="Positions" style="display:none;">
         <button type="button" class="filter-chip active" data-view="">Lineup</button>
         <button type="button" class="filter-chip" data-view="A">Map Team A</button>
@@ -66,9 +65,8 @@
         {{if .Permissions.ManageStorm}}<p class="help-text">Pick a name, then a building. With a mouse you can also drag names. To take somebody off the map, pick the name and click this box.</p>
         {{else}}<p class="help-text">Starters without a position:</p>{{end}}
         <div id="sm-tray" class="sm-tray"></div>
-        <div id="sm-map" class="sm-scroll" data-map="{{asset "/storm-map.svg"}}"></div>
+        <div id="sm-map" class="sm-scroll" data-map="{{if eq .ActivePage "canyon-storm"}}{{asset "/canyon-map.svg"}}{{else}}{{asset "/storm-map.svg"}}{{end}}"></div>
     </section>
-    {{end}}
     <div id="sw-teams" class="sw-teams"></div>
 </div>
 
@@ -108,7 +106,7 @@
      data-today="{{.GameToday}}" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.mini.min.js"></script>
 <script src="{{asset "/table-utils.js"}}"></script>
-{{if eq .ActivePage "desert-storm"}}<script src="{{asset "/storm-map.js"}}"></script>{{end}}
+<script src="{{asset "/storm-map.js"}}"></script>
 <script src="{{asset "/storm-weeks.js"}}"></script>
 {{end}}
 

@@ -17,7 +17,7 @@
     let members = new Map();
     let windowWeeks = 0;
     let slots = new Map();   // "A|starter|1" → { member_id, absent, post }
-    let map = null;          // Desert Storm only (storm-map.js)
+    let map = null;          // storm-map.js
     let mapTeam = '';        // the team whose map is on screen, '' = the lineup
     let editing = false;     // the week dialog edits the notes of the week on screen
 
@@ -300,11 +300,10 @@
         .filter(key => slots.has(key) && members.has(slots.get(key).member_id))
         .map(key => {
             const s = slots.get(key), m = members.get(s.member_id);
-            return { key, id: m.id, name: m.name, t1: m.t1, post: s.post };
+            return { key, id: m.id, name: m.name, teams: [m.t1, m.t2, m.t3], post: s.post };
         });
 
     function renderMap() {
-        if (!map) return;
         document.querySelectorAll('#sm-views button').forEach(b => {
             b.classList.toggle('active', b.dataset.view === mapTeam);
             b.setAttribute('aria-pressed', b.dataset.view === mapTeam);
@@ -326,7 +325,14 @@
         if (!res.ok) { showToast('Failed to load data.', 'error'); return; }
         const posts = new Map(((await res.json()).week.slots || []).map(s => [s.member_id, s.post]));
         if (week.id !== shown) return;
-        const found = starters(mapTeam).filter(p => !p.post && posts.get(p.id));
+        const here = starters(mapTeam), used = {};
+        here.forEach(p => { used[p.post] = (used[p.post] || 0) + 1; });
+        const found = here.filter(p => {
+            const post = !p.post && posts.get(p.id);
+            if (!post || used[post] >= map.places(post)) return false;
+            used[post] = (used[post] || 0) + 1;
+            return true;
+        });
         if (!found.length) { showToast('The week before has no positions to take over.', 'info'); return; }
         found.forEach(p => { slots.get(p.key).post = posts.get(p.id); });
         renderMap();
@@ -334,24 +340,22 @@
     }
 
     function wireMap() {
-        if (!$('sm-map')) return;
         map = StormMap.create({
+            kind: KIND,
             box: $('sm-map'), tray: $('sm-tray'), manage: MANAGE,
             onPlace: (key, post) => { slots.get(key).post = post; changed(); },
         });
         document.querySelectorAll('#sm-views button').forEach(b => b.addEventListener('click', () => { mapTeam = b.dataset.view; renderMap(); }));
         $('sm-png').addEventListener('click', () => map.download(
-            `${I18n.t('Desert Storm')} · Team ${mapTeam} · ${dateText(week.battle_date)}`, `desert-storm_${week.battle_date}_team-${mapTeam}.png`));
+            `${I18n.t(KIND === 'CS' ? 'Canyon Storm' : 'Desert Storm')} · Team ${mapTeam} · ${dateText(week.battle_date)}`, `${KIND === 'CS' ? 'canyon' : 'desert'}-storm_${week.battle_date}_team-${mapTeam}.png`));
         if (MANAGE) $('sm-copy').addEventListener('click', copyPosts);
     }
 
     function showParts(any) {
         $('sw-nav').style.display = any ? '' : 'none';
         $('sw-empty').style.display = any ? 'none' : '';
-        if (map) {
-            $('sm-views').style.display = any ? '' : 'none';
-            if (!any) $('sm-card').style.display = 'none';
-        }
+        $('sm-views').style.display = any ? '' : 'none';
+        if (!any) $('sm-card').style.display = 'none';
         if (MANAGE) {
             $('sw-state').style.display = any ? '' : 'none';
             $('sw-legend').style.display = any ? '' : 'none';
