@@ -48,8 +48,10 @@ function renderTeamEditor(container, member, canUpload = false) {
     }));
     const lineups = document.createElement('div');
     lineups.className = 'lineups';
-    container.append(lineups);
-    lineupsDrawn = startLineups(lineups, member.team_heroes, canUpload);
+    const levels = document.createElement('div');
+    levels.className = 'hero-levels';
+    container.append(lineups, levels);
+    lineupsDrawn = startLineups(lineups, member.team_heroes, canUpload, levels, member.hero_levels);
 }
 
 // ---- Lineups: which hero stands where ----
@@ -60,8 +62,9 @@ let heroList = null;    // the request, made once per page
 
 const HERO_FRONT = 2;   // slots 0-1 stand in front, 2-4 behind
 
-async function startLineups(box, current, canUpload) {
+async function startLineups(box, current, canUpload, levelBox, currentLevels) {
     lineup = null;
+    heroLevels = null;
     heroList = heroList || fetch('/api/heroes').then(r => r.ok ? r.json() : Promise.reject(new Error('heroes')));
     let heroes;
     try {
@@ -73,6 +76,7 @@ async function startLineups(box, current, canUpload) {
     if (!box.isConnected) return;   // another member was opened meanwhile
     lineup = [0, 1, 2, 3].map(t => [0, 1, 2, 3, 4].map(s => (current && current[t] && current[t][s]) || 0));
     const byId = new Map(heroes.map(h => [h.id, h]));
+    const drawLevels = startHeroLevels(levelBox, currentLevels);
     let picked = null;      // the hero id tapped, waiting for its place
     let dragged = false;    // the click that ends a drag is not a tap
 
@@ -92,22 +96,6 @@ async function startLineups(box, current, canUpload) {
         if (to) lineup[to[0]][to[1]] = id;
         picked = null;
         draw();
-    }
-
-    function face(h) {
-        const f = document.createElement('span');
-        f.className = 'hero-face';
-        f.dataset.type = h.type;
-        if (h.picture) {
-            const img = document.createElement('img');
-            img.src = h.picture;
-            img.alt = '';
-            img.draggable = false;
-            f.append(img);
-        } else {
-            f.textContent = h.name.slice(0, 2);
-        }
-        return f;
     }
 
     function tile(id, to) {
@@ -170,6 +158,7 @@ async function startLineups(box, current, canUpload) {
         }
         list.append(...heroes.filter(h => !placeOf(h.id)).map(h => tile(h.id, null)));
         box.replaceChildren(title, hint, teams, list, ...(canUpload ? [pictureUpload()] : []));
+        drawLevels(heroes);
     }
 
     // Several pictures at once, each named after its hero ("Kimberly.png").
@@ -284,6 +273,99 @@ async function startLineups(box, current, canUpload) {
     draw();
 }
 
+function face(h) {
+    const f = document.createElement('span');
+    f.className = 'hero-face';
+    f.dataset.type = h.type;
+    if (h.picture) {
+        const img = document.createElement('img');
+        img.src = h.picture;
+        img.alt = '';
+        img.draggable = false;
+        f.append(img);
+    } else {
+        f.textContent = h.name.slice(0, 2);
+    }
+    return f;
+}
+
+// ---- Weapon and skill levels per hero ----
+
+let heroLevels = null;  // hero id -> {weapon, skills}; null until the hero list is there
+const SKILL_MAX = -1;   // the game shows "Max" instead of a number
+const SKILL_LIMIT = 40;
+
+// Returns the function that draws the table: a row for every hero in the lineup, with
+// levels, or added by hand.
+function startHeroLevels(box, current) {
+    const levels = heroLevels = new Map(Object.entries(current || {}).map(([id, l]) => [Number(id), { weapon: l.weapon, skills: [...l.skills] }]));
+    const added = new Set(levels.keys());
+
+    function levelRow(h) {
+        const l = levels.get(h.id) || { weapon: 0, skills: [0, 0, 0, 0] };
+        const store = () => { levels.set(h.id, l); added.add(h.id); };
+        const row = document.createElement('div');
+        row.className = 'hero-level-row';
+        row.dataset.levels = h.id;
+        const name = document.createElement('span');
+        name.className = 'hero-level-name';
+        name.textContent = h.name;
+        const who = document.createElement('span');
+        who.className = 'hero-level-hero';
+        who.append(face(h), name);
+        const weapon = document.createElement('input');
+        weapon.type = 'number';
+        weapon.className = 'form-input';
+        weapon.min = '0';
+        weapon.max = '100';
+        weapon.step = '1';
+        weapon.value = l.weapon || '';
+        weapon.setAttribute('aria-label', `${h.name}: ${I18n.t('Weapon')}`);
+        weapon.addEventListener('input', () => { l.weapon = parseInt(weapon.value, 10) || 0; store(); });
+        const skills = l.skills.map((value, i) => {
+            const s = document.createElement('select');
+            s.className = 'form-input';
+            s.add(new Option('–', 0));
+            s.add(new Option('Max', SKILL_MAX));
+            for (let n = SKILL_LIMIT; n > 0; n--) s.add(new Option(n, n));
+            s.value = value;
+            s.setAttribute('aria-label', `${h.name}: ${I18n.t('Skill')} ${i + 1}`);
+            s.addEventListener('change', () => { l.skills[i] = Number(s.value); store(); });
+            return s;
+        });
+        row.append(noTranslate(who), weapon, ...skills);
+        return row;
+    }
+
+    return function draw(list) {
+        const inLineup = new Set(lineup.flat());
+        const shown = list.filter(h => inLineup.has(h.id) || added.has(h.id));
+        const title = document.createElement('p');
+        title.className = 'lineup-title';
+        title.textContent = 'Weapons and skills';
+        const hint = document.createElement('p');
+        hint.className = 'lineup-hint';
+        hint.textContent = 'Level of the exclusive weapon and of the four skills, in the order the game shows them. Choose Max where the game shows Max.';
+        const head = document.createElement('div');
+        head.className = 'hero-level-row hero-level-head';
+        head.append(...['Hero', 'Weapon', 'Skill 1', 'Skill 2', 'Skill 3', 'Skill 4'].map(t => {
+            const s = document.createElement('span');
+            s.textContent = t;
+            return s;
+        }));
+        const more = document.createElement('select');
+        more.className = 'form-input hero-level-add';
+        more.setAttribute('aria-label', I18n.t('Add a hero'));
+        more.add(new Option('Add a hero', ''));
+        list.filter(h => !shown.includes(h)).forEach(h => {
+            const o = new Option(h.name, h.id);
+            more.add(noTranslate(o));
+        });
+        more.addEventListener('change', () => { added.add(Number(more.value)); draw(list); });
+        box.replaceChildren(title, hint, ...(shown.length ? [head, ...shown.map(levelRow)] : []), ...(more.length > 1 ? [more] : []));
+    };
+}
+
 // What the server's /teams routes take.
 function readTeamEditor() {
     const n = [1, 2, 3, 4];
@@ -291,6 +373,7 @@ function readTeamEditor() {
         powers: n.map(i => Math.round((parseFloat(document.getElementById(`team-power-${i}`).value) || 0) * 1e6)),
         types: n.map(i => document.getElementById(`team-type-${i}`).value),
         ...(lineup && { heroes: lineup }),
+        ...(heroLevels && { levels: Object.fromEntries(heroLevels) }),
     };
 }
 

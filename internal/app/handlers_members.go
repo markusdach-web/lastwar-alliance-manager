@@ -148,6 +148,11 @@ func getMembers(w http.ResponseWriter, r *http.Request) {
 		dbError(w, "getMembers: team heroes failed", err)
 		return
 	}
+	levels, err := memberHeroLevels()
+	if err != nil {
+		dbError(w, "getMembers: hero levels failed", err)
+		return
+	}
 	fromLastIntel, err := lastIntelFields(db)
 	if err != nil {
 		slog.Error("getMembers: sources failed", "error", err)
@@ -159,6 +164,7 @@ func getMembers(w http.ResponseWriter, r *http.Request) {
 		members[i].TeamPowers = teams[members[i].ID]
 		members[i].TeamTypes = types[members[i].ID]
 		members[i].TeamHeroes = heroes[members[i].ID]
+		members[i].HeroLevels = levels[members[i].ID]
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -483,6 +489,7 @@ func deleteMemberTx(tx *sql.Tx, id int) error {
 		{"photo", `DELETE FROM member_photos WHERE member_id = ?`},
 		{"lastintel readings", `DELETE FROM lastintel_readings WHERE member_id = ?`},
 		{"map location", `DELETE FROM member_locations WHERE member_id = ?`},
+		{"hero levels", `DELETE FROM member_hero_levels WHERE member_id = ?`},
 		{"team heroes", `DELETE FROM member_team_heroes WHERE member_id = ?`},
 		{"team types", `DELETE FROM member_team_types WHERE member_id = ?`},
 		{"squad power history", `DELETE FROM squad_power_history WHERE member_id = ?`},
@@ -1265,7 +1272,12 @@ func getMyProfile(w http.ResponseWriter, r *http.Request) {
 		dbError(w, "Profile team heroes error", err)
 		return
 	}
-	m.TeamPowers, m.TeamTypes, m.TeamHeroes = powers[m.ID], types[m.ID], heroes[m.ID]
+	levels, err := memberHeroLevels()
+	if err != nil {
+		dbError(w, "Profile hero levels error", err)
+		return
+	}
+	m.TeamPowers, m.TeamTypes, m.TeamHeroes, m.HeroLevels = powers[m.ID], types[m.ID], heroes[m.ID], levels[m.ID]
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(m)

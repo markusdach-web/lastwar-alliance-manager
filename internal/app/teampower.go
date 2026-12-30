@@ -178,6 +178,7 @@ type teamsRequest struct {
 	Powers [teamCount]int64  `json:"powers"` // full units; 0 leaves the last reading as it is
 	Types  [teamCount]string `json:"types"`  // "" clears the type
 	Heroes *teamLineups      `json:"heroes"` // absent leaves the lineup as it is
+	Levels *heroLevels       `json:"levels"` // absent leaves the heroes' levels as they are
 }
 
 // problem names the first value out of range, or "".
@@ -244,10 +245,14 @@ func saveTeams(w http.ResponseWriter, r *http.Request, memberID int) {
 
 	names := map[int]string{}
 	var oldHeroes map[int]teamLineups
-	if req.Heroes != nil {
+	var oldLevels map[int]heroLevels
+	if req.Heroes != nil || req.Levels != nil {
 		heroes, err := loadHeroes()
 		if err == nil {
 			oldHeroes, err = memberLineups()
+		}
+		if err == nil {
+			oldLevels, err = memberHeroLevels()
 		}
 		if err != nil {
 			dbError(w, "saveTeams: load heroes failed", err)
@@ -256,13 +261,21 @@ func saveTeams(w http.ResponseWriter, r *http.Request, memberID int) {
 		for _, h := range heroes {
 			names[h.ID] = h.Name
 		}
-		if msg := req.Heroes.problem(names); msg != "" {
-			badRequest(w, msg)
-			return
+		if req.Heroes != nil {
+			if msg := req.Heroes.problem(names); msg != "" {
+				badRequest(w, msg)
+				return
+			}
+		}
+		if req.Levels != nil {
+			if msg := req.Levels.problem(names); msg != "" {
+				badRequest(w, msg)
+				return
+			}
 		}
 	}
 
-	changes, err := writeTeams(memberID, req, oldPowers[memberID], oldTypes[memberID], oldHeroes[memberID], names)
+	changes, err := writeTeams(memberID, req, oldPowers[memberID], oldTypes[memberID], oldHeroes[memberID], oldLevels[memberID], names)
 	if err != nil {
 		slog.Error("saveTeams: write failed", "member_id", memberID, "error", err)
 		http.Error(w, "Failed to save teams", http.StatusInternalServerError)
@@ -277,7 +290,7 @@ func saveTeams(w http.ResponseWriter, r *http.Request, memberID int) {
 
 // writeTeams stores what changed and describes it. T1 is the main squad, so it also
 // becomes the member's primary squad type and squad power.
-func writeTeams(memberID int, req teamsRequest, oldPowers [teamCount]int64, oldTypes [teamCount]string, oldHeroes teamLineups, heroNames map[int]string) ([]string, error) {
+func writeTeams(memberID int, req teamsRequest, oldPowers [teamCount]int64, oldTypes [teamCount]string, oldHeroes teamLineups, oldLevels heroLevels, heroNames map[int]string) ([]string, error) {
 	tx, err := db.Begin()
 	if err != nil {
 		return nil, err
@@ -310,6 +323,13 @@ func writeTeams(memberID int, req teamsRequest, oldPowers [teamCount]int64, oldT
 			return nil, err
 		}
 		changes = append(changes, lineups...)
+	}
+	if req.Levels != nil {
+		levels, err := writeHeroLevels(tx, memberID, *req.Levels, oldLevels, heroNames)
+		if err != nil {
+			return nil, err
+		}
+		changes = append(changes, levels...)
 	}
 	if p := req.Powers[0]; p > 0 {
 		if _, err := recordHistoryIfChanged(tx, "squad_power_history", "power", memberID, p, "manual", ""); err != nil {

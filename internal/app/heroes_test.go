@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -85,4 +86,43 @@ func TestSaveHeroAndPicture(t *testing.T) {
 	if seen != 2 {
 		t.Errorf("Kimberly and Newcomer should keep type and picture: %+v", heroes)
 	}
+}
+
+// Hero levels are saved with the teams; a request without them leaves them alone, and a
+// hero sent without any level loses its row.
+func TestHeroLevels(t *testing.T) {
+	f := setupMobileTestDB(t)
+	heroes, err := loadHeroes()
+	if err != nil || len(heroes) < 2 {
+		t.Fatalf("%d heroes, %v", len(heroes), err)
+	}
+	a, b := heroes[0].ID, heroes[1].ID
+	save := func(l *heroLevels) *httptest.ResponseRecorder {
+		body, _ := json.Marshal(teamsRequest{Levels: l})
+		w := httptest.NewRecorder()
+		saveTeams(w, asTestAdmin(httptest.NewRequest("PUT", "/", strings.NewReader(string(body)))), f.other)
+		return w
+	}
+	check := func(what string, w *httptest.ResponseRecorder, code int, want heroLevels) {
+		t.Helper()
+		all, err := memberHeroLevels()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if w.Code != code || !maps.Equal(all[f.other], want) {
+			t.Errorf("%s: %d %s, stored %v", what, w.Code, w.Body, all[f.other])
+		}
+	}
+
+	first := heroLevels{a: {Weapon: 30, Skills: [4]int{39, 39, 39, heroSkillMax}}, b: {Skills: [4]int{30, 0, 0, 0}}}
+	check("save", save(&first), http.StatusNoContent, first)
+	if n := countRows(t, `SELECT COUNT(*) FROM activity_log WHERE details LIKE '%`+heroes[0].Name+`: weapon 30, skills 39/39/39/Max%'`); n != 1 {
+		t.Error("the levels are not in the activity log")
+	}
+	check("absent", save(nil), http.StatusNoContent, first)
+	for _, bad := range []heroLevels{{a: {Weapon: -1}}, {a: {Weapon: 101}}, {a: {Skills: [4]int{41}}}, {a: {Skills: [4]int{-2}}}, {99999: {Weapon: 1}}} {
+		check("bad", save(&bad), http.StatusBadRequest, first)
+	}
+	second := heroLevels{a: {Weapon: 31}}
+	check("replace", save(&heroLevels{a: second[a], b: {}}), http.StatusNoContent, second)
 }

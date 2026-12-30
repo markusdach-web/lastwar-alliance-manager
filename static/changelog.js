@@ -3,6 +3,12 @@
 // This file is public: no member names, figures or anything else about the alliance.
 (() => {
     const DAYS = [
+        ['2026-12-31', [
+            ['new', '/profile', 'Waffen und Fähigkeiten im Profil', 'Unter der Aufstellung kannst du je Held die Stufe der Exklusivwaffe und der vier Fähigkeiten eintragen.',
+                'Weapons and skills in the profile', 'Below the lineup you can enter the level of each hero\'s exclusive weapon and four skills.',
+                'Armes et compétences dans le profil', 'Sous la composition, tu peux saisir pour chaque héros le niveau de l\'arme exclusive et des quatre compétences.',
+                'Armi e abilità nel profilo', 'Sotto la formazione puoi inserire per ogni eroe il livello dell\'arma esclusiva e delle quattro abilità.'],
+        ]],
         ['2026-12-30', [
             ['better', '/profile', 'Mein Profil neu geordnet', 'Deine Werte im Spiel stehen jetzt zuerst und nutzen die ganze Breite. Passwort und Kontodaten sind ganz nach unten gerückt.',
                 'My Profile rearranged', 'Your in-game stats now come first and use the full width. Password and account information have moved to the bottom.',
