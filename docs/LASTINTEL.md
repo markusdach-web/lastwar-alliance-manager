@@ -16,6 +16,7 @@ The conditions the code keeps to:
 - **No export or re-serving**: `lastintel_fields` blanks them in the Members export, and tables
   marked `data-lastintel-figures` have none. A new export or outside API must leave them out.
 - **No commander portraits.**
-- For logged-in members of one alliance, non-commercial.
+- For logged-in members of one alliance, non-commercial. lastintel agreed to a voluntary tip jar
+  (`TIP_JAR_URL`) as long as a tip unlocks nothing; other income needs a Monthly Pass.
 - Take-down requests within 14 days; stored data deleted within 30 days if permission ends:
   `lastintel_readings`, history rows with `source = 'lastintel'`, and marked external alliances.

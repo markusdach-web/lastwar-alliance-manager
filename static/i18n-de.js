@@ -4986,5 +4986,11 @@ window.I18N_DE = {
     "Choose several pictures at once, each named after its hero": "Mehrere Bilder auf einmal auswählen, jedes nach seinem Helden benannt",
     "{0} hero pictures saved.": "{0} Heldenbilder gespeichert.",
     "Changelog": "Changelog",
+    "Tip Jar": "Kaffeekasse",
+    "Voluntary, for running this website": "Freiwillig, für den Betrieb dieser Webseite",
+    "If you like this website, you can put something in the tip jar. It goes towards the cost of running it.": "Wenn dir diese Webseite gefällt, kannst du etwas in die Kaffeekasse geben. Es hilft bei den Betriebskosten.",
+    "It is voluntary: nobody gets extra features or access for a tip, and nobody misses out without one.": "Das ist freiwillig: Niemand bekommt dafür zusätzliche Funktionen oder Rechte, und niemand hat ohne einen Nachteil.",
+    "Open the tip jar": "Zur Kaffeekasse",
+    "The link opens the payment provider's page. This website sees no payment details.": "Der Link öffnet die Seite des Zahlungsanbieters. Diese Webseite sieht keine Zahlungsdaten.",
     "What is new on this website": "Was auf dieser Webseite neu ist",
 };

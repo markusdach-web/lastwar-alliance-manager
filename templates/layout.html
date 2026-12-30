@@ -186,6 +186,12 @@
       <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-user"/></svg>
       My Profile
     </a>
+    {{if .TipJarURL}}
+    <a href="/tip-jar" class="sidebar-link {{if eq .ActivePage "tip-jar"}}active{{end}}">
+      <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-coffee"/></svg>
+      Tip Jar
+    </a>
+    {{end}}
     {{if .Permissions.ManageSettings}}
     <a href="/settings" class="sidebar-link {{if eq .ActivePage "settings"}}active{{end}}">
       <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-settings"/></svg>

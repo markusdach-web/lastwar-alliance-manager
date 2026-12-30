@@ -76,6 +76,7 @@ func getPageData(r *http.Request, title, activePage string) PageData {
 				data.PreviewRanks = ValidRanks
 			}
 			data.Username = user.Username
+			data.TipJarURL = tipJarURL()
 			data.Rank = user.Rank
 			if user.MemberID != nil {
 				data.MemberID = *user.MemberID
@@ -1088,6 +1089,7 @@ func buildRouter() *mux.Router {
 		"/wiki":               "wiki",
 		"/lastintel":          "lastintel",
 		"/changelog":          "changelog",
+		"/tip-jar":            "tip-jar",
 	}
 
 	for path, templateName := range pages {
@@ -1128,6 +1130,7 @@ func buildRouter() *mux.Router {
 				"wiki":               data.Permissions.ViewWiki || data.Permissions.ManageWiki,
 				"lastintel":          data.LastIntel,
 				"changelog":          data.Permissions.ViewAlliance,
+				"tip-jar":            data.TipJarURL != "",
 				"comms":              data.Permissions.ViewComms || data.Permissions.ViewPolls,
 			}
 

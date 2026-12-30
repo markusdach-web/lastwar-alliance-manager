@@ -165,6 +165,10 @@ The **Duel League** tab of the VS Hub page tracks alliance-vs-alliance Duel Leag
 
 * **Changelog:** A page listing what changed on the website, newest first, in German and English, with a link to each page the reader may open. Everyone who can see the alliance (`view_alliance`) can read it.
 
+### ☕ Tip Jar
+
+* **Tip Jar** (off by default): With `TIP_JAR_URL` set to your own donation page, every signed-in user finds a Tip Jar page in the menu that links to it. It is voluntary and unlocks nothing; the app handles no payments.
+
 ### 🌩️ Desert Storm Planner
 - **Task Force Configuration**: Set up two Task Forces (A/B) with custom time slots for coordinated Storm events.
 - **Member Registration**: Members self-register for Storm participation; leaders get a live view of sign-ups by TF.

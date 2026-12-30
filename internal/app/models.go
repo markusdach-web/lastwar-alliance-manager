@@ -1529,6 +1529,7 @@ type PageData struct {
 	Username          string
 	LastIntel         bool   // may open the lastintel page
 	LastIntelAt       string // see lastIntelFetchedAt
+	TipJarURL         string // see tipJarURL
 	IsAdmin           bool
 	Rank              string
 	Permissions       RankPermissions

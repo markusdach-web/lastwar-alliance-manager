@@ -2249,7 +2249,8 @@ preview is active (an unlinked admin has none).
 middleware and answers 403 on every route outside `profileOnlyRoutes`; `getPageData` hands such a
 user empty `Permissions`, so pages and menu entries close with it. It overrides every other key.
 A new endpoint My Profile calls needs its row in `profileOnlyRoutes`; no other route belongs there. The one exception is reading the wiki
-(`wikiReadRoute`): such a rank keeps `view_wiki`, never `manage_wiki`.
+(`wikiReadRoute`): such a rank keeps `view_wiki`, never `manage_wiki`. The Tip Jar page
+(`TIP_JAR_URL`) holds no alliance data and is open to every signed-in user.
 
 ### Pass `canManage` to the template, not the permission column name
 Handlers resolve the boolean server-side and pass it to the template. The column name never reaches the frontend.
