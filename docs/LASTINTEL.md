@@ -12,7 +12,8 @@ The conditions the code keeps to:
   that can show them (`lastIntelPages`; add a page there when it starts to), and per alliance in External Alliances (`external_alliances.lastintel_at`).
 - **History only for our own members.** Another alliance keeps its latest copy: no history table,
   and no prefill of a VS League week, takes its figures. The registry refresh and the Scout Report
-  overwrite the row, and the report's members are never stored (`lastintel_alliances.go`).
+  overwrite the row, and the report's members are never stored (`lastintel_alliances.go`). The NAP
+  tab's server ranking lives in memory only (`lastintel_nap.go`).
 - **No export or re-serving**: `lastintel_fields` blanks them in the Members export, and tables
   marked `data-lastintel-figures` have none. A new export or outside API must leave them out.
 - **No commander portraits.**

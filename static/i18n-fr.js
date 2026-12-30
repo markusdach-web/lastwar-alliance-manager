@@ -4874,4 +4874,5 @@ window.I18N_TEXTS = {
     "There is no earlier week.": "Il n'y a pas de semaine antérieure.",
     "The week before has no positions to take over.": "La semaine précédente n'a aucune position à reprendre.",
     "Unknown position on the map": "Position inconnue sur la carte",
+    "lastintel lists no alliances on server {0}.": "lastintel ne liste aucune alliance sur le serveur {0}.",
 };

@@ -88,7 +88,7 @@ func TestSeasonEndpointAndCard(t *testing.T) {
 
 	// A failed fetch keeps the old answer and waits before the next one.
 	fail = true
-	later := time.Now().Add(lastIntelSeasonAge)
+	later := time.Now().Add(lastIntelCacheAge)
 	for range 2 {
 		if s, _ := cachedSeason(context.Background(), 7, later); s == nil {
 			t.Error("the old answer was dropped")

@@ -473,7 +473,7 @@ async function doDeleteAlly(id) {
     await refreshNapIfLoaded();
 }
 
-// Re-render the NAP from cache after an ally changes. Cheap and local — it never calls LastRank.
+// Re-render the NAP from cache after an ally changes. Cheap: it never calls LastRank.
 async function refreshNapIfLoaded() {
     if (napLoaded) await loadNap();
 }
@@ -576,7 +576,8 @@ async function doDeleteType(id) {
 // ── NAP tab ──────────────────────────────────────────────────────────────────
 //
 // The NAP is the top-N alliances on our server, and we are one of them. Everything here renders
-// from cached data served by GET /api/allies/nap — the tab never calls LastRank itself, so it keeps
+// from cached data served by GET /api/allies/nap (from lastintel while that is in use, which the
+// server asks at most twice a day) — the tab never calls LastRank itself, so it keeps
 // working when the volunteer service is down. Refreshing is a deliberate, manage-only action.
 
 const OUR_SERVER_ID = parseInt(cfg.ourServerId, 10) || 0;
@@ -617,13 +618,23 @@ function renderNap(data) {
     if (!data.alliances.length) {
         container.replaceChildren(napEmptyState(
             usesLastIntel()
-                ? 'The NAP list needs the server ranking from LastRank, which is not in use.'
+                ? `lastintel lists no alliances on server ${data.server}.`
                 : `No alliances cached yet. Refresh from LastRank to load the top alliances on server ${data.server}.`
         ));
         return;
     }
 
-    if (data.captured_at) {
+    if (data.lastintel_at) {
+        const source = noTranslate(document.createElement('a'));
+        source.href = 'https://lastintel.io/warzones/' + data.server;
+        source.target = '_blank';
+        source.rel = 'noopener noreferrer';
+        source.textContent = 'lastintel.io';
+        const label = document.createElement('span'), fetched = document.createElement('span');
+        label.textContent = 'Data:';
+        fetched.textContent = 'fetched';
+        captured.append(label, ' ', source, ' · ', fetched, ' ' + formatFetchedAt(data.lastintel_at));
+    } else if (data.captured_at) {
         captured.textContent = `Data captured ${data.captured_at} UTC`;
     }
 

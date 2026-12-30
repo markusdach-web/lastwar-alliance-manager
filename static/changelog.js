@@ -4,6 +4,10 @@
 (() => {
     const DAYS = [
         ['2026-12-30', [
+            ['better', '/allies#nap', 'NAP-Liste wieder da', 'Der NAP-Tab zeigt wieder die stärksten Allianzen unseres Servers mit Kampfkraft, Kills und Mitgliederzahl. Die Rangliste kommt jetzt von lastintel.io und erneuert sich von selbst.',
+                'NAP list is back', 'The NAP tab shows the strongest alliances on our server again, with power, kills and member count. The ranking now comes from lastintel.io and renews itself.',
+                'La liste NAP est de retour', 'L\'onglet NAP affiche de nouveau les alliances les plus fortes de notre serveur, avec puissance, éliminations et nombre de membres. Le classement vient maintenant de lastintel.io et se met à jour tout seul.',
+                'La lista NAP è tornata', 'La scheda NAP mostra di nuovo le alleanze più forti del nostro server, con potenza, uccisioni e numero di membri. La classifica ora arriva da lastintel.io e si aggiorna da sola.'],
             ['new', '/desert-storm', 'Karte für den Wüstensturm', 'Jeder Starter lässt sich auf einer eigenen Karte einem Gebäude zuweisen, je Team. Die fertige Karte gibt es auch als Bild für den Chat.',
                 'Desert Storm map', 'Every starter can be given a building on a map of our own, for each team. The finished map can be saved as a picture for the chat.',
                 'Carte de la Tempête du Désert', 'Chaque titulaire peut recevoir un bâtiment sur notre propre carte, par équipe. La carte terminée s\'enregistre aussi en image pour le chat.',

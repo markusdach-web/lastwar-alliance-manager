@@ -227,3 +227,21 @@ func GetSeason(ctx context.Context, server int) (*Season, error) {
 	}
 	return &out, nil
 }
+
+// Ladder is a server's alliances, the strongest by power first. Their rosters are empty.
+type Ladder struct {
+	Alliances []Roster `json:"alliances"`
+}
+
+// maxLadder is as far down a server as anyone looks; a server lists more, mostly deserted ones.
+const maxLadder = 100
+
+// GetLadder ranks one server's alliances by power.
+func GetLadder(ctx context.Context, server int) (*Ladder, error) {
+	var out Ladder
+	err := call(ctx, "get_warzone_alliances", map[string]any{"serverId": server, "board": "power", "limit": maxLadder}, &out)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}

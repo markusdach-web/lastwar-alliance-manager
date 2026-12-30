@@ -4875,4 +4875,5 @@ window.I18N_TEXTS = {
     "The week before has no positions to take over.": "La settimana precedente non ha posizioni da riprendere.",
     "Unknown position on the map": "Posizione sconosciuta sulla mappa",
     "Arsenal": "Arsenale",
+    "lastintel lists no alliances on server {0}.": "lastintel non elenca alleanze sul server {0}.",
 };

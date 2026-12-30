@@ -54,7 +54,8 @@ type NAPResponse struct {
 	ServerConfigured bool          `json:"server_configured"`
 	Server           int           `json:"server"`
 	NAPSize          int           `json:"nap_size"`
-	CapturedAt       string        `json:"captured_at"` // age of the DATA, not of the last click
+	CapturedAt       string        `json:"captured_at"`            // age of the DATA, not of the last click
+	LastIntelAt      string        `json:"lastintel_at,omitempty"` // fetched from lastintel then, instead of CapturedAt
 	Alliances        []NAPAlliance `json:"alliances"`
 }
 
@@ -71,7 +72,8 @@ func loadNAPConfig() napConfig {
 	return c
 }
 
-// getNAP renders the pact from cached data only. It never calls LastRank, which is what lets the
+// getNAP renders the pact, from lastintel while that is in use (lastintel_nap.go), else from
+// cached data only. It never calls LastRank, which is what lets the
 // tab stay usable when the volunteer service is down.
 func getNAP(w http.ResponseWriter, r *http.Request) {
 	cfg := loadNAPConfig()
@@ -84,6 +86,11 @@ func getNAP(w http.ResponseWriter, r *http.Request) {
 	// Same response shape whether or not a server is configured — the client never branches on type.
 	if cfg.server == 0 {
 		writeJSON(w, resp)
+		return
+	}
+
+	if lastIntelFetchedAt() != "" { // the page's own test for "lastintel is in use"
+		lastIntelNAP(w, r, cfg, resp)
 		return
 	}
 
@@ -249,7 +256,6 @@ func attachAllyLinks(alliances []NAPAlliance) error {
 	if err != nil {
 		return err
 	}
-	allyIDs := []any{}
 	byAllyID := map[int]*NAPAlliance{}
 	for rows.Next() {
 		var eaID, allyID, active int
@@ -261,7 +267,6 @@ func attachAllyLinks(alliances []NAPAlliance) error {
 			id := allyID
 			target.AllyID = &id
 			target.AllyActive = active == 1
-			allyIDs = append(allyIDs, allyID)
 			byAllyID[allyID] = target
 		}
 	}
@@ -269,8 +274,17 @@ func attachAllyLinks(alliances []NAPAlliance) error {
 	if err := rows.Err(); err != nil {
 		return err
 	}
-	if len(allyIDs) == 0 {
+	return attachAgreements(byAllyID)
+}
+
+// attachAgreements fills in the agreement types of rows keyed by their ally.
+func attachAgreements(byAllyID map[int]*NAPAlliance) error {
+	if len(byAllyID) == 0 {
 		return nil
+	}
+	allyIDs := make([]any, 0, len(byAllyID))
+	for id := range byAllyID {
+		allyIDs = append(allyIDs, id)
 	}
 
 	// One query for all agreement types — not the per-ally N+1 loop that getAllies uses.

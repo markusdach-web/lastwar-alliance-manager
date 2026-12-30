@@ -2,9 +2,7 @@ package app
 
 import (
 	"context"
-	"log/slog"
 	"net/http"
-	"sync"
 	"time"
 
 	"lastwar-alliance/internal/lastintel"
@@ -14,23 +12,14 @@ import (
 // from lastintel.
 
 const (
-	lastIntelSeasonAge   = 12 * time.Hour   // how long one answer is shown
-	lastIntelSeasonRetry = 10 * time.Minute // after a failed fetch
-	shinyDayLength       = 24 * time.Hour
-	shinyDayCycle        = 3 * shinyDayLength
+	shinyDayLength = 24 * time.Hour
+	shinyDayCycle  = 3 * shinyDayLength
 )
 
 // lastIntelSeason is swapped by tests.
 var lastIntelSeason = lastintel.GetSeason
 
-// seasonCache keeps the last answer in memory: it is one call, so a restart just asks again.
-var seasonCache struct {
-	sync.Mutex
-	server    int
-	season    *lastintel.Season
-	fetched   time.Time
-	attempted time.Time
-}
+var seasonCache lastIntelCache[lastintel.Season]
 
 type seasonCard struct {
 	Server    int    `json:"server"`
@@ -98,24 +87,7 @@ func getLastIntelSeason(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, card)
 }
 
-// cachedSeason returns the server's season, fetched at most every lastIntelSeasonAge. A failed
-// fetch keeps the older answer; nil means there is none.
+// cachedSeason returns the server's season, fetched at most every lastIntelSeasonAge.
 func cachedSeason(ctx context.Context, server int, now time.Time) (*lastintel.Season, time.Time) {
-	c := &seasonCache
-	c.Lock()
-	defer c.Unlock()
-	if c.server != server {
-		c.server, c.season, c.fetched, c.attempted = server, nil, time.Time{}, time.Time{}
-	}
-	if now.Sub(c.fetched) >= lastIntelSeasonAge && now.Sub(c.attempted) >= lastIntelSeasonRetry {
-		c.attempted = now
-		// Not the request's own cancellation: whoever leaves the page would fail it for everyone.
-		s, err := lastIntelSeason(context.WithoutCancel(ctx), server)
-		if err != nil {
-			slog.Error("lastintel season fetch failed", "error", err)
-		} else {
-			c.season, c.fetched = s, now
-		}
-	}
-	return c.season, c.fetched
+	return seasonCache.get(ctx, server, now, lastIntelSeason)
 }
