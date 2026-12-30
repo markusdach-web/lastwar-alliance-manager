@@ -84,6 +84,9 @@ func TestLastIntelImportIsForAdminsAlone(t *testing.T) {
 	if b := serve("GET", "/profile", 3, "").Body.String(); !strings.Contains(b, `class="data-source"`) {
 		t.Error("source and fetch time missing on a page")
 	}
+	if b := serve("GET", "/changelog", 1, "").Body.String(); !strings.Contains(b, "changelog.js") || strings.Contains(b, `class="data-source"`) {
+		t.Error("source named on a page without lastintel figures")
+	}
 	if b := serve("GET", "/api/members", 1, "").Body.String(); !strings.Contains(b, `"lastintel_fields":["power","kills","hq_level"]`) {
 		t.Errorf("members = %s", b)
 	}

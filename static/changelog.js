@@ -4,6 +4,10 @@
 (() => {
     const DAYS = [
         ['2026-12-30', [
+            ['better', '', 'Quellenhinweis nur, wo er hingehört', 'Der Hinweis auf lastintel.io steht jetzt nur noch auf Seiten, die Zahlen von dort zeigen.',
+                'Source note only where it belongs', 'The note naming lastintel.io now appears only on pages that show its figures.',
+                'Mention de la source au bon endroit', 'La mention de lastintel.io n\'apparaît plus que sur les pages qui affichent ses chiffres.',
+                'Nota sulla fonte solo dove serve', 'La nota su lastintel.io compare ora solo nelle pagine che mostrano i suoi dati.'],
             ['new', '/tip-jar', 'Kaffeekasse', 'Wer mag, kann etwas zu den Kosten der Webseite beitragen. Das ist freiwillig und schaltet nichts frei.',
                 'Tip jar', 'If you like, you can put something towards the cost of the website. It is voluntary and unlocks nothing.',
                 'Cagnotte café', 'Si tu veux, tu peux participer aux frais du site. C\'est facultatif et ne débloque rien.',

@@ -355,7 +355,7 @@
       </div>
       <div class="content-scroll">
         <main>{{template "content" .}}</main>
-        {{if .LastIntelAt}}
+        {{if .ShowsLastIntel}}
         <p class="data-source"><span>Data:</span> <a href="https://lastintel.io" target="_blank" rel="noopener noreferrer" translate="no">lastintel.io</a> · <span>fetched</span> <time datetime="{{.LastIntelAt}}"></time></p>
         {{end}}
         <div class="mobile-nav-spacer" aria-hidden="true"></div>

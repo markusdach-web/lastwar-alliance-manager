@@ -5673,7 +5673,7 @@ html.theme-dark .numInputWrapper span.arrowDown::after {
    involved. */
 
 
-/* Source line under every page while lastintel's figures are in the app */
+/* Source line under the pages that show lastintel's figures (lastIntelPages) */
 .data-source {
     margin: 0;
     padding: 0 clamp(15px, 3vw, 30px) 16px;

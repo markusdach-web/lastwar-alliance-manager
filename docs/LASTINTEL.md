@@ -8,8 +8,8 @@ The conditions the code keeps to:
 
 - **MCP tools only**, never the site's own JSON, with an API token kept on the server
   (`LASTINTEL_TOKEN`). `LASTINTEL=on` without a token counts as `admins`.
-- **Source and fetch time wherever figures appear**: the line at the bottom of every page
-  (`lastIntelFetchedAt`), and per alliance in External Alliances (`external_alliances.lastintel_at`).
+- **Source and fetch time wherever figures appear**: the line at the bottom of each page
+  that can show them (`lastIntelPages`; add a page there when it starts to), and per alliance in External Alliances (`external_alliances.lastintel_at`).
 - **History only for our own members.** Another alliance keeps its latest copy: no history table,
   and no prefill of a VS League week, takes its figures. The registry refresh and the Scout Report
   overwrite the row, and the report's members are never stored (`lastintel_alliances.go`).

@@ -36,8 +36,8 @@ func lastIntelShared() bool {
 }
 
 // lastIntelFetchedAt is when our roster was last fetched, as an RFC 3339 instant; "" while
-// the figures aren't shared or nothing was fetched. Every page then names the source and this
-// time, which lastintel asks for wherever its figures appear.
+// the figures aren't shared or nothing was fetched. The pages in lastIntelPages then name the
+// source and this time, which lastintel asks for wherever its figures appear.
 func lastIntelFetchedAt() string {
 	if !lastIntelShared() {
 		return ""
@@ -47,6 +47,29 @@ func lastIntelFetchedAt() string {
 		slog.Error("lastIntelFetchedAt", "error", err)
 	}
 	return at
+}
+
+// lastIntelPages are the pages (by ActivePage) that can show lastintel's figures: a member's
+// power, hero power, kills or HQ level, or another alliance's. A page that starts to show one
+// belongs here. The lastintel page names the source itself.
+var lastIntelPages = map[string]bool{
+	"dashboard":          true, // season card, total power
+	"members":            true,
+	"profile":            true,
+	"rankings":           true,
+	"reports":            true, // power growth
+	"storm":              true, // total power
+	"desert-storm":       true, // hero power
+	"canyon-storm":       true,
+	"vs":                 true, // VS League figures
+	"season-hub":         true, // War
+	"allies":             true, // NAP list
+	"external-alliances": true,
+}
+
+// ShowsLastIntel reports whether the layout names lastintel as a source under this page.
+func (d PageData) ShowsLastIntel() bool {
+	return d.LastIntelAt != "" && lastIntelPages[d.ActivePage]
 }
 
 // lastIntelFields names, per member, the current figures that came from lastintel. They stay
