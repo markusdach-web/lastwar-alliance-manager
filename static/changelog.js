@@ -4,10 +4,14 @@
 (() => {
     const DAYS = [
         ['2026-12-31', [
-            ['new', '/profile', 'Waffen und Fähigkeiten im Profil', 'Unter der Aufstellung gibt es ein neues Häkchen: Setz es, tippe einen Helden an und trage die Stufe der Exklusivwaffe und der vier Fähigkeiten ein, angeordnet wie im Spiel.',
-                'Weapons and skills in the profile', 'There is a new checkbox below the lineup: tick it, tap a hero and enter the level of its exclusive weapon and four skills, placed as in the game.',
-                'Armes et compétences dans le profil', 'Une nouvelle case se trouve sous la composition : coche-la, touche un héros et saisis le niveau de l\'arme exclusive et des quatre compétences, disposées comme dans le jeu.',
-                'Armi e abilità nel profilo', 'Sotto la formazione c\'è una nuova casella: spuntala, tocca un eroe e inserisci il livello dell\'arma esclusiva e delle quattro abilità, disposte come nel gioco.'],
+            ['new', '/profile', 'Fähigkeiten, Ausrüstung und Waffen im Profil', 'Unter der Aufstellung gibt es ein neues Häkchen: Setz es, tippe einen Helden an und trage seine vier Fähigkeiten, seine Ausrüstung mit Sternen und seine Exklusivwaffe ein, angeordnet wie im Spiel.',
+                'Skills, equipment and weapons in the profile', 'There is a new checkbox below the lineup: tick it, tap a hero and enter its four skills, its equipment with stars and its exclusive weapon, placed as in the game.',
+                'Compétences, équipement et armes dans le profil', 'Une nouvelle case se trouve sous la composition : coche-la, touche un héros et saisis ses quatre compétences, son équipement avec les étoiles et son arme exclusive, disposés comme dans le jeu.',
+                'Abilità, equipaggiamento e armi nel profilo', 'Sotto la formazione c\'è una nuova casella: spuntala, tocca un eroe e inserisci le quattro abilità, l\'equipaggiamento con le stelle e l\'arma esclusiva, disposti come nel gioco.'],
+            ['better', '/profile', 'Aufstellung ohne versehentliches Tauschen', 'Ein Klick auf einen aufgestellten Helden zeigt nur noch seine Karte. Zum Verschieben hältst und ziehst du ihn, auch am Handy; ein Doppelklick nimmt ihn heraus.',
+                'Lineup without accidental swaps', 'A tap on a placed hero now only shows its card. To move it, hold and drag it, on a phone too; a double tap takes it out.',
+                'Composition sans échange involontaire', 'Toucher un héros placé affiche seulement sa fiche. Pour le déplacer, maintiens-le et fais-le glisser, aussi sur téléphone ; un double-clic le retire.',
+                'Formazione senza scambi involontari', 'Toccare un eroe schierato mostra solo la sua scheda. Per spostarlo, tienilo premuto e trascinalo, anche sul telefono; un doppio clic lo toglie.'],
         ]],
         ['2026-12-30', [
             ['better', '/profile', 'Mein Profil neu geordnet', 'Deine Werte im Spiel stehen jetzt zuerst und nutzen die ganze Breite. Passwort und Kontodaten sind ganz nach unten gerückt.',

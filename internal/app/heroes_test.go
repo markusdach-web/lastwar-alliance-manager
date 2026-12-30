@@ -116,13 +116,13 @@ func TestHeroLevels(t *testing.T) {
 		}
 	}
 
-	first := heroLevels{a: {Weapon: 30, Skills: [4]int{39, 39, 39, heroSkillMax}}, b: {Skills: [4]int{30, 0, 0, 0}}}
+	first := heroLevels{a: {Weapon: 30, Skills: [4]int{39, 39, 39, heroSkillMax}, Modules: [3]int{1, 2, 3}, Gear: [4]int{40, 30, 20, 10}, Stars: [4]int{5, 4, 3, 0}}, b: {Skills: [4]int{30, 0, 0, 0}}}
 	check("save", save(&first), http.StatusNoContent, first)
-	if n := countRows(t, `SELECT COUNT(*) FROM activity_log WHERE details LIKE '%`+heroes[0].Name+`: weapon 30, skills 39/39/39/Max%'`); n != 1 {
+	if n := countRows(t, `SELECT COUNT(*) FROM activity_log WHERE details LIKE '%`+heroes[0].Name+`: weapon 30, skills 39/39/39/Max, modules 1/2/3, equipment 40★5/30★4/20★3/10★0%'`); n != 1 {
 		t.Error("the levels are not in the activity log")
 	}
 	check("absent", save(nil), http.StatusNoContent, first)
-	for _, bad := range []heroLevels{{a: {Weapon: -1}}, {a: {Weapon: 101}}, {a: {Skills: [4]int{41}}}, {a: {Skills: [4]int{-2}}}, {99999: {Weapon: 1}}} {
+	for _, bad := range []heroLevels{{a: {Weapon: -1}}, {a: {Weapon: 101}}, {a: {Skills: [4]int{41}}}, {a: {Skills: [4]int{-2}}}, {a: {Modules: [3]int{-1}}}, {a: {Gear: [4]int{101}}}, {a: {Stars: [4]int{6}}}, {99999: {Weapon: 1}}} {
 		check("bad", save(&bad), http.StatusBadRequest, first)
 	}
 	second := heroLevels{a: {Weapon: 31}}

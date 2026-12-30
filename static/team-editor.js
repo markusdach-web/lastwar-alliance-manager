@@ -60,6 +60,8 @@ let lineup = null;      // hero ids [team][slot], 0 = nobody; null until the her
 let lineupsDrawn = null; // settles once the open editor shows its lineups
 let heroList = null;    // the request, made once per page
 
+const DOUBLE_TAP = 500; // ms between the two taps
+const TOUCH_HOLD = 300; // ms a finger rests before it drags
 const HERO_FRONT = 2;   // slots 0-1 stand in front, 2-4 behind
 
 async function startLineups(box, current, canUpload, levelBox, currentLevels) {
@@ -77,7 +79,9 @@ async function startLineups(box, current, canUpload, levelBox, currentLevels) {
     lineup = [0, 1, 2, 3].map(t => [0, 1, 2, 3, 4].map(s => (current && current[t] && current[t][s]) || 0));
     const byId = new Map(heroes.map(h => [h.id, h]));
     const showLevels = startHeroLevels(levelBox, currentLevels);
-    let picked = null;      // the hero id tapped, waiting for its place
+    let picked = null;      // the hero tapped last; one from the list waits for its place
+    let place = null;       // the empty place [team, slot] tapped last, waiting for a hero
+    let tapped = { id: 0, at: 0 };  // for the double tap that takes a hero out
     let dragged = false;    // the click that ends a drag is not a tap
 
     const placeOf = id => {
@@ -94,7 +98,7 @@ async function startLineups(box, current, canUpload, levelBox, currentLevels) {
         const there = to ? lineup[to[0]][to[1]] : 0;
         if (from) lineup[from[0]][from[1]] = there === id ? 0 : there;
         if (to) lineup[to[0]][to[1]] = id;
-        picked = null;
+        picked = place = null;
         draw();
     }
 
@@ -115,6 +119,7 @@ async function startLineups(box, current, canUpload, levelBox, currentLevels) {
             noTranslate(b);
         } else {
             b.setAttribute('aria-label', I18n.t('Empty place'));
+            b.setAttribute('aria-pressed', String(to) === String(place));
             const empty = document.createElement('span');
             empty.className = 'hero-face hero-empty';
             b.append(empty);
@@ -144,18 +149,9 @@ async function startLineups(box, current, canUpload, levelBox, currentLevels) {
         title.textContent = 'Lineup';
         const hint = document.createElement('p');
         hint.className = 'lineup-hint';
-        hint.textContent = 'Drag a hero to its place, or tap the hero and then the place. The two upper places are the front row.';
+        hint.textContent = 'Tap a hero and an empty place to put it there. To move a hero, hold and drag it; a double tap takes it out. The two upper places are the front row.';
         const list = document.createElement('div');
         list.className = 'hero-list';
-        if (picked && placeOf(picked)) {
-            const out = tile(0, null);
-            out.removeAttribute('aria-label');
-            const label = document.createElement('span');
-            label.className = 'hero-out';
-            label.textContent = 'Take out';
-            out.append(label);
-            list.append(out);
-        }
         list.append(...heroes.filter(h => !placeOf(h.id)).map(h => tile(h.id, null)));
         box.replaceChildren(title, hint, teams, list, levelBox, ...(canUpload ? [pictureUpload()] : []));
     }
@@ -216,56 +212,79 @@ async function startLineups(box, current, canUpload, levelBox, currentLevels) {
         return at.closest('.hero-list') ? null : undefined;
     };
 
+    // A click never moves a hero that has its place: it only shows the hero's card.
     box.addEventListener('click', e => {
         if (dragged) { dragged = false; return; }
-        const list = e.target.closest('.hero-list');
         const b = e.target.closest('.hero-tile');
-        if (!b && !(list && picked)) return;
-        const id = b ? Number(b.dataset.hero) || 0 : 0;
-        const to = b && b.dataset.place ? b.dataset.place.split(',').map(Number) : null;
-        // A tap on a hero also opens its levels; a tap that places one leaves them open.
-        if (id && (!picked || picked === id)) showLevels(picked === id ? null : byId.get(id));
-        if (picked && picked === id) picked = null;
-        else if (picked && to) { move(picked, to); return; }
-        else if (picked && placeOf(picked)) {   // a hero from the list takes the place, anything else empties it
-            if (id) move(id, placeOf(picked)); else move(picked, null);
+        if (!b) return;
+        const id = Number(b.dataset.hero) || 0;
+        const to = b.dataset.place ? b.dataset.place.split(',').map(Number) : null;
+        const twice = id && id === tapped.id && e.timeStamp - tapped.at < DOUBLE_TAP;
+        tapped = { id, at: e.timeStamp };
+        if (to && twice) {
+            move(id, null);
+            place = to;         // the next hero tapped goes here
+            showLevels(null);
+        } else if (to && id) {
+            picked = id;
+            place = null;
+            showLevels(byId.get(id));
+        } else if (to) {
+            if (picked && !placeOf(picked)) { move(picked, to); return; }
+            picked = null;
+            place = String(place) === String(to) ? null : to;
+        } else if (place) {
+            showLevels(byId.get(id), false);
+            move(id, place);
             return;
+        } else {
+            picked = picked === id ? null : id;
+            showLevels(picked && byId.get(id));
         }
-        else picked = id || null;
         draw();
     });
 
-    // Dragging is for the mouse; on a phone the same gesture scrolls, so there one taps.
+    // A mouse drags at once. A finger has to rest on the hero first, or the page scrolls.
+    let ghost = null;
+    box.addEventListener('touchmove', e => { if (ghost) e.preventDefault(); }, { passive: false });
+    box.addEventListener('contextmenu', e => { if (ghost) e.preventDefault(); });
     box.addEventListener('pointerdown', e => {
         dragged = false;
         const b = e.target.closest('[data-hero]');
-        if (!b || e.pointerType !== 'mouse' || e.button !== 0) return;
+        if (!b || !e.isPrimary || e.button !== 0) return;
         const id = Number(b.dataset.hero);
-        let ghost = null;
+        const mouse = e.pointerType === 'mouse';
+        const lift = ev => {
+            ghost = face(byId.get(id));
+            ghost.classList.add('hero-ghost');
+            document.body.append(ghost);
+            b.classList.add('dragging');
+            follow(ev);
+        };
         const follow = ev => {
-            if (!ghost) {
-                if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 5) return;
-                ghost = face(byId.get(id));
-                ghost.classList.add('hero-ghost');
-                document.body.append(ghost);
-                b.classList.add('dragging');
+            if (ghost) {
+                ghost.style.left = `${ev.clientX}px`;
+                ghost.style.top = `${ev.clientY}px`;
+            } else if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) >= (mouse ? 5 : 10)) {
+                if (mouse) lift(ev); else stop(ev);
             }
-            ghost.style.left = `${ev.clientX}px`;
-            ghost.style.top = `${ev.clientY}px`;
         };
         const stop = ev => {
+            clearTimeout(hold);
             document.removeEventListener('pointermove', follow);
             document.removeEventListener('pointerup', stop);
             document.removeEventListener('pointercancel', stop);
             if (!ghost) return;
             ghost.remove();
+            ghost = null;
             b.classList.remove('dragging');
             dragged = true;
-            setTimeout(() => { dragged = false; });    // no click follows a drop elsewhere
+            setTimeout(() => { dragged = false; }, 50);    // no click follows a drop elsewhere
             const to = ev.type === 'pointerup' ? targetAt(ev) : undefined;
             if (to !== undefined) move(id, to);
         };
-        e.preventDefault();
+        const hold = mouse ? 0 : setTimeout(() => lift(e), TOUCH_HOLD);
+        if (mouse) e.preventDefault();
         document.addEventListener('pointermove', follow);
         document.addEventListener('pointerup', stop);
         document.addEventListener('pointercancel', stop);
@@ -290,72 +309,116 @@ function face(h) {
     return f;
 }
 
-// ---- Weapon and skill levels per hero ----
+// ---- Weapon, skill and equipment levels per hero ----
 
-let heroLevels = null;  // hero id -> {weapon, skills}; null until the hero list is there
+let heroLevels = null;  // hero id -> the server's heroLevel; null until the hero list is there
 const SKILL_MAX = -1;   // the game shows "Max" instead of a number
 const SKILL_LIMIT = 40;
+const SKILL_OPTIONS = [['–', 0], ['Max', SKILL_MAX], ...Array.from({ length: SKILL_LIMIT }, (_, i) => [SKILL_LIMIT - i, SKILL_LIMIT - i])];
+const STAR_OPTIONS = [0, 1, 2, 3, 4, 5].map(n => ['★'.repeat(n) + '☆'.repeat(5 - n), n]);
 // Top left, top right, bottom left, bottom right, as on the game's skill screen.
 const HERO_SKILLS = [['Auto attack', 'crosshair'], ['Combat skill', 'bolt'], ['Passive', 'shield'], ['Skill 4', 'helmet']];
 
-// Returns the function that shows one hero's card (null = none). Unticking the box only
-// hides it; the levels stay.
+const HERO_GEAR = [['Gun', 'focus-2'], ['Armor', 'shirt'], ['Data chip', 'cpu'], ['Radar', 'radar-2']];
+const HERO_TABS = ['Skills', 'Equipment', 'Weapon'];
+
+// Returns the function that shows one hero's card (null = none; scroll = bring it into
+// view). Unticking the box only hides it; the levels stay.
 function startHeroLevels(box, current) {
-    const levels = heroLevels = new Map(Object.entries(current || {}).map(([id, l]) => [Number(id), { weapon: l.weapon, skills: [...l.skills] }]));
+    const levels = heroLevels = new Map(Object.entries(current || {}).map(([id, l]) => [Number(id), structuredClone(l)]));
     let hero = null;
+    let tab = HERO_TABS[0];
+    let scrolling = 0;
     let open = levels.size > 0;     // opt-in: whoever has no levels yet sees only the checkbox
 
-    // Laid out as the game's skill screen: the hero in the middle, a skill in each corner.
+    // Laid out as the game's screens of a hero: the hero in the middle, a skill or a piece
+    // of equipment in each corner; the weapon's modules stand in a row below.
     function levelCard(h) {
-        const l = levels.get(h.id) || { weapon: 0, skills: [0, 0, 0, 0] };
+        const l = levels.get(h.id) || { weapon: 0, skills: [0, 0, 0, 0], modules: [0, 0, 0], gear: [0, 0, 0, 0], stars: [0, 0, 0, 0] };
         const store = () => levels.set(h.id, l);
+        const label = (el, text) => { el.setAttribute('aria-label', `${h.name}: ${text}`); return el; };
+
+        function number(value, text, set) {
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.className = 'form-input';
+            input.min = '0';
+            input.max = '100';
+            input.step = '1';
+            input.placeholder = '–';
+            input.value = value || '';
+            input.addEventListener('input', () => { set(parseInt(input.value, 10) || 0); store(); });
+            return label(input, text);
+        }
+        function choice(options, value, text, set) {
+            const s = document.createElement('select');
+            s.className = 'form-input';
+            options.forEach(([t, v]) => s.add(new Option(t, v)));
+            s.value = value;
+            s.addEventListener('change', () => { set(Number(s.value)); store(); });
+            return label(s, text);
+        }
+        function corner([text, icon], ...fields) {
+            const box = document.createElement('div');
+            box.className = 'hero-corner';
+            const tile = document.createElement('span');
+            tile.className = 'hero-corner-icon';
+            tile.append(svgIcon(icon, 24));
+            const caption = document.createElement('span');
+            caption.className = 'hero-corner-label';
+            caption.textContent = text;
+            box.append(tile, ...fields, caption);
+            return box;
+        }
+
+        const views = {
+            Skills: () => HERO_SKILLS.map((skill, i) => {
+                const c = corner(skill, choice(SKILL_OPTIONS, l.skills[i], I18n.t(skill[0]), v => { l.skills[i] = v; }));
+                // The names are the game's German ones; other languages show the kind of skill.
+                if (I18n.lang === 'de' && h.skills[i]) {
+                    noTranslate(c.lastChild).textContent = h.skills[i];
+                    c.title = I18n.t(skill[0]);
+                }
+                return c;
+            }),
+            Equipment: () => HERO_GEAR.map((piece, i) => corner(piece,
+                number(l.gear[i], I18n.t(piece[0]), v => { l.gear[i] = v; }),
+                choice(STAR_OPTIONS, l.stars[i], `${I18n.t(piece[0])}, ${I18n.t('Stars')}`, v => { l.stars[i] = v; }))),
+            Weapon: () => {
+                const row = document.createElement('div');
+                row.className = 'hero-weapon';
+                const field = (text, input) => {
+                    const f = document.createElement('label');
+                    const caption = document.createElement('span');
+                    caption.textContent = text;
+                    f.append(caption, input);
+                    return f;
+                };
+                row.append(field('Weapon level', number(l.weapon, I18n.t('Weapon level'), v => { l.weapon = v; })),
+                    ...l.modules.map((m, i) => field(`Module ${i + 1}`, number(m, I18n.t(`Module ${i + 1}`), v => { l.modules[i] = v; }))));
+                return [row];
+            },
+        };
+
         const card = document.createElement('div');
         card.className = 'hero-level-card';
         card.dataset.levels = h.id;
         const name = document.createElement('strong');
         name.className = 'hero-level-name';
         name.textContent = h.name;
-
-        const weapon = document.createElement('label');
-        weapon.className = 'hero-level-weapon';
-        const weaponText = document.createElement('span');
-        weaponText.textContent = 'Weapon';
-        const input = document.createElement('input');
-        input.type = 'number';
-        input.className = 'form-input';
-        input.min = '0';
-        input.max = '100';
-        input.step = '1';
-        input.placeholder = '–';
-        input.value = l.weapon || '';
-        input.setAttribute('aria-label', `${h.name}: ${I18n.t('Weapon')}`);
-        input.addEventListener('input', () => { l.weapon = parseInt(input.value, 10) || 0; store(); });
-        weapon.append(weaponText, input);
-
-        const skills = HERO_SKILLS.map(([label, icon], i) => {
-            const box = document.createElement('label');
-            box.className = 'hero-skill';
-            box.title = I18n.t(label);
-            const tile = document.createElement('span');
-            tile.className = 'hero-skill-icon';
-            tile.append(svgIcon(icon, 24));
-            const s = document.createElement('select');
-            s.className = 'form-input';
-            s.add(new Option('–', 0));
-            s.add(new Option('Max', SKILL_MAX));
-            for (let n = SKILL_LIMIT; n > 0; n--) s.add(new Option(n, n));
-            s.value = l.skills[i];
-            s.setAttribute('aria-label', `${h.name}: ${I18n.t(label)}`);
-            s.addEventListener('change', () => { l.skills[i] = Number(s.value); store(); });
-            const text = document.createElement('span');
-            text.className = 'hero-skill-label';
-            text.textContent = label;
-            // The names are the game's German ones; other languages show the kind of skill.
-            if (I18n.lang === 'de' && h.skills[i]) noTranslate(text).textContent = h.skills[i];
-            box.append(tile, s, text);
-            return box;
-        });
-        card.append(noTranslate(name), noTranslate(face(h)), ...skills, weapon);
+        const tabs = document.createElement('div');
+        tabs.className = 'hero-level-tabs';
+        tabs.append(...HERO_TABS.map(t => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'filter-chip';
+            b.classList.toggle('active', t === tab);
+            b.setAttribute('aria-pressed', t === tab);
+            b.textContent = t;
+            b.addEventListener('click', () => { tab = t; draw(); });
+            return b;
+        }));
+        card.append(noTranslate(name), tabs, noTranslate(face(h)), ...views[tab]());
         return card;
     }
 
@@ -367,21 +430,24 @@ function startHeroLevels(box, current) {
     toggle.checked = open;
     toggle.addEventListener('change', () => { open = toggle.checked; draw(); });
     const caption = document.createElement('span');
-    caption.textContent = 'Enter weapons and skills';
+    caption.textContent = 'Enter skills, equipment and weapons';
     title.append(toggle, caption);
 
     function draw() {
         const hint = document.createElement('p');
         hint.className = 'lineup-hint';
-        hint.textContent = hero ? 'Choose Max where the game shows Max.' : 'Tap a hero to see and enter its weapon and skill levels.';
+        hint.textContent = !hero ? 'Tap a hero to see and enter its skills, equipment and weapon.'
+            : tab === 'Skills' ? 'Choose Max where the game shows Max.' : 'Enter the levels the game shows.';
         box.replaceChildren(title, ...(open ? [hint] : []), ...(open && hero ? [levelCard(hero)] : []));
     }
     draw();
-    return h => {
+    return (h, scroll = true) => {
         hero = h;
         draw();
-        // On a phone the lineup is a screen away from the card.
-        if (h && open) box.lastChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        // On a phone the lineup is a screen away from the card. Not before a second tap could
+        // have come: the hero must not slide away from under the finger.
+        clearTimeout(scrolling);
+        if (h && open && scroll) scrolling = setTimeout(() => box.lastChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), DOUBLE_TAP);
     };
 }
 

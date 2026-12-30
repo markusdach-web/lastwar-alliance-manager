@@ -12,13 +12,17 @@ import (
 const (
 	heroSkillMax    = -1  // the game shows "Max" instead of a number
 	heroSkillLimit  = 40  // the highest cap the game shows; an exclusive weapon raises it from 30
-	heroWeaponLimit = 100 // only against typing errors
+	heroWeaponLimit = 100 // weapon, modules and equipment: only against typing errors
+	heroStarLimit   = 5
 )
 
 // heroLevel is how far one of a member's heroes is; 0 = not entered.
 type heroLevel struct {
-	Weapon int    `json:"weapon"` // the exclusive weapon
-	Skills [4]int `json:"skills"` // in the game's order; heroSkillMax = "Max"
+	Weapon  int    `json:"weapon"`  // the exclusive weapon
+	Skills  [4]int `json:"skills"`  // in the game's order; heroSkillMax = "Max"
+	Modules [3]int `json:"modules"` // the exclusive weapon's three modules
+	Gear    [4]int `json:"gear"`    // equipment levels: gun, armor, data chip, radar
+	Stars   [4]int `json:"stars"`   // the stars of each piece
 }
 
 func (l heroLevel) String() string {
@@ -35,15 +39,40 @@ func (l heroLevel) String() string {
 	for _, s := range l.Skills {
 		skills = append(skills, show(s))
 	}
-	return "weapon " + show(l.Weapon) + ", skills " + strings.Join(skills, "/")
+	out := "weapon " + show(l.Weapon) + ", skills " + strings.Join(skills, "/")
+	if l.Modules != [3]int{} {
+		out += fmt.Sprintf(", modules %d/%d/%d", l.Modules[0], l.Modules[1], l.Modules[2])
+	}
+	if l.Gear != [4]int{} || l.Stars != [4]int{} {
+		var gear []string
+		for i, g := range l.Gear {
+			gear = append(gear, fmt.Sprintf("%s★%d", show(g), l.Stars[i]))
+		}
+		out += ", equipment " + strings.Join(gear, "/")
+	}
+	return out
 }
 
 // heroLevels holds a member's heroes by hero id.
 type heroLevels map[int]heroLevel
 
+const heroLevelColumns = `weapon, skill1, skill2, skill3, skill4, module1, module2, module3,
+	gear1, gear2, gear3, gear4, stars1, stars2, stars3, stars4`
+
+// values points at every number, in the order of heroLevelColumns.
+func (l *heroLevel) values() []any {
+	out := []any{&l.Weapon}
+	for _, group := range [][]int{l.Skills[:], l.Modules[:], l.Gear[:], l.Stars[:]} {
+		for i := range group {
+			out = append(out, &group[i])
+		}
+	}
+	return out
+}
+
 // memberHeroLevels returns every member's hero levels.
 func memberHeroLevels() (map[int]heroLevels, error) {
-	rows, err := db.Query(`SELECT member_id, hero_id, weapon, skill1, skill2, skill3, skill4 FROM member_hero_levels`)
+	rows, err := db.Query(`SELECT member_id, hero_id, ` + heroLevelColumns + ` FROM member_hero_levels`)
 	if err != nil {
 		return nil, err
 	}
@@ -52,7 +81,7 @@ func memberHeroLevels() (map[int]heroLevels, error) {
 	for rows.Next() {
 		var member, hero int
 		var l heroLevel
-		if err := rows.Scan(&member, &hero, &l.Weapon, &l.Skills[0], &l.Skills[1], &l.Skills[2], &l.Skills[3]); err != nil {
+		if err := rows.Scan(append([]any{&member, &hero}, l.values()...)...); err != nil {
 			return nil, err
 		}
 		if out[member] == nil {
@@ -78,6 +107,16 @@ func (levels heroLevels) problem(names map[int]string) string {
 				return fmt.Sprintf("%s: a skill level must be 1 to %d or Max", names[id], heroSkillLimit)
 			}
 		}
+		for _, v := range slices.Concat(l.Modules[:], l.Gear[:]) {
+			if v < 0 || v > heroWeaponLimit {
+				return fmt.Sprintf("%s: a level must be 0 to %d", names[id], heroWeaponLimit)
+			}
+		}
+		for _, v := range l.Stars {
+			if v < 0 || v > heroStarLimit {
+				return fmt.Sprintf("%s: a piece of equipment has 0 to %d stars", names[id], heroStarLimit)
+			}
+		}
 	}
 	return ""
 }
@@ -94,8 +133,8 @@ func writeHeroLevels(tx *sql.Tx, memberID int, levels, old heroLevels, names map
 		if l == (heroLevel{}) {
 			_, err = tx.Exec(`DELETE FROM member_hero_levels WHERE member_id = ? AND hero_id = ?`, memberID, id)
 		} else {
-			_, err = tx.Exec(`INSERT OR REPLACE INTO member_hero_levels (member_id, hero_id, weapon, skill1, skill2, skill3, skill4)
-				VALUES (?, ?, ?, ?, ?, ?, ?)`, memberID, id, l.Weapon, l.Skills[0], l.Skills[1], l.Skills[2], l.Skills[3])
+			_, err = tx.Exec(`INSERT OR REPLACE INTO member_hero_levels (member_id, hero_id, `+heroLevelColumns+`)
+				VALUES (?, ?`+strings.Repeat(", ?", len(l.values()))+`)`, append([]any{memberID, id}, l.values()...)...)
 		}
 		if err != nil {
 			return nil, err
