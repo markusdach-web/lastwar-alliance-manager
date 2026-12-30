@@ -4839,7 +4839,7 @@ window.I18N_TEXTS = {
     "heroes missing": "eroi mancanti",
     "no lineup": "nessuna formazione",
     "Take out": "Togli",
-    "Weapons and skills": "Armi e abilità",
+    "Enter weapons and skills": "Inserisci armi e abilità",
     "Level of the exclusive weapon and of the four skills, in the order the game shows them. Choose Max where the game shows Max.": "Livello dell'arma esclusiva e delle quattro abilità, nell'ordine del gioco. Scegli Max dove il gioco mostra Max.",
     "Hero": "Eroe",
     "Weapon": "Arma",

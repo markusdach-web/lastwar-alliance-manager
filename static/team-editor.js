@@ -296,10 +296,11 @@ const SKILL_MAX = -1;   // the game shows "Max" instead of a number
 const SKILL_LIMIT = 40;
 
 // Returns the function that draws the table: a row for every hero in the lineup, with
-// levels, or added by hand.
+// levels, or added by hand. Unticking the box only hides the table; the levels stay.
 function startHeroLevels(box, current) {
     const levels = heroLevels = new Map(Object.entries(current || {}).map(([id, l]) => [Number(id), { weapon: l.weapon, skills: [...l.skills] }]));
     const added = new Set(levels.keys());
+    let open = levels.size > 0;     // opt-in: whoever has no levels yet sees only the checkbox
 
     function levelRow(h) {
         const l = levels.get(h.id) || { weapon: 0, skills: [0, 0, 0, 0] };
@@ -340,9 +341,18 @@ function startHeroLevels(box, current) {
     return function draw(list) {
         const inLineup = new Set(lineup.flat());
         const shown = list.filter(h => inLineup.has(h.id) || added.has(h.id));
-        const title = document.createElement('p');
-        title.className = 'lineup-title';
-        title.textContent = 'Weapons and skills';
+        const title = document.createElement('label');
+        title.className = 'lineup-title checkbox-label';
+        const toggle = document.createElement('input');
+        toggle.type = 'checkbox';
+        toggle.className = 'hero-levels-toggle';
+        toggle.checked = open;
+        toggle.addEventListener('change', () => { open = toggle.checked; body.hidden = !open; });
+        const caption = document.createElement('span');
+        caption.textContent = 'Enter weapons and skills';
+        title.append(toggle, caption);
+        const body = document.createElement('div');
+        body.hidden = !open;
         const hint = document.createElement('p');
         hint.className = 'lineup-hint';
         hint.textContent = 'Level of the exclusive weapon and of the four skills, in the order the game shows them. Choose Max where the game shows Max.';
@@ -362,7 +372,8 @@ function startHeroLevels(box, current) {
             more.add(noTranslate(o));
         });
         more.addEventListener('change', () => { added.add(Number(more.value)); draw(list); });
-        box.replaceChildren(title, hint, ...(shown.length ? [head, ...shown.map(levelRow)] : []), ...(more.length > 1 ? [more] : []));
+        body.append(hint, ...(shown.length ? [head, ...shown.map(levelRow)] : []), ...(more.length > 1 ? [more] : []));
+        box.replaceChildren(title, body);
     };
 }
 
