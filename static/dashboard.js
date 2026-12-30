@@ -408,7 +408,7 @@ const LASTINTEL_SERVER = 'https://lastintel.io/warzones/';
 
 // An instant as weekday, date and time on the reader's clock.
 function localMoment(ms) {
-    return new Date(ms).toLocaleString(I18n.lang === 'de' ? 'de-DE' : undefined,
+    return new Date(ms).toLocaleString(I18n.locale,
         { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 

@@ -33,7 +33,7 @@
     const parse = iso => new Date(iso + 'T12:00:00Z');
     const iso = d => d.toISOString().slice(0, 10);
     const addDays = (s, n) => { const d = parse(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
-    const dateText = s => parse(s).toLocaleDateString(I18n.lang === 'de' ? 'de-DE' : undefined,
+    const dateText = s => parse(s).toLocaleDateString(I18n.locale,
         { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
 
     // ISO 8601: a week belongs to the year its Thursday is in.

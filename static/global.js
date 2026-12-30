@@ -238,7 +238,7 @@ window.seasonSelectValue = (sel) => {
     const NS = 'amPref:';
     const PREF_DEFAULTS = {
         memberSinceDisplay: 'days', // 'days' (in-alliance days) | 'date' (join date)
-        language: 'de',             // 'de' | 'en': the interface language (i18n.js reads it before this loads)
+        language: 'de',             // 'de' | 'en' | 'fr' | 'it': the interface language (i18n-lang.js reads it before this loads)
         numberSuffixes: 'short',    // 'short' (K/M/B) | 'metric' (K/M/G, as the game prints billions)
         exportSettings: '{}',       // JSON per export key: { numbers: 'raw'|'shown', exclude: [colKey] } (table-utils.js)
         growthWindowShort: '7',     // Tracking's short power-growth window, days (1–365)
@@ -495,13 +495,13 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Language: i18n.js reads the choice while the page loads, so a change reloads the page.
+    // Language: i18n-lang.js reads the choice while the page loads, so a change reloads the page.
     document.querySelectorAll('.language-option').forEach(option => {
-        option.classList.toggle('active', option.dataset.language === UserPrefs.get('language'));
+        option.classList.toggle('active', option.dataset.language === I18n.lang);
         option.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            if (option.dataset.language === UserPrefs.get('language')) return;
+            if (option.dataset.language === I18n.lang) return;
             UserPrefs.set('language', option.dataset.language);
             window.location.reload();
         });

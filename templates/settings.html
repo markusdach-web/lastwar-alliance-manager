@@ -38,6 +38,12 @@
                             <span class="help-text">Short tag shown beside the app subtitle (e.g. [WARMC] · Alliance Manager). Leave blank to hide.</span>
                         </div>
                         <div class="form-group">
+                            <label for="alliance-logo">Logo:</label>
+                            <input type="file" id="alliance-logo" class="form-input" accept="image/png,image/jpeg,image/webp">
+                            <span class="help-text">Shown top left on every page. Saved at once.</span>
+                            <button type="button" id="alliance-logo-remove" class="btn btn-secondary btn-sm"{{if not .AllianceLogo}} style="display:none"{{end}}>Remove logo</button>
+                        </div>
+                        <div class="form-group">
                             <label for="our-server-id">Our Server Number:</label>
                             <input type="number" id="our-server-id" class="form-input" min="1" placeholder="e.g. 1712">
                             <span class="help-text">The game server your alliance plays on. Powers the NAP tab on the Allies page, and defaults the server filter when searching for external alliances.</span>

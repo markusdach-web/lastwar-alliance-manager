@@ -116,8 +116,8 @@ func getPageData(r *http.Request, title, activePage string) PageData {
 	var allianceName, allianceTag string
 	var ourServerID int
 	db.QueryRow(
-		"SELECT COALESCE(alliance_name, ''), COALESCE(alliance_tag, ''), COALESCE(our_server_id, 0) FROM settings WHERE id = 1",
-	).Scan(&allianceName, &allianceTag, &ourServerID)
+		"SELECT COALESCE(alliance_name, ''), COALESCE(alliance_tag, ''), COALESCE(our_server_id, 0), COALESCE((SELECT hash FROM alliance_logo), '') FROM settings WHERE id = 1",
+	).Scan(&allianceName, &allianceTag, &ourServerID, &data.AllianceLogo)
 	data.AllianceName = allianceName
 	data.AllianceTag = allianceTag
 	data.OurServerID = ourServerID
@@ -748,6 +748,8 @@ func buildRouter() *mux.Router {
 	router.HandleFunc("/api/permissions", authMiddleware(requirePermission("manage_settings", getPermissionsMatrix))).Methods("GET")
 	router.HandleFunc("/api/permissions", authMiddleware(requirePermission("manage_settings", updatePermissionsMatrix))).Methods("PUT")
 	router.HandleFunc("/api/permissions/schema", authMiddleware(requirePermission("manage_settings", getPermissionsSchema))).Methods("GET")
+	router.HandleFunc("/api/alliance-logo", authMiddleware(getAllianceLogo)).Methods("GET")
+	router.HandleFunc("/api/alliance-logo", demoBlock(authMiddleware(requirePermission("manage_settings", saveAllianceLogo)))).Methods("PUT")
 	router.HandleFunc("/api/settings", authMiddleware(getSettings)).Methods("GET")
 	router.HandleFunc("/api/settings", authMiddleware(requirePermission("manage_settings", updateSettings))).Methods("PUT")
 

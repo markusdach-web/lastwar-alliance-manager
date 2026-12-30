@@ -1,8 +1,8 @@
 // German for the app's own texts, read by i18n.js: English → German, one entry per line.
 // Keys are the English text without leading symbols and trailing punctuation; {0}, {1} stand
-// for whatever the page fills in. Add a line here when a page gains a new text; a missing
-// line shows the English.
-window.I18N_DE = {
+// for whatever the page fills in. Add a line here, in i18n-fr.js and in i18n-it.js when a page
+// gains a new text; a missing line shows the English.
+window.I18N_TEXTS = {
     "Found online": "Online gefunden",
     "No matches on server {0}": "Keine Treffer auf Server {0}",
     "Values from lastintel.io": "Werte von lastintel.io",
@@ -4993,4 +4993,7 @@ window.I18N_DE = {
     "Open the tip jar": "Zur Kaffeekasse",
     "The link opens the payment provider's page. This website sees no payment details.": "Der Link öffnet die Seite des Zahlungsanbieters. Diese Webseite sieht keine Zahlungsdaten.",
     "What is new on this website": "Was auf dieser Webseite neu ist",
+    "Shown top left on every page. Saved at once.": "Steht oben links auf jeder Seite. Wird sofort gespeichert.",
+    "Remove logo": "Logo entfernen",
+    "The logo could not be saved.": "Das Logo konnte nicht gespeichert werden.",
 };

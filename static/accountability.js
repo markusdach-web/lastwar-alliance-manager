@@ -122,7 +122,7 @@ function applyVSWeekNotes(ctx) {
 // "2026-10-06" → "6 Oct", for naming a donation week in prose.
 function shortWeek(date) {
     const [y, m, d] = date.split('-').map(Number);
-    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(I18n.lang === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(I18n.locale || 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
 // The donation strikes to file, as the server built them: one per member and judged week

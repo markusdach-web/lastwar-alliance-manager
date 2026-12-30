@@ -1483,3 +1483,33 @@ function initStarredMissions() {
 
     loadStarredServers();
 }
+
+// The logo is saved the moment it is picked, scaled down to what the sidebar needs.
+(() => {
+    const file = document.getElementById('alliance-logo');
+    const remove = document.getElementById('alliance-logo-remove');
+    if (!file || !remove) return;
+    const send = async (body) => {
+        try {
+            const res = await fetch('/api/alliance-logo', { method: 'PUT', body });
+            if (!res.ok) throw new Error(await res.text());
+            window.location.reload();
+        } catch (e) {
+            showToast(e.message || 'The logo could not be saved.', 'error');
+        }
+    };
+    file.addEventListener('change', async () => {
+        if (!file.files[0]) return;
+        try {
+            const img = await createImageBitmap(file.files[0]);
+            const size = 128, k = size / Math.max(img.width, img.height);
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = size;
+            canvas.getContext('2d').drawImage(img, (size - img.width * k) / 2, (size - img.height * k) / 2, img.width * k, img.height * k);
+            canvas.toBlob(send, 'image/png');
+        } catch (_) {
+            showToast('This picture cannot be read.', 'error');
+        }
+    });
+    remove.addEventListener('click', () => send(''));
+})();

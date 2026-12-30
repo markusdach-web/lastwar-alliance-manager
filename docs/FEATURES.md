@@ -44,7 +44,8 @@ and operations, see [DEPLOYMENT.md](DEPLOYMENT.md) and [QUICKSTART.md](QUICKSTAR
 - **Alliance Identity**: Configure a custom Alliance Name, Tag, and Server Number in Settings. The name replaces the generic "Alliance" label in the sidebar brand and mobile header; the tag (e.g. `[WARMC]`) appears in the subtitle beside "Alliance Manager". The server number powers the NAP tab on the Allies page and pre-fills the server filter when searching for external alliances. All fields are optional — leave blank to keep the defaults.
 - **Search on every page**: The box at the top right finds members (aliases included), menu areas with their tabs, and wiki pages, and can filter the list on the page you are on. It offers only what the user may open.
 - **Theme Switcher**: Each user can independently set the app theme to **Light**, **Dark**, or **Auto** (follows the OS preference). The selection persists across sessions via `localStorage`. Accessible from the gear icon in the sidebar user row or the More sheet on mobile.
-- **German Interface**: The whole app — pages, dialogs, messages, dates, table headings — is shown in German by default. **Language** in the user menu switches between German and English, per browser. Names, notes and mails stay as they were written, and CSV/XLSX exports keep their English headings, so an exported list can be imported again.
+- **Alliance Logo**: Settings → Alliance Identity takes a picture that replaces the shield at the top left of every page (`manage_settings`).
+- **Four Languages**: The whole app — pages, dialogs, messages, dates, table headings — is available in German, English, French and Italian. **Language** in the user menu switches, per browser; until someone chooses, a French or Italian browser gets its own language and everybody else German. Names, notes and mails stay as they were written, and CSV/XLSX exports keep their English headings, so an exported list can be imported again.
 - **Unified Navigation Theme**: The Admin nav item uses a purple tint (token-based, dark-mode safe) instead of the primary gradient, reducing visual competition with the active page indicator.
 - **Sidebar Navigation**: On desktop (≥769 px) a persistent sidebar replaces the old top bar, providing always-visible navigation without a hamburger. On mobile a fixed bottom tab bar gives one-tap access to the five most-used pages; a "More" sheet slides up for the full nav.
 - **Rank Badges**: R4–R1 rank badges use semantic color tokens (danger/info/success/muted) that adapt to light and dark mode. R5 retains its gold "prestige" color.
@@ -163,7 +164,7 @@ The **Duel League** tab of the VS Hub page tracks alliance-vs-alliance Duel Leag
 
 ### 🆕 Changelog
 
-* **Changelog:** A page listing what changed on the website, newest first, in German and English, with a link to each page the reader may open. Everyone who can see the alliance (`view_alliance`) can read it.
+* **Changelog:** A page listing what changed on the website, newest first, in German, English, French and Italian, with a link to each page the reader may open. Everyone who can see the alliance (`view_alliance`) can read it.
 
 ### ☕ Tip Jar
 

@@ -307,7 +307,7 @@
     const NUMERAL = /^[+-]?(?:0|[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d*)(?:\.\d+)?$/;
     const NULL_GLYPH = '—';
 
-    // The text as the page wrote it, not its German rendering (i18n.js): column names and cells
+    // The text as the page wrote it, not its translation (i18n.js): column names and cells
     // of an export stay the ones the imports read back, whatever language is on screen.
     const sourceText = el => (window.I18n ? window.I18n.source(el) : el.textContent);
     const colKey = th => (th.dataset.exportKey || sourceText(th).trim());

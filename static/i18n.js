@@ -1,10 +1,10 @@
-// German interface.
+// The interface in German, French and Italian.
 //
-// Pages are written in English. For a reader whose language is German (the default; the
-// Language options in the user menu change it, per browser) this module replaces the app's own
-// texts as they reach the page: it looks each text node and each placeholder / title /
-// aria-label up in i18n-de.js, before the browser paints. Page code keeps building English and
-// needs no changes. A text the dictionary lacks stays English.
+// Pages are written in English. For a reader of another language (i18n-lang.js picks it) this
+// module replaces the app's own texts as they reach the page: it looks each text node and each
+// placeholder / title / aria-label up in that language's dictionary (i18n-de.js, i18n-fr.js,
+// i18n-it.js), before the browser paints. Page code keeps building English and needs no
+// changes. A text the dictionary lacks stays English.
 //
 // Loaded in <head>, before anything else that draws. What it never touches: form values,
 // member-written prose under .tl-text, an element that itself carries translate="no", and
@@ -12,9 +12,33 @@
 (function () {
     'use strict';
 
-    const PREF = 'amPref:language';   // UserPrefs' key; read here because global.js loads later
-    let lang = 'de';
-    try { lang = localStorage.getItem(PREF) === 'en' ? 'en' : 'de'; } catch (_) { /* storage unavailable */ }
+    // How each language writes a date. `own` recognises one the browser already formatted.
+    const DATES = {
+        de: {
+            locale: 'de-DE', dot: '.', comma: ',',
+            days: { Sun: 'So', Mon: 'Mo', Tue: 'Di', Wed: 'Mi', Thu: 'Do', Fri: 'Fr', Sat: 'Sa' },
+            months: { Jan: 'Jan.', Feb: 'Feb.', Mar: 'März', Apr: 'Apr.', May: 'Mai', Jun: 'Juni',
+                Jul: 'Juli', Aug: 'Aug.', Sep: 'Sept.', Oct: 'Okt.', Nov: 'Nov.', Dec: 'Dez.' },
+            own: /^(?:[A-Za-z]+[.,]{1,2} )?\d{1,2}\. [A-Za-zä]+\.?(?: \d{4})?$/,
+        },
+        fr: {
+            locale: 'fr-FR', dot: '', comma: '',
+            days: { Sun: 'dim.', Mon: 'lun.', Tue: 'mar.', Wed: 'mer.', Thu: 'jeu.', Fri: 'ven.', Sat: 'sam.' },
+            months: { Jan: 'janv.', Feb: 'févr.', Mar: 'mars', Apr: 'avr.', May: 'mai', Jun: 'juin',
+                Jul: 'juil.', Aug: 'août', Sep: 'sept.', Oct: 'oct.', Nov: 'nov.', Dec: 'déc.' },
+            own: /^(?:[a-z]{3,8}\.? )?\d{1,2}(?:er)? [a-zéû]+\.?(?: \d{4})?$/,
+        },
+        it: {
+            locale: 'it-IT', dot: '', comma: '',
+            days: { Sun: 'dom', Mon: 'lun', Tue: 'mar', Wed: 'mer', Thu: 'gio', Fri: 'ven', Sat: 'sab' },
+            months: { Jan: 'gen', Feb: 'feb', Mar: 'mar', Apr: 'apr', May: 'mag', Jun: 'giu',
+                Jul: 'lug', Aug: 'ago', Sep: 'set', Oct: 'ott', Nov: 'nov', Dec: 'dic' },
+            own: /^(?:[a-zì]{3,9} )?\d{1,2} [a-z]+(?: \d{4})?$/,
+        },
+    };
+    const lang = window.I18N_LANG || 'en';
+    const texts = window.I18N_TEXTS;
+    const L = DATES[lang];
 
     const originals = new WeakMap();  // text node → { src, out }
     const attrOriginals = new WeakMap();
@@ -30,14 +54,14 @@
         return s;
     }
 
-    window.I18n = { lang, t: s => s, source };
-    if (lang !== 'de' || !window.I18N_DE) return;
-    document.documentElement.lang = 'de';
+    window.I18n = { lang, locale: L && L.locale, t: s => s, source };
+    if (!L || !texts) return;
+    document.documentElement.lang = lang;
 
     // Dates the page formats in "the browser's language" follow the app's language instead.
     ['toLocaleDateString', 'toLocaleTimeString', 'toLocaleString'].forEach(fn => {
         const native = Date.prototype[fn];
-        Date.prototype[fn] = function (locales, opts) { return native.call(this, locales || 'de-DE', opts); };
+        Date.prototype[fn] = function (locales, opts) { return native.call(this, locales || L.locale, opts); };
     });
 
     // ---- Lookup ----
@@ -45,9 +69,9 @@
     const exact = new Map();
     const patterns = [];
     const HOLE = /\{\d+\}/g;
-    Object.keys(window.I18N_DE).forEach(k => {
-        const de = window.I18N_DE[k];
-        exact.set(k, de);
+    Object.keys(texts).forEach(k => {
+        const own = texts[k];
+        exact.set(k, own);
         if (!/\{\d+\}/.test(k)) return;
         const parts = k.split(HOLE);
         const letters = parts.join('').replace(/[^A-Za-z]/g, '').length;
@@ -56,35 +80,32 @@
             literal: parts.reduce((a, b) => (b.length > a.length ? b : a), ''),
             holes: k.match(HOLE).map(h => h.slice(1, -1)),
             re: new RegExp('^' + parts.map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.{0,120}?)') + '$'),
-            de,
+            own,
         });
     });
     patterns.sort((a, b) => b.letters - a.letters);   // the most specific wording wins
 
-    const DAYS = { Sun: 'So', Mon: 'Mo', Tue: 'Di', Wed: 'Mi', Thu: 'Do', Fri: 'Fr', Sat: 'Sa' };
-    const MONTHS = { Jan: 'Jan.', Feb: 'Feb.', Mar: 'März', Apr: 'Apr.', May: 'Mai', Jun: 'Juni',
-        Jul: 'Juli', Aug: 'Aug.', Sep: 'Sept.', Oct: 'Okt.', Nov: 'Nov.', Dec: 'Dez.' };
+    const DAYS = L.days, MONTHS = L.months;
     const M = '(' + Object.keys(MONTHS).join('|') + ')';
     const DATE = new RegExp('^(?:(' + Object.keys(DAYS).join('|') + '),? )?' + M + ' (\\d{1,2})(?:, (\\d{4}))?$');
     const DATE_RANGE = new RegExp('^' + M + ' (\\d{1,2})[–-](?:' + M + ' )?(\\d{1,2})(?:, (\\d{4}))?$');
 
     const WHEN = new RegExp('^(Today|Tomorrow|' + Object.keys(DAYS).join('|') + ')(?: ' + M + ' (\\d{1,2}))? (\\d{2}:\\d{2})$');
-    const GERMAN_DATE = /^(?:[A-Za-z]+[.,]{1,2} )?\d{1,2}\. [A-Za-zä]+\.?(?: \d{4})?$/;   // already formatted by the page
 
     function date(s) {
         let m = WHEN.exec(s);
-        if (m) return (DAYS[m[1]] || exact.get(m[1])) + (m[2] ? ' ' + m[3] + '. ' + MONTHS[m[2]] : '') + ' ' + m[4];
+        if (m) return (DAYS[m[1]] || exact.get(m[1])) + (m[2] ? ' ' + m[3] + L.dot + ' ' + MONTHS[m[2]] : '') + ' ' + m[4];
         m = DATE.exec(s);
-        if (m) return (m[1] ? DAYS[m[1]] + ', ' : '') + m[3] + '. ' + MONTHS[m[2]] + (m[4] ? ' ' + m[4] : '');
+        if (m) return (m[1] ? DAYS[m[1]] + L.comma + ' ' : '') + m[3] + L.dot + ' ' + MONTHS[m[2]] + (m[4] ? ' ' + m[4] : '');
         m = DATE_RANGE.exec(s);
-        if (m) return m[2] + '.' + (m[3] ? ' ' + MONTHS[m[1]] : '') + '–' + m[4] + '. ' + MONTHS[m[3] || m[1]] + (m[5] ? ' ' + m[5] : '');
+        if (m) return m[2] + L.dot + (m[3] ? ' ' + MONTHS[m[1]] : '') + '–' + m[4] + L.dot + ' ' + MONTHS[m[3] || m[1]] + (m[5] ? ' ' + m[5] : '');
         return null;
     }
 
     // A short wording ("{0} days") only counts when what fills it is plainly a value, so a
     // sentence or a name that happens to share a word is left alone.
     const VALUE = /^[\d.,+\-–−%KMBG\s/:#?]*$/;
-    const okHole = v => VALUE.test(v) || GERMAN_DATE.test(v) || exact.has(v) || date(v) !== null;
+    const okHole = v => VALUE.test(v) || L.own.test(v) || exact.has(v) || date(v) !== null;
 
     function byPattern(s, depth) {
         for (const p of patterns) {
@@ -95,7 +116,7 @@
             if (p.letters < 8 && !values.every(okHole)) continue;
             const byHole = {};
             p.holes.forEach((h, i) => { byHole[h] = values[i]; });
-            return p.de.replace(HOLE, h => {
+            return p.own.replace(HOLE, h => {
                 const v = byHole[h.slice(1, -1)];
                 return v === undefined ? '' : (phrase(v, true, depth + 1) || v);
             });
@@ -116,23 +137,24 @@
     function phrase(s, patternsToo, depth) {
         const lead = LEAD.exec(s)[0];
         const rest = s.slice(lead.length);
-        const tail = (TAIL.exec(rest) || [''])[0];
+        let tail = (TAIL.exec(rest) || [''])[0];
         const body = tail ? rest.slice(0, -tail.length) : rest;
+        if (lang === 'fr') tail = tail.replace(/^:/, '\u00a0:');   // French sets a space before a colon
         const key = body.replace(/\s+/g, ' ');
         if (!/[A-Za-z]{2}/.test(key)) return null;
-        let de = exact.get(key);
-        if (de === undefined) de = date(key);
-        if (de === null) de = withShortCode(key);
-        if (de === null && patternsToo && depth < 3) de = byPattern(key, depth);
-        return de === null || de === undefined ? null : lead + de + tail;
+        let own = exact.get(key);
+        if (own === undefined) own = date(key);
+        if (own === null) own = withShortCode(key);
+        if (own === null && patternsToo && depth < 3) own = byPattern(key, depth);
+        return own === null || own === undefined ? null : lead + own + tail;
     }
 
     function parts(s, sep, patternsToo) {
         let hit = false;
         const out = s.split(sep).map(p => {
-            const de = phrase(p, patternsToo, 0);
-            if (de !== null) hit = true;
-            return de === null ? p : de;
+            const own = phrase(p, patternsToo, 0);
+            if (own !== null) hit = true;
+            return own === null ? p : own;
         });
         return hit ? out.join(sep) : null;
     }
@@ -142,13 +164,13 @@
         if (s.length > 1500 || !/[A-Za-z]{2}/.test(s)) return null;
         const c = cache[patternsToo ? 1 : 0];
         if (c.has(s)) return c.get(s);
-        let de = phrase(s, patternsToo, 0);
-        if (de === null && s.includes(' · ')) de = parts(s, ' · ', patternsToo);
-        if (de === null && s.includes('\n')) de = parts(s, '\n', patternsToo);
-        if (de === null && s.includes(' — ')) de = parts(s, ' — ', patternsToo);
+        let own = phrase(s, patternsToo, 0);
+        if (own === null && s.includes(' · ')) own = parts(s, ' · ', patternsToo);
+        if (own === null && s.includes('\n')) own = parts(s, '\n', patternsToo);
+        if (own === null && s.includes(' — ')) own = parts(s, ' — ', patternsToo);
         if (c.size > 20000) c.clear();
-        c.set(s, de);
-        return de;
+        c.set(s, own);
+        return own;
     }
     window.I18n.t = s => (typeof s === 'string' && translate(s, true)) || s;
 
@@ -180,12 +202,12 @@
         }
         const m = mode(el);
         if (!m) return;
-        const de = translate(s, m === 2);
-        if (de === null || de === s) return;
+        const own = translate(s, m === 2);
+        if (own === null || own === s) return;
         // An <option> without a value attribute submits its text, which must stay the original.
         if (el.tagName === 'OPTION' && !el.hasAttribute('value')) el.setAttribute('value', s.trim());
-        originals.set(n, { src: s, out: de });
-        n.nodeValue = de;
+        originals.set(n, { src: s, out: own });
+        n.nodeValue = own;
     }
 
     const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
@@ -195,11 +217,11 @@
         let seen = attrOriginals.get(el);
         if (seen && seen[a] === s) return;
         if (el.closest('.tl-text')) return;
-        const de = translate(s, true);
-        if (de === null || de === s) return;
+        const own = translate(s, true);
+        if (own === null || own === s) return;
         if (!seen) attrOriginals.set(el, seen = {});
-        seen[a] = de;
-        el.setAttribute(a, de);
+        seen[a] = own;
+        el.setAttribute(a, own);
     }
 
     const ATTR_SEL = ATTRS.map(a => '[' + a + ']').join(',');

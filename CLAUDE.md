@@ -1817,16 +1817,18 @@ trip is safe. Server-rendered `<textarea>{{...}}</textarea>` content is, and
 overwriting the original is silent — no error, no log line. `build-check.yml`
 fails the build on that pattern.
 
-### German interface: write English, add the line to `i18n-de.js`
+### German, French and Italian: write English, add the line to the three dictionaries
 
-`static/i18n.js` (in `<head>` on every page) replaces the app's own texts with German as they
-reach the DOM, looking each text node and `placeholder` / `title` / `aria-label` / `alt` up in
-`static/i18n-de.js` (English → German, `{0}` for whatever the page fills in). German is the
-default; `UserPrefs` key `language` (`de` | `en`) holds the choice. Page code keeps building
-English.
+`static/i18n.js` (in `<head>` on every page) replaces the app's own texts as they reach the DOM,
+looking each text node and `placeholder` / `title` / `aria-label` / `alt` up in the reader's
+dictionary: `static/i18n-de.js`, `i18n-fr.js` or `i18n-it.js` (English → translation, `{0}` for
+whatever the page fills in). `static/i18n-lang.js`, loaded just before it, picks the language and
+loads that one dictionary: `UserPrefs` key `language` (`de` | `en` | `fr` | `it`), else French or
+Italian for a browser set to it, else German. Page code keeps building English.
 
-- **A new text needs a line in `i18n-de.js`**; without one it shows in English.
-- **Never compare or reuse rendered text** — it may be German. Keep state in a variable or a
+- **A new text needs a line in all three dictionaries**; without one it shows in English. A game
+  event's name is the game's own, as seeded in migration 092.
+- **Never compare or reuse rendered text** — it may be translated. Keep state in a variable or a
   `data-*` attribute. `I18n.source(el)` returns the English original; the export uses it.
 - **Canvas and chart labels** don't pass through the DOM: wrap them in `I18n.t('…')`. The
   schedule pictures have their own translations (migration 092) and don't use this.
@@ -2701,8 +2703,8 @@ style as the existing ones (bullet, bolded lead phrase, plain-English descriptio
 its permission model). Do not document internal implementation details — it is written for end users
 and operators, not for us.
 
-**`static/changelog.js` is what members read** (the Changelog page): add an entry, in German and
-English, under the change's date for every change they can see. The file is public, so no member
+**`static/changelog.js` is what members read** (the Changelog page): add an entry, in German,
+English, French and Italian, under the change's date for every change they can see. The file is public, so no member
 names or alliance figures.
 
 **`README.md` is the front page, not the feature list.** It carries one line per capability area and

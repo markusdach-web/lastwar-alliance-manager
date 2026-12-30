@@ -14,6 +14,7 @@ var profileOnlyRoutes = map[string]bool{
 	"GET /api/profile/me/photo":    true,
 	"PUT /api/profile/me/skills":   true,
 	"PUT /api/profile/me/teams":    true,
+	"GET /api/alliance-logo":       true,
 	"GET /api/heroes":              true, // the lineup's hero list; no member data
 	"GET /api/participation/me":    true,
 	"GET /api/settings":            true, // answered with the profile page's fields alone

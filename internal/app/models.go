@@ -1563,6 +1563,7 @@ type PageData struct {
 	TranslationBackendMode string
 	AllianceName           string
 	AllianceTag            string
+	AllianceLogo           string // the stored logo's hash, "" without one
 	// OurServerID is the game server we play on (0 = not configured). Available on every page.
 	OurServerID int
 	SkillLabels map[string]string

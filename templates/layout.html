@@ -8,7 +8,7 @@
   <title>{{.Title}}</title>
   <link rel="stylesheet" href="{{asset "/styles.css"}}">
   <script src="{{asset "/theme.js"}}"></script>
-  <script src="{{asset "/i18n-de.js"}}"></script>
+  <script src="{{asset "/i18n-lang.js"}}" data-de="{{asset "/i18n-de.js"}}" data-fr="{{asset "/i18n-fr.js"}}" data-it="{{asset "/i18n-it.js"}}"></script>
   <script src="{{asset "/i18n.js"}}"></script>
   {{block "head_tags" .}}{{end}}
 </head>
@@ -241,6 +241,14 @@
       <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-language"/></svg>
       English
     </a>
+    <a href="#" class="sidebar-link language-option" data-language="fr" translate="no">
+      <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-language"/></svg>
+      Français
+    </a>
+    <a href="#" class="sidebar-link language-option" data-language="it" translate="no">
+      <svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-language"/></svg>
+      Italiano
+    </a>
     {{if and .PreviewRanks (not .PreviewRank)}}
     <div class="dropdown-divider"></div>
     <div class="sidebar-section-label">Preview as rank</div>
@@ -261,9 +269,9 @@
     <aside class="sidebar">
       <div class="sidebar-brand">
         <div class="sidebar-brand-row">
-          <div class="sidebar-brand-icon">
+          {{if .AllianceLogo}}<img class="sidebar-brand-logo" src="/api/alliance-logo?v={{.AllianceLogo}}" alt="">{{else}}<div class="sidebar-brand-icon">
             <svg width="18" height="18" aria-hidden="true" style="color:white" class="svg-icon"><use href="/icons.svg#icon-shield"/></svg>
-          </div>
+          </div>{{end}}
           <div>
             <div class="sidebar-brand-name">{{if .AllianceName}}{{.AllianceName}}{{else}}Alliance{{end}}</div>
             <div class="sidebar-brand-sub">{{if .AllianceTag}}[{{.AllianceTag}}] · {{end}}Alliance Manager</div>
@@ -295,9 +303,9 @@
 
     <!-- Mobile header (≤768px) -->
     <div class="mobile-header">
-      <div class="sidebar-brand-icon">
+      {{if .AllianceLogo}}<img class="sidebar-brand-logo" src="/api/alliance-logo?v={{.AllianceLogo}}" alt="">{{else}}<div class="sidebar-brand-icon">
         <svg width="15" height="15" aria-hidden="true" style="color:white" class="svg-icon"><use href="/icons.svg#icon-shield"/></svg>
-      </div>
+      </div>{{end}}
       <div style="flex:1">
         <div class="mobile-header-name">{{if .AllianceName}}{{.AllianceName}}{{else}}Alliance{{end}}</div>
         <div class="mobile-header-sub">{{if .AllianceTag}}[{{.AllianceTag}}] · {{end}}Alliance Manager</div>
