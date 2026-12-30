@@ -121,18 +121,23 @@ async function loadTeamData() {
     }
 }
 
+// Turns a name cell into a button that opens the member's history.
+function linkName(td, onClick) {
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'team-name-btn';
+    open.title = 'Show history';
+    open.append(...td.childNodes);
+    open.addEventListener('click', onClick);
+    td.appendChild(open);
+}
+
 function buildTeamRow(s) {
     const tr = document.createElement('tr');
     tr.dataset.search = s.member_name + ' ' + s.member_rank;
 
     const [tdName, tdRank] = buildNameRankCells(s.member_name, s.member_rank);
-    const open = document.createElement('button');
-    open.type = 'button';
-    open.className = 'team-name-btn';
-    open.title = 'Show history';
-    open.append(...tdName.childNodes);
-    open.addEventListener('click', () => openTeamHistory(s));
-    tdName.appendChild(open);
+    linkName(tdName, () => openTeamHistory(s));
 
     const powerCell = (power, title) => {
         const td = document.createElement('td');
@@ -156,15 +161,34 @@ function buildTeamRow(s) {
     return tr;
 }
 
-// One member's readings: a line per team, and a table with a row per time of reading.
-let teamHistory = [];
+// One member's readings: a line per series, and a table with a row per time of reading.
+// A reading is { series, recorded_at, power, type? }, series an index into the labels.
+let shownHistory = { labels: [], readings: [] };
 
-async function openTeamHistory(s) {
+async function fetchHistory(path) {
+    const response = await fetch(`${API_BASE}${path}`);
+    if (!response.ok) throw new Error('Failed to load history');
+    return await response.json() || [];
+}
+
+function openTeamHistory(s) {
+    openHistory('T1–T4 history: ', s.member_name, ['T1', 'T2', 'T3', 'T4'], async () =>
+        (await fetchHistory(`/members/${s.member_id}/team-power-history`)).map(r => ({ ...r, series: r.team - 1 })));
+}
+
+function openPowerHistory(m) {
+    openHistory('Power history: ', m.name, ['Total Hero Power', 'Overall Power'], async () => {
+        const lists = await Promise.all(['hero-power-history', 'power-history'].map(path =>
+            fetchHistory(`/${path}?member_id=${m.member_id}&limit=1000`)));
+        return lists.flatMap((list, series) => list.map(r => ({ ...r, series })))
+            .sort((a, b) => Date.parse(a.recorded_at) - Date.parse(b.recorded_at));
+    });
+}
+
+async function openHistory(title, name, labels, load) {
     let readings;
     try {
-        const response = await fetch(`${API_BASE}/members/${s.member_id}/team-power-history`);
-        if (!response.ok) throw new Error('Failed to load team history');
-        readings = await response.json();
+        readings = await load();
     } catch (error) {
         console.error('Error:', error);
         showToast('Failed to load data.', 'error');
@@ -172,26 +196,29 @@ async function openTeamHistory(s) {
     }
     // Importing a roster repeats a value under the file's date; only changes are history.
     const last = {};
-    teamHistory = readings.filter(r => {
-        const same = last[r.team] && last[r.team].power === r.power && (!r.type || last[r.team].type === r.type);
-        if (!same) last[r.team] = r;
+    shownHistory = { labels, readings: readings.filter(r => {
+        const prev = last[r.series];
+        const same = prev && prev.power === r.power && (!r.type || prev.type === r.type);
+        if (!same) last[r.series] = r;
         return !same;
-    });
-    setLabeledName(document.getElementById('team-history-title'), 'T1–T4 history: ', s.member_name);
+    }) };
+    setLabeledName(document.getElementById('team-history-title'), title, name);
+    document.getElementById('team-history-head').replaceChildren(...['Date', ...labels].map(text =>
+        Object.assign(document.createElement('th'), { textContent: text })));
 
     const rows = new Map();
-    teamHistory.forEach(r => {
+    shownHistory.readings.forEach(r => {
         if (!rows.has(r.recorded_at)) rows.set(r.recorded_at, {});
-        rows.get(r.recorded_at)[r.team] = r;
+        rows.get(r.recorded_at)[r.series] = r;
     });
-    document.getElementById('team-history-tbody').replaceChildren(...[...rows].reverse().map(([at, teams]) => {
+    document.getElementById('team-history-tbody').replaceChildren(...[...rows].reverse().map(([at, bySeries]) => {
         const tr = document.createElement('tr');
         const when = document.createElement('td');
         when.textContent = new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
         tr.appendChild(when);
-        [1, 2, 3, 4].forEach(team => {
+        labels.forEach((_, i) => {
             const td = document.createElement('td');
-            const r = teams[team];
+            const r = bySeries[i];
             td.textContent = r ? formatCompact(r.power) : '—';
             if (r && r.type) {
                 const type = document.createElement('small');
@@ -214,9 +241,9 @@ function renderTeamHistoryChart() {
     charts.teamHistory = new Chart(document.getElementById('team-history-chart').getContext('2d'), {
         type: 'line',
         data: {
-            datasets: [p.accent, p.success, p.warning, p.danger].map((color, i) => ({
-                label: 'T' + (i + 1),
-                data: teamHistory.filter(r => r.team === i + 1).map(r => ({ x: Date.parse(r.recorded_at), y: r.power, type: r.type })),
+            datasets: [p.accent, p.success, p.warning, p.danger].slice(0, shownHistory.labels.length).map((color, i) => ({
+                label: I18n.t(shownHistory.labels[i]),
+                data: shownHistory.readings.filter(r => r.series === i).map(r => ({ x: Date.parse(r.recorded_at), y: r.power, type: r.type })),
                 borderColor: color,
                 backgroundColor: color,
                 borderWidth: 2,
@@ -730,6 +757,7 @@ function buildGrowthRow(m) {
     const strong = document.createElement('strong');
     strong.textContent = m.name;
     tdName.appendChild(strong);
+    linkName(tdName, () => openPowerHistory(m));
 
     const tdRank = document.createElement('td');
     const badge = document.createElement('span');

@@ -4765,6 +4765,7 @@ window.I18N_DE = {
     "map locations": "Kartenorte",
     "This member has no place on the map": "Dieses Mitglied hat keinen Ort auf der Karte",
     "T1–T4 history": "Verlauf T1–T4",
+    "Power history": "Kampfkraft-Verlauf",
     "Show history": "Verlauf anzeigen",
     "Combat Power Table": "Kampfkraft-Übersicht",
     "T1, T2 and T3 of every member at a glance": "T1, T2 und T3 aller Mitglieder auf einen Blick",
