@@ -186,6 +186,8 @@ var mobileExcludedTables = map[string]string{
 	"wiki_versions":                      "written on the web: earlier states of the wiki pages",
 	"wiki_images":                        "uploaded on the web: pictures in the wiki pages",
 	"member_photos":                      "uploaded on the web: members' own profile pictures; the game's are LastRank's",
+	"heroes":                             "app data: the heroes a lineup is picked from, and their pictures",
+	"member_team_heroes":                 "set on the web beside the team powers; no scanner reads it",
 	"member_team_types":                  "typed on the web beside the team powers; no scanner reads it",
 	"team_power_history":                 "imported on the web from the alliance's own roster export; no scanner reads it",
 	"member_aliases":                     "app data: officers' name-resolution mappings, written alongside scans by save_aliases",

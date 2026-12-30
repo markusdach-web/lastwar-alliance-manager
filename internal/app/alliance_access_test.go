@@ -47,7 +47,7 @@ func TestProfileOnlyRankReachesNothingElse(t *testing.T) {
 		}
 		path := param.ReplaceAllString(tpl, "1")
 		for _, m := range methods {
-			if profileOnlyRoutes[m+" "+path] {
+			if profileOnlyRoutes[m+" "+path] || m == "GET" && path == "/api/heroes/1/picture" {
 				continue
 			}
 			w := serve(m, path, cookie)

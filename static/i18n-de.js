@@ -4971,4 +4971,11 @@ window.I18N_DE = {
     "lastintel gather": "lastintel-Abruf",
     "refreshed {0} of {1} alliances from lastintel": "{0} von {1} Allianzen von lastintel aktualisiert",
     "{0} power · {1} kills · {2}/100": "{0} Kampfkraft · {1} Kills · {2}/100",
+    "Lineup": "Aufstellung",
+    "Drag a hero to its place, or tap the hero and then the place. The two upper places are the front row.": "Zieh einen Helden auf seinen Platz oder tippe erst den Helden und dann den Platz an. Die zwei oberen Plätze sind die vordere Reihe.",
+    "Empty place": "Freier Platz",
+    "Take out": "Heraus",
+    "Upload hero pictures": "Heldenbilder hochladen",
+    "Choose several pictures at once, each named after its hero": "Mehrere Bilder auf einmal auswählen, jedes nach seinem Helden benannt",
+    "{0} hero pictures saved.": "{0} Heldenbilder gespeichert.",
 };

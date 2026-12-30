@@ -33,6 +33,7 @@ type Member struct {
 	// Latest power of teams T1–T4 (full units, 0 = not recorded).
 	TeamPowers         [teamCount]int64  `json:"team_powers"`
 	TeamTypes          [teamCount]string `json:"team_types"` // a ValidTeamTypes value or ""
+	TeamHeroes         teamLineups       `json:"team_heroes"`
 	HeroPower          *int64            `json:"hero_power"`
 	HeroPowerUpdatedAt string            `json:"hero_power_updated_at"`
 	CurrentKills       *int64            `json:"current_kills"`

@@ -1201,7 +1201,7 @@ window.editMember = function (member) {
     if (troopInput) troopInput.value = (troopLevel > 0) ? troopLevel : '';
 
 
-    renderTeamEditor(document.getElementById('modal-squad-section'), member);
+    renderTeamEditor(document.getElementById('modal-squad-section'), member, canManageRanks);
 
     if (typeof updateTroopLevelOptions === 'function') updateTroopLevelOptions();
 
