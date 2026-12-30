@@ -144,19 +144,6 @@ function buildTeamRow(s) {
     const tdTotal = powerCell(s.total, 'T1 + T2 + T3');
     tdTotal.style.fontWeight = '600';
 
-    // Percent of what it was then; a team without a reading that old has no growth.
-    const growthCell = (cur, old) => {
-        const td = document.createElement('td');
-        td.className = 'team-growth';
-        const pct = cur && old ? (cur / old - 1) * 100 : null;
-        td.dataset.sortValue = td.dataset.exportValue = pct === null ? '' : pct.toFixed(2);
-        const shown = pct === null ? '—' : pct.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' }) + ' %';
-        const span = document.createElement('span');
-        span.className = !pct ? 'neutral-growth' : pct > 0 ? 'positive-growth' : 'negative-growth';
-        span.textContent = shown;
-        td.appendChild(span);
-        return td;
-    };
     const then = teamWindow === '7' ? s.powers_7d : s.powers_30d;
     // The total compares the teams that had a reading then, so a newly read team is no growth.
     const oldTotal = then.slice(0, TOTAL_TEAMS).reduce((a, p) => a + p, 0);
@@ -164,8 +151,8 @@ function buildTeamRow(s) {
     const tdUpdated = buildLastUpdatedCell(s.last_recorded_at);
     tdUpdated.dataset.sortValue = s.last_recorded_at;
 
-    tr.append(tdName, tdRank, ...s.powers.flatMap((p, i) => [powerCell(p, s.types[i]), growthCell(p, then[i])]),
-        tdTotal, growthCell(curTotal, oldTotal), tdUpdated);
+    tr.append(tdName, tdRank, ...s.powers.flatMap((p, i) => [powerCell(p, s.types[i]), percentCell(p, then[i])]),
+        tdTotal, percentCell(curTotal, oldTotal), tdUpdated);
     return tr;
 }
 
@@ -511,6 +498,21 @@ function formatNumber(num) {
     return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
+function percentGrowth(cur, old) { return cur > 0 && old > 0 ? (cur / old - 1) * 100 : null; }
+
+// Growth in percent of what it was then; without a figure from then there is none.
+function percentCell(cur, old) {
+    const td = document.createElement('td');
+    td.className = 'team-growth';
+    const pct = percentGrowth(cur, old);
+    td.dataset.sortValue = td.dataset.exportValue = pct === null ? '' : pct.toFixed(2);
+    const span = document.createElement('span');
+    span.className = !pct ? 'neutral-growth' : pct > 0 ? 'positive-growth' : 'negative-growth';
+    span.textContent = pct === null ? '—' : pct.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' }) + ' %';
+    td.appendChild(span);
+    return td;
+}
+
 function formatGrowth(num) {
     const span = document.createElement('span');
     if (num > 0) {
@@ -587,8 +589,8 @@ function initGrowthWindows() {
 
 function setGrowthHeaders(shortDays, longDays) {
     const set = (id, text) => { const th = document.getElementById(id); if (th) th.textContent = text; };
-    set('growth-short-header', `${shortDays}-Day Growth`);
-    set('growth-long-header', `${longDays}-Day Growth`);
+    set('growth-short-header', `Overall Power ${shortDays}-Day %`);
+    set('growth-long-header', `Overall Power ${longDays}-Day %`);
     set('hero-growth-short-header', `Hero Power ${shortDays}-Day`);
     set('hero-growth-long-header', `Hero Power ${longDays}-Day`);
 }
@@ -740,8 +742,9 @@ function buildGrowthRow(m) {
     tdPower.style.color = 'var(--color-text)';
     tdPower.textContent = m.current_power > 0 ? formatNumber(m.current_power) : '—';
 
-    const tdShort = growthCell(m.growth_short, growthWindows.short);
-    const tdLong = growthCell(m.growth_long, growthWindows.long);
+    const powerThen = growth => growth == null ? null : m.current_power - growth;
+    const tdShort = percentCell(m.current_power, powerThen(m.growth_short));
+    const tdLong = percentCell(m.current_power, powerThen(m.growth_long));
 
     const tdHero = document.createElement('td');
     tdHero.style.fontWeight = '600';
@@ -757,9 +760,10 @@ function buildGrowthRow(m) {
     const tdHeroLong = growthCell(m.hero_growth_long, growthWindows.long);
 
     tr.sortValues = { name: m.name, rank: m.rank, power: m.current_power || null,
-        short: m.growth_short ?? null, long: m.growth_long ?? null, hero: m.current_hero_power || null,
+        short: percentGrowth(m.current_power, powerThen(m.growth_short)),
+        long: percentGrowth(m.current_power, powerThen(m.growth_long)), hero: m.current_hero_power || null,
         heroShort: m.hero_growth_short ?? null, heroLong: m.hero_growth_long ?? null };
-    tr.append(tdName, tdRank, tdPower, tdShort, tdLong, tdHero, tdHeroShort, tdHeroLong);
+    tr.append(tdName, tdRank, tdHero, tdHeroShort, tdHeroLong, tdPower, tdShort, tdLong);
     return tr;
 }
 
