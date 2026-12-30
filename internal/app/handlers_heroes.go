@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -20,14 +21,16 @@ const heroSlots = 5
 type teamLineups [teamCount][heroSlots]int
 
 type hero struct {
-	ID      int    `json:"id"`
-	Name    string `json:"name"`
-	Type    string `json:"type"`
-	Picture string `json:"picture"` // "" = none uploaded
+	ID      int       `json:"id"`
+	Name    string    `json:"name"`
+	Type    string    `json:"type"`
+	Picture string    `json:"picture"` // "" = none uploaded
+	Skills  [4]string `json:"skills"`  // the skills' German names; "" = not known yet
 }
 
 func loadHeroes() ([]hero, error) {
-	rows, err := db.Query(`SELECT id, name, type, CASE WHEN hash = '' THEN '' ELSE '/api/heroes/' || id || '/picture?v=' || hash END
+	rows, err := db.Query(`SELECT id, name, type, CASE WHEN hash = '' THEN '' ELSE '/api/heroes/' || id || '/picture?v=' || hash END,
+		skill1, skill2, skill3, skill4
 		FROM heroes ORDER BY CASE type WHEN 'Tank' THEN 1 WHEN 'Aircraft' THEN 2 WHEN 'Missile' THEN 3 ELSE 4 END, id`)
 	if err != nil {
 		return nil, err
@@ -36,7 +39,7 @@ func loadHeroes() ([]hero, error) {
 	out := []hero{}
 	for rows.Next() {
 		var h hero
-		if err := rows.Scan(&h.ID, &h.Name, &h.Type, &h.Picture); err != nil {
+		if err := rows.Scan(&h.ID, &h.Name, &h.Type, &h.Picture, &h.Skills[0], &h.Skills[1], &h.Skills[2], &h.Skills[3]); err != nil {
 			return nil, err
 		}
 		out = append(out, h)
@@ -196,4 +199,39 @@ func saveHero(w http.ResponseWriter, r *http.Request) {
 	user := getAuthUser(r)
 	logActivity(user.ID, user.Username, action, "hero", name, false)
 	writeJSON(w, map[string]int{"id": id})
+}
+
+// saveHeroSkills stores the names of a hero's four skills: PUT /api/heroes/{id}/skills
+// with {"skills": ["…", "…", "…", "…"]}. An empty name clears it.
+func saveHeroSkills(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.Atoi(mux.Vars(r)["id"])
+	var req struct {
+		Skills [4]string `json:"skills"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		badRequest(w, "Invalid request body")
+		return
+	}
+	for i, s := range req.Skills {
+		req.Skills[i] = strings.TrimSpace(s)
+		if len([]rune(req.Skills[i])) > 60 {
+			badRequest(w, "A skill's name may have at most 60 characters")
+			return
+		}
+	}
+	s := req.Skills
+	var name string
+	err := db.QueryRow(`UPDATE heroes SET skill1 = ?, skill2 = ?, skill3 = ?, skill4 = ? WHERE id = ? RETURNING name`,
+		s[0], s[1], s[2], s[3], id).Scan(&name)
+	if errors.Is(err, sql.ErrNoRows) {
+		http.Error(w, "Hero not found", http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		dbError(w, "saveHeroSkills: save failed", err)
+		return
+	}
+	user := getAuthUser(r)
+	logActivity(user.ID, user.Username, "updated", "hero", name, false, "skills: "+strings.Join(s[:], ", "))
+	w.WriteHeader(http.StatusNoContent)
 }

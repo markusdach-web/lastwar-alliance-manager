@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/gorilla/mux"
 )
 
 // A lineup is saved with the teams, replaced as a whole, and left alone by a request without one.
@@ -125,4 +127,37 @@ func TestHeroLevels(t *testing.T) {
 	}
 	second := heroLevels{a: {Weapon: 31}}
 	check("replace", save(&heroLevels{a: second[a], b: {}}), http.StatusNoContent, second)
+}
+
+func TestSaveHeroSkills(t *testing.T) {
+	setupMobileTestDB(t)
+	send := func(id, body string) int {
+		w := httptest.NewRecorder()
+		r := mux.SetURLVars(httptest.NewRequest("PUT", "/", strings.NewReader(body)), map[string]string{"id": id})
+		saveHeroSkills(w, asTestAdmin(r))
+		return w.Code
+	}
+	long := strings.Repeat("x", 61)
+	for _, c := range []struct {
+		id, body string
+		want     int
+	}{
+		{"1", `{"skills":[" Erste ","Zweite","",""]}`, 204},
+		{"99999", `{"skills":["a","","",""]}`, 404},
+		{"1", `{"skills":["` + long + `","","",""]}`, 400},
+		{"1", `nonsense`, 400},
+	} {
+		if got := send(c.id, c.body); got != c.want {
+			t.Errorf("%s %s: %d, want %d", c.id, c.body, got, c.want)
+		}
+	}
+	heroes, err := loadHeroes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, h := range heroes {
+		if h.ID == 1 && h.Skills != [4]string{"Erste", "Zweite"} {
+			t.Errorf("stored %q", h.Skills)
+		}
+	}
 }

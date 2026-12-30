@@ -50,7 +50,7 @@ function renderTeamEditor(container, member, canUpload = false) {
     lineups.className = 'lineups';
     const levels = document.createElement('div');
     levels.className = 'hero-levels';
-    container.append(lineups, levels);
+    container.append(lineups);
     lineupsDrawn = startLineups(lineups, member.team_heroes, canUpload, levels, member.hero_levels);
 }
 
@@ -76,7 +76,7 @@ async function startLineups(box, current, canUpload, levelBox, currentLevels) {
     if (!box.isConnected) return;   // another member was opened meanwhile
     lineup = [0, 1, 2, 3].map(t => [0, 1, 2, 3, 4].map(s => (current && current[t] && current[t][s]) || 0));
     const byId = new Map(heroes.map(h => [h.id, h]));
-    const drawLevels = startHeroLevels(levelBox, currentLevels);
+    const showLevels = startHeroLevels(levelBox, currentLevels);
     let picked = null;      // the hero id tapped, waiting for its place
     let dragged = false;    // the click that ends a drag is not a tap
 
@@ -157,8 +157,7 @@ async function startLineups(box, current, canUpload, levelBox, currentLevels) {
             list.append(out);
         }
         list.append(...heroes.filter(h => !placeOf(h.id)).map(h => tile(h.id, null)));
-        box.replaceChildren(title, hint, teams, list, ...(canUpload ? [pictureUpload()] : []));
-        drawLevels(heroes);
+        box.replaceChildren(title, hint, teams, list, levelBox, ...(canUpload ? [pictureUpload()] : []));
     }
 
     // Several pictures at once, each named after its hero ("Kimberly.png").
@@ -224,6 +223,8 @@ async function startLineups(box, current, canUpload, levelBox, currentLevels) {
         if (!b && !(list && picked)) return;
         const id = b ? Number(b.dataset.hero) || 0 : 0;
         const to = b && b.dataset.place ? b.dataset.place.split(',').map(Number) : null;
+        // A tap on a hero also opens its levels; a tap that places one leaves them open.
+        if (id && (!picked || picked === id)) showLevels(picked === id ? null : byId.get(id));
         if (picked && picked === id) picked = null;
         else if (picked && to) { move(picked, to); return; }
         else if (picked && placeOf(picked)) {   // a hero from the list takes the place, anything else empties it
@@ -294,86 +295,93 @@ function face(h) {
 let heroLevels = null;  // hero id -> {weapon, skills}; null until the hero list is there
 const SKILL_MAX = -1;   // the game shows "Max" instead of a number
 const SKILL_LIMIT = 40;
+// Top left, top right, bottom left, bottom right, as on the game's skill screen.
+const HERO_SKILLS = [['Auto attack', 'crosshair'], ['Combat skill', 'bolt'], ['Passive', 'shield'], ['Skill 4', 'helmet']];
 
-// Returns the function that draws the table: a row for every hero in the lineup, with
-// levels, or added by hand. Unticking the box only hides the table; the levels stay.
+// Returns the function that shows one hero's card (null = none). Unticking the box only
+// hides it; the levels stay.
 function startHeroLevels(box, current) {
     const levels = heroLevels = new Map(Object.entries(current || {}).map(([id, l]) => [Number(id), { weapon: l.weapon, skills: [...l.skills] }]));
-    const added = new Set(levels.keys());
+    let hero = null;
     let open = levels.size > 0;     // opt-in: whoever has no levels yet sees only the checkbox
 
-    function levelRow(h) {
+    // Laid out as the game's skill screen: the hero in the middle, a skill in each corner.
+    function levelCard(h) {
         const l = levels.get(h.id) || { weapon: 0, skills: [0, 0, 0, 0] };
-        const store = () => { levels.set(h.id, l); added.add(h.id); };
-        const row = document.createElement('div');
-        row.className = 'hero-level-row';
-        row.dataset.levels = h.id;
-        const name = document.createElement('span');
+        const store = () => levels.set(h.id, l);
+        const card = document.createElement('div');
+        card.className = 'hero-level-card';
+        card.dataset.levels = h.id;
+        const name = document.createElement('strong');
         name.className = 'hero-level-name';
         name.textContent = h.name;
-        const who = document.createElement('span');
-        who.className = 'hero-level-hero';
-        who.append(face(h), name);
-        const weapon = document.createElement('input');
-        weapon.type = 'number';
-        weapon.className = 'form-input';
-        weapon.min = '0';
-        weapon.max = '100';
-        weapon.step = '1';
-        weapon.value = l.weapon || '';
-        weapon.setAttribute('aria-label', `${h.name}: ${I18n.t('Weapon')}`);
-        weapon.addEventListener('input', () => { l.weapon = parseInt(weapon.value, 10) || 0; store(); });
-        const skills = l.skills.map((value, i) => {
+
+        const weapon = document.createElement('label');
+        weapon.className = 'hero-level-weapon';
+        const weaponText = document.createElement('span');
+        weaponText.textContent = 'Weapon';
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.className = 'form-input';
+        input.min = '0';
+        input.max = '100';
+        input.step = '1';
+        input.placeholder = '–';
+        input.value = l.weapon || '';
+        input.setAttribute('aria-label', `${h.name}: ${I18n.t('Weapon')}`);
+        input.addEventListener('input', () => { l.weapon = parseInt(input.value, 10) || 0; store(); });
+        weapon.append(weaponText, input);
+
+        const skills = HERO_SKILLS.map(([label, icon], i) => {
+            const box = document.createElement('label');
+            box.className = 'hero-skill';
+            box.title = I18n.t(label);
+            const tile = document.createElement('span');
+            tile.className = 'hero-skill-icon';
+            tile.append(svgIcon(icon, 24));
             const s = document.createElement('select');
             s.className = 'form-input';
             s.add(new Option('–', 0));
             s.add(new Option('Max', SKILL_MAX));
             for (let n = SKILL_LIMIT; n > 0; n--) s.add(new Option(n, n));
-            s.value = value;
-            s.setAttribute('aria-label', `${h.name}: ${I18n.t('Skill')} ${i + 1}`);
+            s.value = l.skills[i];
+            s.setAttribute('aria-label', `${h.name}: ${I18n.t(label)}`);
             s.addEventListener('change', () => { l.skills[i] = Number(s.value); store(); });
-            return s;
+            const text = document.createElement('span');
+            text.className = 'hero-skill-label';
+            text.textContent = label;
+            // The names are the game's German ones; other languages show the kind of skill.
+            if (I18n.lang === 'de' && h.skills[i]) noTranslate(text).textContent = h.skills[i];
+            box.append(tile, s, text);
+            return box;
         });
-        row.append(noTranslate(who), weapon, ...skills);
-        return row;
+        card.append(noTranslate(name), noTranslate(face(h)), ...skills, weapon);
+        return card;
     }
 
-    return function draw(list) {
-        const inLineup = new Set(lineup.flat());
-        const shown = list.filter(h => inLineup.has(h.id) || added.has(h.id));
-        const title = document.createElement('label');
-        title.className = 'lineup-title checkbox-label';
-        const toggle = document.createElement('input');
-        toggle.type = 'checkbox';
-        toggle.className = 'hero-levels-toggle';
-        toggle.checked = open;
-        toggle.addEventListener('change', () => { open = toggle.checked; body.hidden = !open; });
-        const caption = document.createElement('span');
-        caption.textContent = 'Enter weapons and skills';
-        title.append(toggle, caption);
-        const body = document.createElement('div');
-        body.hidden = !open;
+    const title = document.createElement('label');
+    title.className = 'lineup-title checkbox-label';
+    const toggle = document.createElement('input');
+    toggle.type = 'checkbox';
+    toggle.className = 'hero-levels-toggle';
+    toggle.checked = open;
+    toggle.addEventListener('change', () => { open = toggle.checked; draw(); });
+    const caption = document.createElement('span');
+    caption.textContent = 'Enter weapons and skills';
+    title.append(toggle, caption);
+
+    function draw() {
         const hint = document.createElement('p');
         hint.className = 'lineup-hint';
-        hint.textContent = 'Level of the exclusive weapon and of the four skills, in the order the game shows them. Choose Max where the game shows Max.';
-        const head = document.createElement('div');
-        head.className = 'hero-level-row hero-level-head';
-        head.append(...['Hero', 'Weapon', 'Skill 1', 'Skill 2', 'Skill 3', 'Skill 4'].map(t => {
-            const s = document.createElement('span');
-            s.textContent = t;
-            return s;
-        }));
-        const more = document.createElement('select');
-        more.className = 'form-input hero-level-add';
-        more.setAttribute('aria-label', I18n.t('Add a hero'));
-        more.add(new Option('Add a hero', ''));
-        list.filter(h => !shown.includes(h)).forEach(h => {
-            const o = new Option(h.name, h.id);
-            more.add(noTranslate(o));
-        });
-        more.addEventListener('change', () => { added.add(Number(more.value)); draw(list); });
-        body.append(hint, ...(shown.length ? [head, ...shown.map(levelRow)] : []), ...(more.length > 1 ? [more] : []));
-        box.replaceChildren(title, body);
+        hint.textContent = hero ? 'Choose Max where the game shows Max.' : 'Tap a hero to see and enter its weapon and skill levels.';
+        box.replaceChildren(title, ...(open ? [hint] : []), ...(open && hero ? [levelCard(hero)] : []));
+    }
+    draw();
+    return h => {
+        hero = h;
+        draw();
+        // On a phone the lineup is a screen away from the card.
+        if (h && open) box.lastChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     };
 }
 

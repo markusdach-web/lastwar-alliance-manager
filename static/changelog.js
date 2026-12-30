@@ -4,10 +4,10 @@
 (() => {
     const DAYS = [
         ['2026-12-31', [
-            ['new', '/profile', 'Waffen und Fähigkeiten im Profil', 'Unter der Aufstellung gibt es ein neues Häkchen: Setzt du es, kannst du je Held die Stufe der Exklusivwaffe und der vier Fähigkeiten eintragen.',
-                'Weapons and skills in the profile', 'There is a new checkbox below the lineup: tick it to enter the level of each hero\'s exclusive weapon and four skills.',
-                'Armes et compétences dans le profil', 'Une nouvelle case se trouve sous la composition : coche-la pour saisir pour chaque héros le niveau de l\'arme exclusive et des quatre compétences.',
-                'Armi e abilità nel profilo', 'Sotto la formazione c\'è una nuova casella: spuntala per inserire per ogni eroe il livello dell\'arma esclusiva e delle quattro abilità.'],
+            ['new', '/profile', 'Waffen und Fähigkeiten im Profil', 'Unter der Aufstellung gibt es ein neues Häkchen: Setz es, tippe einen Helden an und trage die Stufe der Exklusivwaffe und der vier Fähigkeiten ein, angeordnet wie im Spiel.',
+                'Weapons and skills in the profile', 'There is a new checkbox below the lineup: tick it, tap a hero and enter the level of its exclusive weapon and four skills, placed as in the game.',
+                'Armes et compétences dans le profil', 'Une nouvelle case se trouve sous la composition : coche-la, touche un héros et saisis le niveau de l\'arme exclusive et des quatre compétences, disposées comme dans le jeu.',
+                'Armi e abilità nel profilo', 'Sotto la formazione c\'è una nuova casella: spuntala, tocca un eroe e inserisci il livello dell\'arma esclusiva e delle quattro abilità, disposte come nel gioco.'],
         ]],
         ['2026-12-30', [
             ['better', '/profile', 'Mein Profil neu geordnet', 'Deine Werte im Spiel stehen jetzt zuerst und nutzen die ganze Breite. Passwort und Kontodaten sind ganz nach unten gerückt.',

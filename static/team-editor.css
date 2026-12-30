@@ -52,21 +52,56 @@
 .hero-ghost { position: fixed; z-index: 10000; pointer-events: none; transform: translate(-50%, -50%); }
 .hero-upload { margin: 8px 0 16px; }
 
-/* Weapon and skill levels per hero, under the lineups. */
-.hero-levels { max-width: 640px; }
-.hero-level-row {
+/* A hero's weapon and skill levels, under the lineups: laid out as the game's skill
+   screen with a skill in each corner. */
+.hero-levels .lineup-hint { margin-bottom: 6px; }
+.hero-level-card {
+    max-width: 340px;
     display: grid;
-    grid-template-columns: minmax(56px, 1.6fr) repeat(5, minmax(0, 1fr));
-    align-items: center;
-    gap: clamp(3px, 1vw, 10px);
-    padding: 4px 0;
-    border-bottom: 1px solid var(--color-border);
+    grid-template: "name name name" auto "s1 face s2" auto "s3 face s4" auto "weapon weapon weapon" auto / 96px 1fr 96px;
+    justify-items: center;
+    align-items: start;
+    gap: 8px 4px;
+    scroll-margin: 90px 0;
+    padding: 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: linear-gradient(var(--color-info-bg), var(--color-surface));
 }
-.hero-level-head { color: var(--color-text-muted); font-size: clamp(9px, 2.4vw, 12px); font-weight: 600; text-align: center; overflow-wrap: anywhere; }
-.hero-level-head > :first-child { text-align: left; }
-.hero-level-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; font-size: 0.85em; }
-.hero-level-hero .hero-face { width: 32px; height: 44px; font-size: 12px; }
-.hero-level-name { overflow: hidden; text-overflow: ellipsis; }
-.hero-level-row .form-input { width: 100%; min-width: 0; padding-inline: clamp(2px, 1vw, 10px); text-align: center; }
-.hero-level-row select.form-input { appearance: none; background-image: none; }
-.hero-level-add { max-width: 260px; margin-top: 10px; }
+.hero-level-name { grid-area: name; }
+.hero-level-card .hero-face { grid-area: face; width: 100%; max-width: 110px; height: auto; aspect-ratio: 141 / 210; font-size: 26px; }
+.hero-skill { display: flex; flex-direction: column; align-items: center; width: 100%; cursor: pointer; }
+.hero-skill:nth-of-type(1) { grid-area: s1; }
+.hero-skill:nth-of-type(2) { grid-area: s2; }
+.hero-skill:nth-of-type(3) { grid-area: s3; }
+.hero-skill:nth-of-type(4) { grid-area: s4; }
+.hero-skill-icon {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 54px;
+    height: 54px;
+    border: 2px solid var(--color-info);
+    border-radius: 6px;
+    background: var(--color-surface);
+    color: var(--color-info);
+}
+.hero-skill:nth-of-type(4) .hero-skill-icon { border-color: var(--color-warning); color: var(--color-warning); }
+/* The level sits on the picture's lower edge, as in the game. */
+.hero-skill select.form-input {
+    appearance: none;
+    width: 48px;
+    min-height: 0;
+    margin-top: -12px;
+    padding: 2px 0;
+    border: 1px solid var(--color-info);
+    border-radius: 4px;
+    background: var(--color-surface);
+    font-weight: 700;
+    text-align: center;
+    text-align-last: center;
+    cursor: pointer;
+}
+.hero-skill-label { margin-top: 2px; font-size: 11px; hyphens: auto; overflow-wrap: anywhere; line-height: 1.2; text-align: center; }
+.hero-level-weapon { grid-area: weapon; display: flex; align-items: center; gap: 8px; font-size: 0.9em; }
+.hero-level-weapon .form-input { width: 72px; padding: 4px; text-align: center; }
