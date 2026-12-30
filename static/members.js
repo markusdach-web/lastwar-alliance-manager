@@ -684,13 +684,20 @@ async function loadMembers() {
         }));
         rebuildFuse();
         // ?member=<id>, from the header search: show that member, once.
-        const wanted = Number(new URLSearchParams(location.search).get('member'));
+        // &edit=lineup, from the rankings: open their dialog at the lineup.
+        const params = new URLSearchParams(location.search);
+        const wanted = Number(params.get('member'));
         const found = wanted && allMembers.find(m => m.id === wanted);
         if (found) {
             document.getElementById('search-input').value = found.name;
             history.replaceState(null, '', location.pathname);
         }
         updateDisplayedMembers();
+        if (found && canManageRanks && params.get('edit') === 'lineup') {
+            editMember(found);
+            await lineupsDrawn;
+            document.querySelector('#modal-squad-section .lineup-title')?.scrollIntoView({ block: 'start' });
+        }
     } catch (error) {
         console.error('Error loading members:', error);
         const membersList = document.getElementById('members-list');

@@ -95,6 +95,36 @@
 
 .team-name-btn:hover { text-decoration: underline; }
 
+/* The way to the profile, with an icon per team: green = five heroes placed, yellow = some. */
+.lineup-link {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    width: fit-content;
+    margin: 3px 0 0 -2px;
+    padding: 2px;
+    border-radius: 6px;
+    color: var(--color-text-muted);
+    text-decoration: none;
+}
+.lineup-link:hover { color: var(--color-accent); background: var(--color-bg); }
+.lineup-team-icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    padding: 1px 4px;
+    border: 1px solid currentColor;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 14px;
+}
+.lineup-full { color: var(--color-success); background: var(--color-success-bg); }
+.lineup-partial { color: var(--color-warning); background: var(--color-warning-bg); }
+.lineup-empty { color: var(--color-text-muted); border-style: dashed; opacity: 0.6; }
+.lineup-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 10px; }
+.lineup-legend span:nth-child(even) { margin-right: 10px; }
+
 .team-window { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 #teams-table th, #teams-table td { padding-left: 8px; padding-right: 8px; white-space: nowrap; }
 #teams-table .team-growth { padding-left: 0; font-size: 0.86em; }

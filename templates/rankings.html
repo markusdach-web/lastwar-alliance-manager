@@ -65,6 +65,7 @@
                 </div>
             </div>
 
+            {{if .Permissions.ManageMembers}}<p class="hint lineup-legend"><span class="lineup-team-icon lineup-full">1</span> <span>lineup complete</span> <span class="lineup-team-icon lineup-partial">1</span> <span>heroes missing</span> <span class="lineup-team-icon lineup-empty">1</span> <span>no lineup</span></p>{{end}}
             <div style="overflow-x: auto;">
                 <table class="analytics-table" id="growth-table" data-lastintel-figures data-export-csv="power-growth.csv" translate="no">
                     <thead>
@@ -148,6 +149,7 @@
                 </div>
             </div>
 
+            {{if .Permissions.ManageMembers}}<p class="hint lineup-legend"><span class="lineup-team-icon lineup-full">1</span> <span>lineup complete</span> <span class="lineup-team-icon lineup-partial">1</span> <span>heroes missing</span> <span class="lineup-team-icon lineup-empty">1</span> <span>no lineup</span></p>{{end}}
             <div style="overflow-x: auto;">
                 <table class="analytics-table" id="teams-table" data-export-csv="team-power.csv" translate="no">
                     <thead>
@@ -363,6 +365,7 @@
 {{end}}
 
 {{define "scripts"}}
+<div id="page-config" data-can-manage-members="{{if .Permissions.ManageMembers}}true{{else}}false{{end}}" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.mini.min.js"></script>
 <script src="{{asset "/table-utils.js"}}"></script>
 <script src="{{asset "/tabs.js"}}"></script>

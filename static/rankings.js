@@ -132,12 +132,55 @@ function linkName(td, onClick) {
     td.appendChild(open);
 }
 
+// Officers also get, beside the name, a link to the member's profile with the lineup, and an icon
+// per team saying whether its five heroes are placed. Needs manage_members, as the profile does.
+const TEAM_ICONS = { Tank: 'tank', Aircraft: 'plane-tilt', Missile: 'rocket' };
+let lineupMembers = new Map();
+
+async function loadLineupMembers() {
+    if (document.getElementById('page-config').dataset.canManageMembers !== 'true') return;
+    try {
+        const response = await fetch(`${API_BASE}/members`);
+        if (!response.ok) throw new Error('Failed to load members');
+        lineupMembers = new Map((await response.json()).map(m => [m.id, m]));
+    } catch (error) {
+        console.error('Error:', error);
+        return;
+    }
+    if (rawGrowthData.length) renderGrowthTable(rawGrowthData);
+    if (teamStats.length) renderTeams();
+}
+
+function addProfileLink(td, id, name) {
+    const m = lineupMembers.get(id);
+    if (!m) return;
+    td.dataset.exportText = td.dataset.sortValue = name;
+    const link = document.createElement('a');
+    link.className = 'lineup-link';
+    link.href = `/members?member=${id}&edit=lineup`;
+    const states = m.team_heroes.map((slots, i) => {
+        const placed = slots.filter(Boolean).length;
+        const icon = document.createElement('span');
+        icon.className = 'lineup-team-icon ' + (placed === slots.length ? 'lineup-full' : placed ? 'lineup-partial' : 'lineup-empty');
+        const type = ((m.team_types && m.team_types[i]) || '').replace(' Hybrid', '');
+        icon.append(String(i + 1), ...(TEAM_ICONS[type] ? [svgIcon(TEAM_ICONS[type], 13)] : []));
+        icon.title = I18n.t(placed ? `T${i + 1}: ${placed} of ${slots.length} heroes placed` : `T${i + 1}: no lineup`);
+        link.append(icon);
+        return icon.title;
+    });
+    link.prepend(svgIcon('user', 15));
+    link.title = I18n.t('Open profile and lineup');
+    link.setAttribute('aria-label', `${name}: ${link.title}. ${states.join(', ')}`);
+    td.append(link);
+}
+
 function buildTeamRow(s) {
     const tr = document.createElement('tr');
     tr.dataset.search = s.member_name + ' ' + s.member_rank;
 
     const [tdName, tdRank] = buildNameRankCells(s.member_name, s.member_rank);
     linkName(tdName, () => openTeamHistory(s));
+    addProfileLink(tdName, s.member_id, s.member_name);
 
     const powerCell = (power, title) => {
         const td = document.createElement('td');
@@ -759,6 +802,7 @@ function buildGrowthRow(m) {
     strong.textContent = m.name;
     tdName.appendChild(strong);
     linkName(tdName, () => openPowerHistory(m));
+    addProfileLink(tdName, m.member_id, m.name);
 
     const tdRank = document.createElement('td');
     const badge = document.createElement('span');
@@ -1426,6 +1470,7 @@ document.addEventListener('DOMContentLoaded', () => {
         loadGrowthData();
         loadVSData();
         loadTeamData();
+        loadLineupMembers();
         document.getElementById('team-history-close').addEventListener('click', closeTeamHistory);
         loadKillData();
         loadHQData();

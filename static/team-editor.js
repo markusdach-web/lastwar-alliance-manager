@@ -49,12 +49,13 @@ function renderTeamEditor(container, member, canUpload = false) {
     const lineups = document.createElement('div');
     lineups.className = 'lineups';
     container.append(lineups);
-    startLineups(lineups, member.team_heroes, canUpload);
+    lineupsDrawn = startLineups(lineups, member.team_heroes, canUpload);
 }
 
 // ---- Lineups: which hero stands where ----
 
 let lineup = null;      // hero ids [team][slot], 0 = nobody; null until the hero list is there
+let lineupsDrawn = null; // settles once the open editor shows its lineups
 let heroList = null;    // the request, made once per page
 
 const HERO_FRONT = 2;   // slots 0-1 stand in front, 2-4 behind
