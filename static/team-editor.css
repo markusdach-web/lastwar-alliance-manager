@@ -109,3 +109,4 @@
 .hero-weapon label:first-child { grid-column: 1 / -1; }
 .hero-weapon .form-input { width: 72px; padding: 4px; text-align: center; }
 .hero-level-card input.form-input { appearance: textfield; }
+.hero-level-card input::-webkit-inner-spin-button { display: none; }
