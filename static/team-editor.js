@@ -5,7 +5,8 @@ const TEAM_TYPES = ['Tank', 'Aircraft', 'Missile', 'Tank Hybrid', 'Aircraft Hybr
 
 // Builds the four rows inside container. A member recorded before teams existed has only a
 // primary squad: that fills T1.
-function renderTeamEditor(container, member, canUpload = false) {
+// officer = another member's teams: hero pictures can be added, a lineup suggested.
+function renderTeamEditor(container, member, officer = false) {
     const powers = [...(member.team_powers || [0, 0, 0, 0])];
     const types = [...(member.team_types || ['', '', '', ''])];
     if (!powers[0]) powers[0] = member.squad_power || 0;
@@ -50,8 +51,10 @@ function renderTeamEditor(container, member, canUpload = false) {
     lineups.className = 'lineups';
     const levels = document.createElement('div');
     levels.className = 'hero-levels';
-    container.append(lineups);
-    lineupsDrawn = startLineups(lineups, member.team_heroes, canUpload, levels, member.hero_levels);
+    const suggestions = document.createElement('div');
+    suggestions.className = 'lineups';
+    container.append(...(officer ? [lineups, suggestions] : [suggestions, lineups]));
+    lineupsDrawn = startLineups(member, officer, lineups, levels, suggestions);
 }
 
 // ---- Lineups: which hero stands where ----
@@ -64,7 +67,7 @@ const DOUBLE_TAP = 500; // ms between the two taps
 const TOUCH_HOLD = 300; // ms a finger rests before it drags
 const HERO_FRONT = 2;   // slots 0-1 stand in front, 2-4 behind
 
-async function startLineups(box, current, canUpload, levelBox, currentLevels) {
+async function startLineups(member, officer, box, levelBox, suggestionBox) {
     lineup = null;
     heroLevels = null;
     heroList = heroList || fetch('/api/heroes').then(r => r.ok ? r.json() : Promise.reject(new Error('heroes')));
@@ -76,9 +79,16 @@ async function startLineups(box, current, canUpload, levelBox, currentLevels) {
         return;
     }
     if (!box.isConnected) return;   // another member was opened meanwhile
-    lineup = [0, 1, 2, 3].map(t => [0, 1, 2, 3, 4].map(s => (current && current[t] && current[t][s]) || 0));
+    const saved = [0, 1, 2, 3].map(t => [0, 1, 2, 3, 4].map(s => member.team_heroes?.[t]?.[s] || 0));
+    lineup = structuredClone(saved);
+    const setLineup = lineupEditor(box, heroes, lineup, 'Lineup', startHeroLevels(levelBox, member.hero_levels), levelBox, officer);
+    if (member.id) startSuggestions(suggestionBox, member.id, officer, heroes, saved, setLineup);
+}
+
+// Draws the four teams and the hero list into box and keeps lineup in step with what the
+// user does. Returns the function that puts another lineup in.
+function lineupEditor(box, heroes, lineup, caption, showLevels = () => {}, below = '', canUpload = false) {
     const byId = new Map(heroes.map(h => [h.id, h]));
-    const showLevels = startHeroLevels(levelBox, currentLevels);
     let picked = null;      // the hero tapped last; one from the list waits for its place
     let place = null;       // the empty place [team, slot] tapped last, waiting for a hero
     let tapped = { id: 0, at: 0 };  // for the double tap that takes a hero out
@@ -146,14 +156,14 @@ async function startLineups(box, current, canUpload, levelBox, currentLevels) {
         });
         const title = document.createElement('p');
         title.className = 'lineup-title';
-        title.textContent = 'Lineup';
+        title.textContent = caption;
         const hint = document.createElement('p');
         hint.className = 'lineup-hint';
         hint.textContent = 'Tap a hero and an empty place to put it there. To move a hero, hold and drag it; a double tap takes it out. The two upper places are the front row.';
         const list = document.createElement('div');
         list.className = 'hero-list';
         list.append(...heroes.filter(h => !placeOf(h.id)).map(h => tile(h.id, null)));
-        box.replaceChildren(title, hint, teams, list, levelBox, ...(canUpload ? [pictureUpload()] : []));
+        box.replaceChildren(title, hint, teams, list, below, ...(canUpload ? [pictureUpload()] : []));
     }
 
     // Several pictures at once, each named after its hero ("Kimberly.png").
@@ -291,6 +301,11 @@ async function startLineups(box, current, canUpload, levelBox, currentLevels) {
     });
 
     draw();
+    return other => {
+        lineup.forEach((team, t) => team.splice(0, team.length, ...other[t]));
+        picked = place = null;
+        draw();
+    };
 }
 
 function face(h) {

@@ -47,6 +47,16 @@ func loadHeroes() ([]hero, error) {
 	return out, rows.Err()
 }
 
+// heroNames maps every hero's id to its name.
+func heroNames() (map[int]string, error) {
+	heroes, err := loadHeroes()
+	names := make(map[int]string, len(heroes))
+	for _, h := range heroes {
+		names[h.ID] = h.Name
+	}
+	return names, err
+}
+
 // memberLineups returns every member's heroes.
 func memberLineups() (map[int]teamLineups, error) {
 	rows, err := db.Query(`SELECT member_id, team, slot, hero_id FROM member_team_heroes`)

@@ -243,11 +243,11 @@ func saveTeams(w http.ResponseWriter, r *http.Request, memberID int) {
 		return
 	}
 
-	names := map[int]string{}
+	var names map[int]string
 	var oldHeroes map[int]teamLineups
 	var oldLevels map[int]heroLevels
 	if req.Heroes != nil || req.Levels != nil {
-		heroes, err := loadHeroes()
+		names, err = heroNames()
 		if err == nil {
 			oldHeroes, err = memberLineups()
 		}
@@ -257,9 +257,6 @@ func saveTeams(w http.ResponseWriter, r *http.Request, memberID int) {
 		if err != nil {
 			dbError(w, "saveTeams: load heroes failed", err)
 			return
-		}
-		for _, h := range heroes {
-			names[h.ID] = h.Name
 		}
 		if req.Heroes != nil {
 			if msg := req.Heroes.problem(names); msg != "" {
@@ -290,7 +287,7 @@ func saveTeams(w http.ResponseWriter, r *http.Request, memberID int) {
 
 // writeTeams stores what changed and describes it. T1 is the main squad, so it also
 // becomes the member's primary squad type and squad power.
-func writeTeams(memberID int, req teamsRequest, oldPowers [teamCount]int64, oldTypes [teamCount]string, oldHeroes teamLineups, oldLevels heroLevels, heroNames map[int]string) ([]string, error) {
+func writeTeams(memberID int, req teamsRequest, oldPowers [teamCount]int64, oldTypes [teamCount]string, oldHeroes teamLineups, oldLevels heroLevels, names map[int]string) ([]string, error) {
 	tx, err := db.Begin()
 	if err != nil {
 		return nil, err
@@ -318,14 +315,14 @@ func writeTeams(memberID int, req teamsRequest, oldPowers [teamCount]int64, oldT
 		}
 	}
 	if req.Heroes != nil {
-		lineups, err := writeLineups(tx, memberID, *req.Heroes, oldHeroes, heroNames)
+		lineups, err := writeLineups(tx, memberID, *req.Heroes, oldHeroes, names)
 		if err != nil {
 			return nil, err
 		}
 		changes = append(changes, lineups...)
 	}
 	if req.Levels != nil {
-		levels, err := writeHeroLevels(tx, memberID, *req.Levels, oldLevels, heroNames)
+		levels, err := writeHeroLevels(tx, memberID, *req.Levels, oldLevels, names)
 		if err != nil {
 			return nil, err
 		}

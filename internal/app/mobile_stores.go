@@ -188,6 +188,7 @@ var mobileExcludedTables = map[string]string{
 	"member_photos":                      "uploaded on the web: members' own profile pictures; the game's are LastRank's",
 	"alliance_logo":                      "app data: the logo in the sidebar",
 	"heroes":                             "app data: the heroes a lineup is picked from, and their pictures",
+	"lineup_suggestions":                 "officer judgement: lineups suggested to a member on the web",
 	"member_hero_levels":                 "typed on the web beside the lineups; no scanner reads it",
 	"member_team_heroes":                 "set on the web beside the team powers; no scanner reads it",
 	"member_team_types":                  "typed on the web beside the team powers; no scanner reads it",

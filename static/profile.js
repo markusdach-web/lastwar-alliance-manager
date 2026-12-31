@@ -116,7 +116,7 @@ async function loadGameStats() {
             document.getElementById('stat-level').value = data.level || '';
             document.getElementById('stat-power').value = data.power || '';
             document.getElementById('stat-troop-level').value = data.troop_level || 0;
-            renderTeamEditor(document.getElementById('stat-teams'), data);
+            renderTeamEditor(document.getElementById('stat-teams'), data, false);
             document.getElementById('stat-profession').value = data.profession || '';
             document.getElementById('stat-hero-power').value = data.hero_power || '';
             document.getElementById('stat-kill-count').value = data.current_kills || '';

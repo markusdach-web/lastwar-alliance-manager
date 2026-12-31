@@ -778,6 +778,12 @@ func buildRouter() *mux.Router {
 	router.HandleFunc("/api/heroes", demoBlock(authMiddleware(requirePermission("manage_members", saveHero)))).Methods("POST")
 	router.HandleFunc("/api/heroes/{id:[0-9]+}/skills", demoBlock(authMiddleware(requirePermission("manage_members", saveHeroSkills)))).Methods("PUT")
 	router.HandleFunc("/api/heroes/{id:[0-9]+}/picture", authMiddleware(getHeroPicture)).Methods("GET")
+	router.HandleFunc("/api/members/{id:[0-9]+}/lineup-suggestions", authMiddleware(requirePermission("manage_members", getLineupSuggestions))).Methods("GET")
+	router.HandleFunc("/api/members/{id:[0-9]+}/lineup-suggestions", authMiddleware(requirePermission("manage_members", createLineupSuggestion))).Methods("POST")
+	router.HandleFunc("/api/members/{id:[0-9]+}/lineup-suggestions", authMiddleware(requirePermission("manage_members", deleteLineupSuggestion))).Methods("DELETE")
+	router.HandleFunc("/api/profile/me/lineup-suggestions", authMiddleware(getLineupSuggestions)).Methods("GET")
+	router.HandleFunc("/api/profile/me/lineup-suggestions", authMiddleware(acceptLineupSuggestion)).Methods("POST")
+	router.HandleFunc("/api/profile/me/lineup-suggestions", authMiddleware(deleteLineupSuggestion)).Methods("DELETE")
 	router.HandleFunc("/api/profile/me/teams", authMiddleware(updateProfileTeams)).Methods("PUT")
 
 	// Prospects API
