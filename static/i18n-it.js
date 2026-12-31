@@ -4876,7 +4876,7 @@ window.I18N_TEXTS = {
     "Combat skill": "Abilità di combattimento",
     "Passive": "Passiva",
     "Upload hero pictures": "Carica immagini degli eroi",
-    "Choose several pictures at once, each named after its hero": "Scegli più immagini insieme, ognuna con il nome del suo eroe",
+    "Choose several pictures at once, each named after its hero. Add 30 for the look with a level 30 weapon: Kimberly 30.png": "Scegli più immagini insieme, ognuna con il nome del suo eroe. Aggiungi 30 per l'aspetto con un'arma di livello 30: Kimberly 30.png",
     "{0} hero pictures saved.": "{0} immagini di eroi salvate.",
     "Tip Jar": "Cassa caffè",
     "Voluntary, for running this website": "Volontaria, per tenere attivo questo sito",

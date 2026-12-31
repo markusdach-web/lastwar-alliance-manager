@@ -5019,7 +5019,7 @@ window.I18N_TEXTS = {
     "Combat skill": "Kampffähigkeit",
     "Passive": "Passiv",
     "Upload hero pictures": "Heldenbilder hochladen",
-    "Choose several pictures at once, each named after its hero": "Mehrere Bilder auf einmal auswählen, jedes nach seinem Helden benannt",
+    "Choose several pictures at once, each named after its hero. Add 30 for the look with a level 30 weapon: Kimberly 30.png": "Mehrere Bilder auf einmal auswählen, jedes nach seinem Helden benannt. Mit 30 dahinter für das Aussehen ab Waffe Level 30: Kimberly 30.png",
     "{0} hero pictures saved.": "{0} Heldenbilder gespeichert.",
     "Changelog": "Changelog",
     "Tip Jar": "Kaffeekasse",

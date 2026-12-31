@@ -166,7 +166,8 @@ function lineupEditor(box, heroes, lineup, caption, showLevels = () => {}, below
         box.replaceChildren(title, hint, teams, list, below, ...(canUpload ? [pictureUpload()] : []));
     }
 
-    // Several pictures at once, each named after its hero ("Kimberly.png").
+    // Several pictures at once, each named after its hero ("Kimberly.png");
+    // "Kimberly 30.png" is its look with a level 30 weapon.
     function pictureUpload() {
         const files = document.createElement('input');
         files.type = 'file';
@@ -177,7 +178,7 @@ function lineupEditor(box, heroes, lineup, caption, showLevels = () => {}, below
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn btn-secondary btn-sm';
-        btn.title = 'Choose several pictures at once, each named after its hero';
+        btn.title = 'Choose several pictures at once, each named after its hero. Add 30 for the look with a level 30 weapon: Kimberly 30.png';
         btn.append(svgIcon('photo', 14), ' Upload hero pictures');
         btn.addEventListener('click', () => files.click());
         files.addEventListener('change', async () => {
@@ -185,11 +186,11 @@ function lineupEditor(box, heroes, lineup, caption, showLevels = () => {}, below
             const missed = [];
             let saved = 0;
             for (const file of files.files) {
-                const name = file.name.replace(/\.[^.]+$/, '').trim();
+                const [, name, look] = file.name.replace(/\.[^.]+$/, '').trim().match(/^(.*?)(?:[ _-]*(30))?$/);
                 const h = heroes.find(x => foldSearch(x.name) === foldSearch(name));
                 try {
                     if (!h) throw new Error('no hero of that name');
-                    const res = await fetch(`/api/heroes?name=${encodeURIComponent(h.name)}`, { method: 'POST', body: file });
+                    const res = await fetch(`/api/heroes?name=${encodeURIComponent(h.name)}${look ? '&look=30' : ''}`, { method: 'POST', body: file });
                     if (!res.ok) throw new Error(await res.text());
                     saved++;
                 } catch (error) {
@@ -308,13 +309,18 @@ function lineupEditor(box, heroes, lineup, caption, showLevels = () => {}, below
     };
 }
 
+const WEAPON_LOOK = 30;    // the weapon level from which the game shows a hero in its new look
+
+// A hero's picture, as the member whose teams are open has it.
 function face(h) {
     const f = document.createElement('span');
     f.className = 'hero-face';
     f.dataset.type = h.type;
-    if (h.picture) {
+    f.dataset.face = h.id;
+    const picture = (heroLevels?.get(h.id)?.weapon >= WEAPON_LOOK && h.picture30) || h.picture;
+    if (picture) {
         const img = document.createElement('img');
-        img.src = h.picture;
+        img.src = picture;
         img.alt = '';
         img.draggable = false;
         f.append(img);
@@ -409,7 +415,11 @@ function startHeroLevels(box, current) {
                     f.append(caption, input);
                     return f;
                 };
-                row.append(field('Weapon level', number(l.weapon, I18n.t('Weapon level'), v => { l.weapon = v; })),
+                row.append(field('Weapon level', number(l.weapon, I18n.t('Weapon level'), v => {
+                    l.weapon = v;
+                    store();
+                    document.querySelectorAll(`[data-face="${h.id}"]`).forEach(f => f.replaceWith(face(h)));
+                })),
                     ...l.modules.map((m, i) => field(`Module ${i + 1}`, number(m, I18n.t(`Module ${i + 1}`), v => { l.modules[i] = v; }))));
                 return [row];
             },

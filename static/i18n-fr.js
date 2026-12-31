@@ -4876,7 +4876,7 @@ window.I18N_TEXTS = {
     "Combat skill": "Compétence de combat",
     "Passive": "Passif",
     "Upload hero pictures": "Importer des images de héros",
-    "Choose several pictures at once, each named after its hero": "Choisis plusieurs images à la fois, chacune nommée d'après son héros",
+    "Choose several pictures at once, each named after its hero. Add 30 for the look with a level 30 weapon: Kimberly 30.png": "Choisis plusieurs images à la fois, chacune nommée d'après son héros. Ajoute 30 pour l'apparence avec une arme de niveau 30 : Kimberly 30.png",
     "{0} hero pictures saved.": "{0} images de héros enregistrées.",
     "Tip Jar": "Cagnotte café",
     "Voluntary, for running this website": "Volontaire, pour faire tourner ce site",

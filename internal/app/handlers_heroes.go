@@ -21,15 +21,17 @@ const heroSlots = 5
 type teamLineups [teamCount][heroSlots]int
 
 type hero struct {
-	ID      int       `json:"id"`
-	Name    string    `json:"name"`
-	Type    string    `json:"type"`
-	Picture string    `json:"picture"` // "" = none uploaded
-	Skills  [4]string `json:"skills"`  // the skills' German names; "" = not known yet
+	ID        int       `json:"id"`
+	Name      string    `json:"name"`
+	Type      string    `json:"type"`
+	Picture   string    `json:"picture"`   // "" = none uploaded
+	Picture30 string    `json:"picture30"` // its look once the exclusive weapon is level 30; "" = none uploaded
+	Skills    [4]string `json:"skills"`    // the skills' German names; "" = not known yet
 }
 
 func loadHeroes() ([]hero, error) {
 	rows, err := db.Query(`SELECT id, name, type, CASE WHEN hash = '' THEN '' ELSE '/api/heroes/' || id || '/picture?v=' || hash END,
+		CASE WHEN hash30 = '' THEN '' ELSE '/api/heroes/' || id || '/picture?look=30&v=' || hash30 END,
 		skill1, skill2, skill3, skill4
 		FROM heroes ORDER BY CASE type WHEN 'Tank' THEN 1 WHEN 'Aircraft' THEN 2 WHEN 'Missile' THEN 3 ELSE 4 END, id`)
 	if err != nil {
@@ -39,7 +41,7 @@ func loadHeroes() ([]hero, error) {
 	out := []hero{}
 	for rows.Next() {
 		var h hero
-		if err := rows.Scan(&h.ID, &h.Name, &h.Type, &h.Picture, &h.Skills[0], &h.Skills[1], &h.Skills[2], &h.Skills[3]); err != nil {
+		if err := rows.Scan(&h.ID, &h.Name, &h.Type, &h.Picture, &h.Picture30, &h.Skills[0], &h.Skills[1], &h.Skills[2], &h.Skills[3]); err != nil {
 			return nil, err
 		}
 		out = append(out, h)
@@ -135,11 +137,21 @@ func getHeroes(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, heroes)
 }
 
+// pictureColumns is the suffix of the columns holding the picture the request is about:
+// ?look=30 is the hero's look with a level 30 weapon.
+func pictureColumns(r *http.Request) string {
+	if r.URL.Query().Get("look") == "30" {
+		return "30"
+	}
+	return ""
+}
+
 func getHeroPicture(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.Atoi(mux.Vars(r)["id"])
 	var mime, hash string
 	var data []byte
-	err := db.QueryRow(`SELECT mime, hash, data FROM heroes WHERE id = ? AND hash <> ''`, id).Scan(&mime, &hash, &data)
+	c := pictureColumns(r)
+	err := db.QueryRow(`SELECT mime`+c+`, hash`+c+`, data`+c+` FROM heroes WHERE id = ? AND hash`+c+` <> ''`, id).Scan(&mime, &hash, &data)
 	if errors.Is(err, sql.ErrNoRows) {
 		http.Error(w, "No picture", http.StatusNotFound)
 		return
@@ -159,7 +171,7 @@ func getHeroPicture(w http.ResponseWriter, r *http.Request) {
 	w.Write(data)
 }
 
-// saveHero adds a hero or changes the one of that name: POST /api/heroes?name=&type= with
+// saveHero adds a hero or changes the one of that name: POST /api/heroes?name=&type=&look= with
 // the picture as the body. An empty body keeps the picture, a missing type keeps the type.
 func saveHero(w http.ResponseWriter, r *http.Request) {
 	name, typ := strings.TrimSpace(r.URL.Query().Get("name")), r.URL.Query().Get("type")
@@ -192,11 +204,12 @@ func saveHero(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var id int
-	err = db.QueryRow(`INSERT INTO heroes (name, type, mime, data, hash) VALUES (?1, ?2, ?3, ?4, ?5)
+	c := pictureColumns(r)
+	err = db.QueryRow(`INSERT INTO heroes (name, type, mime`+c+`, data`+c+`, hash`+c+`) VALUES (?1, ?2, ?3, ?4, ?5)
 		ON CONFLICT(name) DO UPDATE SET type = COALESCE(NULLIF(?2, ''), type),
-			mime = CASE WHEN ?5 = '' THEN mime ELSE ?3 END,
-			data = CASE WHEN ?5 = '' THEN data ELSE ?4 END,
-			hash = CASE WHEN ?5 = '' THEN hash ELSE ?5 END
+			mime`+c+` = CASE WHEN ?5 = '' THEN mime`+c+` ELSE ?3 END,
+			data`+c+` = CASE WHEN ?5 = '' THEN data`+c+` ELSE ?4 END,
+			hash`+c+` = CASE WHEN ?5 = '' THEN hash`+c+` ELSE ?5 END
 		RETURNING id`, name, typ, mime, data, hash).Scan(&id)
 	if err != nil {
 		dbError(w, "saveHero: save failed", err)

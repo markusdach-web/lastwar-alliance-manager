@@ -69,6 +69,16 @@ func TestSaveHeroAndPicture(t *testing.T) {
 			t.Errorf("%s: %d, want %d", q, got, want)
 		}
 	}
+	if got := send("name=Kimberly&look=30", png+"30"); got != 200 {
+		t.Errorf("level 30 picture: %d", got)
+	}
+	for query, want := range map[string]string{"": png, "look=30": png + "30"} {
+		w := httptest.NewRecorder()
+		getHeroPicture(w, mux.SetURLVars(httptest.NewRequest("GET", "/?"+query, nil), map[string]string{"id": "1"}))
+		if w.Body.String() != want {
+			t.Errorf("picture %q: %d %q", query, w.Code, w.Body)
+		}
+	}
 	if got := send("name=Newcomer", "just text"); got != 400 {
 		t.Errorf("text as a picture: %d", got)
 	}
