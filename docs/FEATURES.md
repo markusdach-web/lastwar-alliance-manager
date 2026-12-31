@@ -175,6 +175,7 @@ The **Duel League** tab of the VS Hub page tracks alliance-vs-alliance Duel Leag
 ### 🌩️ Desert Storm Planner
 - **Desert Storm map** *(view: `view_storm`; place: `manage_storm`)*: On the weekly lineup, a drawn map of the battlefield for each team. Pick or drag a starter onto one of the 11 buildings; positions are saved with the week, can be taken over from the week before, and the finished map can be saved as a picture for the alliance chat.
 - **Canyon Storm map** *(view: `view_storm`; place: `manage_storm`)*: The same for Canyon Storm, with its 12 buildings and a floater field on the left and on the right, three places each. Every name shows the power of the member's teams T1, T2 and T3.
+- **Substitutes on the storm maps** *(view: `view_storm`; change: `manage_storm`)*: A bar below both maps lists the team's substitutes, up to ten, straight from the lineup. Drag a starter into it to make them a substitute, or a substitute onto a building to make them a starter. Officers also see each substitute's reliability there; the saved picture shows what is on screen.
 - **Task Force Configuration**: Set up two Task Forces (A/B) with custom time slots for coordinated Storm events.
 - **Member Registration**: Members self-register for Storm participation; leaders get a live view of sign-ups by TF.
 - **Group & Building Management**: Organize registered members into groups, assign them to specific buildings, and track assignments in real time.

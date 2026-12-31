@@ -296,12 +296,28 @@
 
     // ---- Map ----
 
-    const starters = tf => Array.from({ length: PLACES.starter }, (_, i) => keyOf(tf, 'starter', i + 1))
+    const onMap = (tf, role) => Array.from({ length: PLACES[role] }, (_, i) => keyOf(tf, role, i + 1))
         .filter(key => slots.has(key) && members.has(slots.get(key).member_id))
         .map(key => {
             const s = slots.get(key), m = members.get(s.member_id);
-            return { key, id: m.id, name: m.name, teams: [m.t1, m.t2, m.t3], post: s.post };
+            const pct = role === 'sub' ? trust(m) : null;
+            return {
+                key, id: m.id, name: m.name, teams: [m.t1, m.t2, m.t3], post: s.post, sub: role === 'sub',
+                trust: pct === null ? null : { pct, tone: tone(pct) },
+            };
         });
+
+    // Moves somebody to the first free place among the team's starters or substitutes.
+    function moveRole(key, role, post) {
+        const tf = key.split('|')[0], s = slots.get(key);
+        const to = Array.from({ length: PLACES[role] }, (_, i) => keyOf(tf, role, i + 1)).find(k => !slots.has(k));
+        if (s && to) {
+            slots.delete(key);
+            slots.set(to, { ...s, post });
+            changed();
+        }
+        render();
+    }
 
     function renderMap() {
         document.querySelectorAll('#sm-views button').forEach(b => {
@@ -313,7 +329,7 @@
         if (MANAGE) $('sw-legend').style.display = mapTeam ? 'none' : '';
         if (!mapTeam) return;
         $('sm-title').textContent = `Team ${mapTeam}`;
-        map.render(starters(mapTeam));
+        map.render([...onMap(mapTeam, 'starter'), ...onMap(mapTeam, 'sub')]);
     }
 
     // Gives each starter without a position the one they had the week before.
@@ -325,7 +341,7 @@
         if (!res.ok) { showToast('Failed to load data.', 'error'); return; }
         const posts = new Map(((await res.json()).week.slots || []).map(s => [s.member_id, s.post]));
         if (week.id !== shown) return;
-        const here = starters(mapTeam), used = {};
+        const here = onMap(mapTeam, 'starter'), used = {};
         here.forEach(p => { used[p.post] = (used[p.post] || 0) + 1; });
         const found = here.filter(p => {
             const post = !p.post && posts.get(p.id);
@@ -342,8 +358,9 @@
     function wireMap() {
         map = StormMap.create({
             kind: KIND,
-            box: $('sm-map'), tray: $('sm-tray'), manage: MANAGE,
+            box: $('sm-map'), tray: $('sm-tray'), manage: MANAGE, max: PLACES,
             onPlace: (key, post) => { slots.get(key).post = post; changed(); },
+            onMove: moveRole,
         });
         document.querySelectorAll('#sm-views button').forEach(b => b.addEventListener('click', () => { mapTeam = b.dataset.view; renderMap(); }));
         $('sm-png').addEventListener('click', () => map.download(

@@ -4,6 +4,10 @@
 (() => {
     const DAYS = [
         ['2026-12-31', [
+            ['new', '/desert-storm', 'Ersatzspieler auf den Sturmkarten', 'Unter der Karte für Wüsten- und Schluchtsturm steht jetzt eine Leiste mit bis zu zehn Ersatzspielern, auch auf dem Bild für den Chat. Sie füllt sich aus der Aufstellung; R4 und R5 können Namen hinein- und herausziehen.',
+                'Substitutes on the storm maps', 'Below the Desert Storm and Canyon Storm maps there is now a bar with up to ten substitutes, on the picture for the chat too. It fills itself from the lineup; R4 and R5 can drag names in and out.',
+                'Remplaçants sur les cartes de tempête', 'Sous les cartes des Tempêtes du Désert et du Canyon, une barre affiche maintenant jusqu\'à dix remplaçants, aussi sur l\'image pour le chat. Elle se remplit depuis la composition ; les R4 et R5 peuvent y faire glisser des noms ou les en sortir.',
+                'Riserve sulle mappe delle tempeste', 'Sotto le mappe delle Tempeste del Deserto e del Canyon ora c\'è una barra con fino a dieci riserve, anche nell\'immagine per la chat. Si riempie dalla formazione; R4 e R5 possono trascinare i nomi dentro e fuori.'],
             ['new', '/profile', 'Vorschläge für deine Aufstellung', 'R4 und R5 können dir eine andere Aufstellung vorschlagen, mit Notiz. Du siehst sie über deiner eigenen und entscheidest, ob du sie übernimmst.',
                 'Suggestions for your lineup', 'R4 and R5 can suggest another lineup to you, with a note. You see it above your own and decide whether to use it.',
                 'Propositions pour ta composition', 'Les R4 et R5 peuvent te proposer une autre composition, avec une note. Tu la vois au-dessus de la tienne et tu décides de l\'utiliser ou non.',

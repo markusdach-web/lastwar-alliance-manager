@@ -1,12 +1,16 @@
-// The storm maps: each starter's position, on maps drawn for this app (storm-map.svg for Desert
+// The storm maps: each starter's position and the substitutes' bench, on maps drawn for this app (storm-map.svg for Desert
 // Storm, canyon-map.svg for Canyon Storm).
 // Pick a name, then a building; with a mouse, names can also be dragged. storm-weeks.js owns
-// the data: it calls render() with the starters and gets every change through onPlace.
+// the data: it calls render() with the lineup and gets every change through onPlace (a new
+// position) and onMove (between the starters and the bench).
 (function () {
     'use strict';
 
     const NS = 'http://www.w3.org/2000/svg';
     const LABEL = 54;
+    const BENCH = 'bench';                       // the drop target below the map
+    const BENCH_COLS = 4, BENCH_LEFT = 300;      // the space its title takes
+    const TONES = { good: '#2f9e44', mid: '#e0a100', low: '#d6336c' };
 
     // x, y: the building's middle on the drawing. top / foot: how far it reaches up and down.
     // room: height for names before they run into what lies below. The keys and names match
@@ -73,7 +77,7 @@
         return chars.join('') + '…';
     }
 
-    function create({ kind, box, tray, manage, onPlace }) {
+    function create({ kind, box, tray, manage, max, onPlace, onMove }) {
         const { w: W, h: H, posts, width: WIDTH, row: ROW, teams: TEAMS, minWidth, maxWidth, zones = [] } = MAPS[kind];
         const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, 'font-family': FONT });
         root.style.minWidth = minWidth + 'px';
@@ -86,6 +90,7 @@
 
         let people = [];
         let picked = null;    // the slot key of the name in hand
+        let benchHeight = 0;
         let dragged = false;  // the click that ends a drag is not a click
 
         // The drawing goes into this SVG, so that the exported picture carries it too.
@@ -102,10 +107,16 @@
             const size = Math.min(19, h * (TEAMS ? 0.4 : 0.68));
             const g = svg('g', { 'data-slot': p.key, translate: 'no' });
             const on = picked === p.key;
+            const mark = p.trust ? 82 : 0;   // room for the reliability at the right
             g.append(
                 svg('rect', { x, y, width: w, height: h - 3, rx: 6, fill: on ? '#ffd35a' : '#ffffff', 'fill-opacity': on ? 1 : 0.93, stroke: on ? '#7a4d00' : '#3a2a18', 'stroke-opacity': on ? 1 : 0.35 }),
-                svg('text', { x: x + 8, y: y + (h - 3) * (TEAMS ? 0.28 : 0.5) + size * 0.35, 'font-size': size, 'font-weight': 600, fill: '#1f2733' }, fit(p.name, size, w - 14)),
+                svg('text', { x: x + 8, y: y + (h - 3) * (TEAMS ? 0.28 : 0.5) + size * 0.35, 'font-size': size, 'font-weight': 600, fill: '#1f2733' }, fit(p.name, size, w - 14 - mark)),
                 svg('title', {}, p.name));
+            if (mark) {
+                const cy = y + (h - 3) * (TEAMS ? 0.28 : 0.5);
+                g.append(svg('circle', { cx: x + w - 72, cy, r: 7, fill: TONES[p.trust.tone] }),
+                    svg('text', { x: x + w - 8, y: cy + size * 0.33, 'text-anchor': 'end', 'font-size': size * 0.95, fill: '#1f2733' }, p.trust.pct + '%'));
+            }
             for (let i = 0; i < TEAMS; i++) {
                 const small = size * 0.74, value = svg('text', { x: x + 8 + i * (w - 10) / TEAMS, y: y + (h - 3) * 0.74 + small * 0.35, 'font-size': small, fill: '#1f2733' });
                 value.append(svg('tspan', { fill: '#8a5a00', 'font-weight': 700 }, `T${i + 1} `), power(p, i));
@@ -167,12 +178,39 @@
             return g;
         }
 
-        function draw() {
+        // The substitutes below the map. While editing, every free place shows as well.
+        function bench(editing) {
+            const here = people.filter(p => p.sub);
+            const count = editing ? max.sub : here.length;
+            benchHeight = 0;
+            if (!count) return [];
+            const h = ROW + 6, step = h + 8, rows = Math.ceil(count / BENCH_COLS);
+            const height = Math.max(rows * step + 20, 84), top = H + 12;
+            benchHeight = height + 24;
+            const g = hit({ id: BENCH, name: 'Substitutes' }, 10, top, W - 20, height);
+            const mid = top + height / 2;
+            g.prepend(svg('rect', { x: 0, y: H, width: W, height: benchHeight, fill: '#241a10' }),
+                svg('rect', { x: 10, y: top, width: W - 20, height, rx: 14, fill: '#33261a', stroke: '#ffd98a', 'stroke-width': 2 }));
+            g.append(svg('text', { x: 36, y: mid + (editing ? 0 : 10), 'font-size': 30, 'font-weight': 700, fill: '#ffd98a' }, I18n.t('Substitutes')),
+                svg('line', { x1: BENCH_LEFT - 24, x2: BENCH_LEFT - 24, y1: top + 14, y2: top + height - 14, stroke: '#ffd98a', 'stroke-opacity': 0.6, 'stroke-width': 2 }));
+            if (editing) g.append(svg('text', { x: 36, y: mid + 28, 'font-size': 20, fill: '#ffffff' }, `${here.length} / ${max.sub}`));
+            const cell = (W - 24 - BENCH_LEFT) / BENCH_COLS, first = top + (height - rows * step + 8) / 2;
+            for (let i = 0; i < count; i++) {
+                const x = BENCH_LEFT + (i % BENCH_COLS) * cell, y = first + Math.floor(i / BENCH_COLS) * step;
+                g.append(svg('text', { x: x + 28, y: y + h / 2 + 5, 'text-anchor': 'end', 'font-size': 19, 'font-weight': 700, fill: '#ffd98a' }, `${i + 1}.`));
+                g.append(here[i] ? nameTag(here[i], x + 36, y, cell - 46, h)
+                    : svg('rect', { x: x + 36, y, width: cell - 46, height: h - 3, rx: 6, fill: '#ffffff', 'fill-opacity': 0.08, stroke: '#ffffff', 'stroke-opacity': 0.4, 'stroke-dasharray': '7 5' }));
+            }
+            return [g];
+        }
+
+        function draw(editing = manage) {
             if (!people.some(p => p.key === picked)) picked = null;
             box.classList.toggle('placing', picked !== null);
             layer.replaceChildren(...zones.map(z => svg('text', { x: z.x, y: z.y, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: '#ffffff', stroke: '#3c1a17', 'stroke-width': 5, 'paint-order': 'stroke' }, I18n.t(z.name))),
-                ...posts.map(b => (b.places ? field(b) : building(b))));
-            const free = people.filter(p => !p.post);
+                ...posts.map(b => (b.places ? field(b) : building(b))), ...bench(editing));
+            root.setAttribute('viewBox', `0 0 ${W} ${H + benchHeight}`);
+            const free = people.filter(p => !p.post && !p.sub);
             tray.replaceChildren(...free.map(p => {
                 const node = noTranslate(document.createElement(manage ? 'button' : 'span'));
                 node.className = 'sm-name' + (picked === p.key ? ' picked' : '');
@@ -192,19 +230,35 @@
             if (!free.length) {
                 const none = document.createElement('span');
                 none.className = 'none';
-                none.textContent = people.length ? 'Everyone has a position.' : 'No starters in this lineup yet.';
+                none.textContent = people.some(p => !p.sub) ? 'Everyone has a position.' : 'No starters in this lineup yet.';
                 tray.appendChild(none);
             }
         }
 
         function place(key, post) {
             const p = people.find(x => x.key === key);
-            if (p && p.post !== post && people.filter(x => x.post === post).length >= places(post)) {
+            const role = post === BENCH ? 'sub' : 'starter';
+            const moves = p && role !== (p.sub ? 'sub' : 'starter');
+            if (moves && people.filter(x => !!x.sub === (role === 'sub')).length >= max[role]) {
+                showToast(role === 'sub' ? 'All substitute places are taken.' : 'All 20 starter places are taken. Move a starter to the substitutes first.', 'info');
+                draw();
+                return;
+            }
+            if (p && post === BENCH && !moves) {
+                picked = null;
+                draw();
+                return;
+            }
+            if (p && post !== BENCH && p.post !== post && people.filter(x => x.post === post).length >= places(post)) {
                 showToast('All places there are taken.', 'info');
                 draw();
                 return;
             }
             picked = null;
+            if (moves) {
+                onMove(key, role, post === BENCH ? '' : post);   // renders again
+                return;
+            }
             if (p && p.post !== post) {
                 p.post = post;
                 onPlace(key, post);
@@ -287,14 +341,15 @@
             try {
                 await ready;
                 picked = null;
+                draw(false);
+                const copy = root.cloneNode(true), height = H + 80 + benchHeight;
                 draw();
-                const copy = root.cloneNode(true);
                 copy.querySelectorAll('.sm-hit').forEach(n => n.remove());
                 copy.setAttribute('xmlns', NS);
-                copy.setAttribute('viewBox', `0 -80 ${W} ${H + 80}`);
+                copy.setAttribute('viewBox', `0 -80 ${W} ${height}`);
                 copy.removeAttribute('style');
                 copy.setAttribute('width', W);
-                copy.setAttribute('height', H + 80);
+                copy.setAttribute('height', height);
                 copy.append(svg('rect', { x: 0, y: -80, width: W, height: 80, fill: '#241a10' }),
                     svg('text', { x: W / 2, y: -26, 'text-anchor': 'middle', 'font-size': 40, 'font-weight': 700, fill: '#ffd98a' }, title));
                 const img = new Image();
@@ -302,7 +357,7 @@
                 await img.decode();
                 const canvas = document.createElement('canvas');
                 canvas.width = W;
-                canvas.height = H + 80;
+                canvas.height = height;
                 canvas.getContext('2d').drawImage(img, 0, 0);
                 const blob = await new Promise(done => canvas.toBlob(done, 'image/png'));
                 if (!blob) throw new Error();
