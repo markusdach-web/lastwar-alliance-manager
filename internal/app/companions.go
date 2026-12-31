@@ -8,13 +8,17 @@ import (
 	"strings"
 )
 
-const companionLimit = 999 // levels: only against typing errors
+const (
+	companionLimit   = 999 // levels: only against typing errors
+	gorillaStarLimit = 6
+)
 
 // companionLevels is how far a member's gorilla and drone are; 0 = not entered.
 type companionLevels struct {
 	Gorilla struct {
 		Level    int    `json:"level"`
 		Skills   [4]int `json:"skills"`   // Brutal Roar, Overlord's Armor, Furious Hunt, Riot Shot; heroSkillMax = "Max"
+		Stars    [4]int `json:"stars"`    // the stars of each skill
 		Training [3]int `json:"training"` // attack, defense, survival
 	} `json:"gorilla"`
 	Drone struct {
@@ -33,8 +37,8 @@ func (c companionLevels) String() string {
 	for _, set := range c.Drone.Chips {
 		chips = append(chips, join(set[:]))
 	}
-	return fmt.Sprintf("gorilla: level %d, skills %s, training %s; drone: level %d, components %s, chip stars %s",
-		c.Gorilla.Level, join(c.Gorilla.Skills[:]), join(c.Gorilla.Training[:]),
+	return fmt.Sprintf("gorilla: level %d, skills %s, skill stars %s, training %s; drone: level %d, components %s, chip stars %s",
+		c.Gorilla.Level, join(c.Gorilla.Skills[:]), join(c.Gorilla.Stars[:]), join(c.Gorilla.Training[:]),
 		c.Drone.Level, join(c.Drone.Parts[:]), strings.Join(chips, " "))
 }
 
@@ -51,6 +55,9 @@ func (c companionLevels) problem() string {
 		if s < heroSkillMax || s > heroSkillLimit {
 			return fmt.Sprintf("Gorilla: a skill level must be 1 to %d or Max", heroSkillLimit)
 		}
+	}
+	if slices.ContainsFunc(c.Gorilla.Stars[:], outside(gorillaStarLimit)) {
+		return fmt.Sprintf("Gorilla: a skill has 0 to %d stars", gorillaStarLimit)
 	}
 	for _, set := range c.Drone.Chips {
 		if slices.ContainsFunc(set[:], outside(heroStarLimit)) {

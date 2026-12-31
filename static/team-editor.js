@@ -348,10 +348,11 @@ const COMPANIONS = {
     gorilla: ['Gorilla', 'paw', ['Skills', 'Training']],
     drone: ['Drone', 'drone', ['Components', 'Skill chips']],
 };
-const GORILLA_SKILLS = [['Brutal Roar', 'speakerphone'], ["Overlord's Armor", 'shield'], ['Furious Hunt', 'bolt'], ['Riot Shot', 'crosshair']];
+// In the game's order; the number is the skill's place in the server's list.
+const GORILLA_SKILLS = [['Riot Shot', 'crosshair', 3], ["Overlord's Armor", 'shield', 1], ['Brutal Roar', 'speakerphone', 0], ['Furious Hunt', 'bolt', 2]];
 const GORILLA_TRAINING = [['Attack', 'swords'], ['Defense', 'shield'], ['Survival', 'heart']];
 const DRONE_PARTS = [['Radar', 'radar-2'], ['Engine', 'engine'], ['Armor', 'shirt'], ['Thermal imager', 'temperature'], ['Fuel cell', 'battery'], ['Missile', 'rocket']];
-const CHIP_OPTIONS = [['–', 0], ...[1, 2, 3, 4, 5].map(n => [`${n}★`, n])];
+const starCounts = most => Array.from({ length: most + 1 }, (_, n) => [n ? `${n}★` : '–', n]);
 
 // The fields of a card; each names its owner for a screen reader.
 function levelFields(owner, store = () => {}) {
@@ -414,7 +415,7 @@ function tabRow(names, current, choose) {
 function startHeroLevels(box, current, currentCompanions) {
     const levels = heroLevels = new Map(Object.entries(current || {}).map(([id, l]) => [Number(id), structuredClone(l)]));
     companions = structuredClone(currentCompanions) || {
-        gorilla: { level: 0, skills: [0, 0, 0, 0], training: [0, 0, 0] },
+        gorilla: { level: 0, skills: [0, 0, 0, 0], stars: [0, 0, 0, 0], training: [0, 0, 0] },
         drone: { level: 0, parts: [0, 0, 0, 0, 0, 0], chips: [0, 1, 2, 3].map(() => [0, 0, 0, 0]) },
     };
     let hero = null;
@@ -481,7 +482,9 @@ function startHeroLevels(box, current, currentCompanions) {
         const { number, choice } = levelFields(I18n.t(COMPANIONS[key][0]));
         const tiles = (parts, values, field) => parts.map((p, i) => corner(p, field(values[i], I18n.t(p[0]), v => { values[i] = v; })));
         const views = {
-            Skills: () => tiles(GORILLA_SKILLS, c.skills, (...a) => choice(SKILL_OPTIONS, ...a)),
+            Skills: () => GORILLA_SKILLS.map(([name, icon, i]) => corner([name, icon],
+                choice(SKILL_OPTIONS, c.skills[i], I18n.t(name), v => { c.skills[i] = v; }),
+                choice(starCounts(6), c.stars[i], `${I18n.t(name)}, ${I18n.t('Stars')}`, v => { c.stars[i] = v; }))),
             Training: () => tiles(GORILLA_TRAINING, c.training, number),
             Components: () => tiles(DRONE_PARTS, c.parts, number),
             'Skill chips': () => c.chips.map((set, n) => {
@@ -490,7 +493,7 @@ function startHeroLevels(box, current, currentCompanions) {
                 const name = document.createElement('span');
                 name.textContent = `Set ${n + 1}`;
                 row.append(name, ...set.map((stars, i) =>
-                    choice(CHIP_OPTIONS, stars, `${I18n.t(`Set ${n + 1}`)}, ${i + 1}`, v => { set[i] = v; })));
+                    choice(starCounts(5), stars, `${I18n.t(`Set ${n + 1}`)}, ${i + 1}`, v => { set[i] = v; })));
                 return row;
             }),
         };

@@ -33,12 +33,13 @@ func TestCompanions(t *testing.T) {
 	var first companionLevels
 	first.Gorilla.Level = 12
 	first.Gorilla.Skills = [4]int{heroSkillMax, 10, 0, 3}
+	first.Gorilla.Stars = [4]int{3, 6, 2, 0}
 	first.Gorilla.Training = [3]int{101, 102, 103}
 	first.Drone.Level = 150
 	first.Drone.Parts = [6]int{1, 2, 3, 4, 5, 6}
 	first.Drone.Chips[1] = [4]int{5, 4, 3, 0}
 	check("save", &first, http.StatusNoContent, first)
-	if n := countRows(t, `SELECT COUNT(*) FROM activity_log WHERE details LIKE '%gorilla: level 12, skills Max/10/0/3, training 101/102/103; drone: level 150, components 1/2/3/4/5/6, chip stars 0/0/0/0 5/4/3/0 %'`); n != 1 {
+	if n := countRows(t, `SELECT COUNT(*) FROM activity_log WHERE details LIKE '%gorilla: level 12, skills Max/10/0/3, skill stars 3/6/2/0, training 101/102/103; drone: level 150, components 1/2/3/4/5/6, chip stars 0/0/0/0 5/4/3/0 %'`); n != 1 {
 		t.Error("gorilla and drone are not in the activity log")
 	}
 	check("absent", nil, http.StatusNoContent, first)
@@ -46,6 +47,7 @@ func TestCompanions(t *testing.T) {
 		func(c *companionLevels) { c.Gorilla.Level = -1 },
 		func(c *companionLevels) { c.Gorilla.Training[2] = 1000 },
 		func(c *companionLevels) { c.Gorilla.Skills[0] = 41 },
+		func(c *companionLevels) { c.Gorilla.Stars[1] = 7 },
 		func(c *companionLevels) { c.Drone.Parts[5] = -1 },
 		func(c *companionLevels) { c.Drone.Chips[3][3] = 6 },
 	} {
