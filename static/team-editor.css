@@ -108,6 +108,15 @@
 .hero-weapon label { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 0.85em; }
 .hero-weapon label:first-child { grid-column: 1 / -1; }
 .hero-weapon .form-input { width: 72px; padding: 4px; text-align: center; }
+/* Gorilla and drone: the level in the middle, their parts in rows below. */
+.companion-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.companion-buttons .filter-chip { display: inline-flex; align-items: center; gap: 6px; }
+.companion-level { grid-area: face; }
+.companion-parts { grid-area: weapon; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 4px; width: 100%; }
+.companion-parts .hero-corner { width: 96px; }
+.companion-parts:has(> .hero-corner:nth-child(4):last-child) { max-width: 200px; } /* four: two by two */
+.chip-set { display: grid; grid-template-columns: 48px repeat(4, 1fr); align-items: center; gap: 6px; width: 100%; }
+.chip-set .form-input { min-width: 0; padding: 4px 2px; text-align: center; }
 .hero-level-card input.form-input { appearance: textfield; }
 .hero-level-card input::-webkit-inner-spin-button { display: none; }
 

@@ -190,6 +190,7 @@ var mobileExcludedTables = map[string]string{
 	"heroes":                             "app data: the heroes a lineup is picked from, and their pictures",
 	"lineup_suggestions":                 "officer judgement: lineups suggested to a member on the web",
 	"member_hero_levels":                 "typed on the web beside the lineups; no scanner reads it",
+	"member_companions":                  "gorilla and drone, typed on the web beside the lineups; no scanner reads it",
 	"member_team_heroes":                 "set on the web beside the team powers; no scanner reads it",
 	"member_team_types":                  "typed on the web beside the team powers; no scanner reads it",
 	"team_power_history":                 "imported on the web from the alliance's own roster export; no scanner reads it",

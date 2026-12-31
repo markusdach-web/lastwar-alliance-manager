@@ -4,6 +4,10 @@
 (() => {
     const DAYS = [
         ['2026-12-31', [
+            ['new', '/profile', 'Gorilla und Drohne im Profil', 'Unter der Aufstellung kannst du jetzt auch Gorilla und Drohne eintragen: Level, Fähigkeiten und Training des Gorillas, dazu Komponenten und Fähigkeitschips der Drohne.',
+                'Gorilla and drone in the profile', 'Below the lineup you can now enter your gorilla and drone too: the gorilla\'s level, skills and training, and the drone\'s level, components and skill chips.',
+                'Gorille et drone dans le profil', 'Sous la composition, tu peux maintenant saisir aussi ton gorille et ton drone : niveau, compétences et entraînement du gorille, niveau, composants et puces de compétence du drone.',
+                'Gorilla e drone nel profilo', 'Sotto la formazione ora puoi inserire anche gorilla e drone: livello, abilità e addestramento del gorilla, livello, componenti e chip abilità del drone.'],
             ['new', '/desert-storm', 'Ersatzspieler auf den Sturmkarten', 'Unter der Karte für Wüsten- und Schluchtsturm steht jetzt eine Leiste mit bis zu zehn Ersatzspielern, auch auf dem Bild für den Chat. Sie füllt sich aus der Aufstellung; R4 und R5 können Namen hinein- und herausziehen.',
                 'Substitutes on the storm maps', 'Below the Desert Storm and Canyon Storm maps there is now a bar with up to ten substitutes, on the picture for the chat too. It fills itself from the lineup; R4 and R5 can drag names in and out.',
                 'Remplaçants sur les cartes de tempête', 'Sous les cartes des Tempêtes du Désert et du Canyon, une barre affiche maintenant jusqu\'à dix remplaçants, aussi sur l\'image pour le chat. Elle se remplit depuis la composition ; les R4 et R5 peuvent y faire glisser des noms ou les en sortir.',

@@ -35,6 +35,7 @@ type Member struct {
 	TeamTypes          [teamCount]string `json:"team_types"` // a ValidTeamTypes value or ""
 	TeamHeroes         teamLineups       `json:"team_heroes"`
 	HeroLevels         heroLevels        `json:"hero_levels"` // by hero id; null = none entered
+	Companions         *companionLevels  `json:"companions"`  // gorilla and drone; null = none entered
 	HeroPower          *int64            `json:"hero_power"`
 	HeroPowerUpdatedAt string            `json:"hero_power_updated_at"`
 	CurrentKills       *int64            `json:"current_kills"`

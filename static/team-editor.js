@@ -81,7 +81,7 @@ async function startLineups(member, officer, box, levelBox, suggestionBox) {
     if (!box.isConnected) return;   // another member was opened meanwhile
     const saved = [0, 1, 2, 3].map(t => [0, 1, 2, 3, 4].map(s => member.team_heroes?.[t]?.[s] || 0));
     lineup = structuredClone(saved);
-    const setLineup = lineupEditor(box, heroes, lineup, 'Lineup', startHeroLevels(levelBox, member.hero_levels), levelBox, officer);
+    const setLineup = lineupEditor(box, heroes, lineup, 'Lineup', startHeroLevels(levelBox, member.hero_levels, member.companions), levelBox, officer);
     if (member.id) startSuggestions(suggestionBox, member.id, officer, heroes, saved, setLineup);
 }
 
@@ -332,6 +332,7 @@ function face(h) {
 
 // ---- Weapon, skill and equipment levels per hero ----
 
+let companions = null;  // the server's companionLevels: gorilla and drone
 let heroLevels = null;  // hero id -> the server's heroLevel; null until the hero list is there
 const SKILL_MAX = -1;   // the game shows "Max" instead of a number
 const SKILL_LIMIT = 40;
@@ -343,54 +344,92 @@ const HERO_SKILLS = [['Auto attack', 'crosshair'], ['Combat skill', 'bolt'], ['P
 const HERO_GEAR = [['Gun', 'focus-2'], ['Armor', 'shirt'], ['Data chip', 'cpu'], ['Radar', 'radar-2']];
 const HERO_TABS = ['Skills', 'Equipment', 'Weapon'];
 
-// Returns the function that shows one hero's card (null = none; scroll = bring it into
-// view). Unticking the box only hides it; the levels stay.
-function startHeroLevels(box, current) {
-    const levels = heroLevels = new Map(Object.entries(current || {}).map(([id, l]) => [Number(id), structuredClone(l)]));
-    let hero = null;
-    let tab = HERO_TABS[0];
-    let scrolling = 0;
-    let open = levels.size > 0;     // opt-in: whoever has no levels yet sees only the checkbox
+const COMPANIONS = {
+    gorilla: ['Gorilla', 'paw', ['Skills', 'Training']],
+    drone: ['Drone', 'drone', ['Components', 'Skill chips']],
+};
+const GORILLA_SKILLS = [['Brutal Roar', 'speakerphone'], ["Overlord's Armor", 'shield'], ['Furious Hunt', 'bolt'], ['Riot Shot', 'crosshair']];
+const GORILLA_TRAINING = [['Attack', 'swords'], ['Defense', 'shield'], ['Survival', 'heart']];
+const DRONE_PARTS = [['Radar', 'radar-2'], ['Engine', 'engine'], ['Armor', 'shirt'], ['Thermal imager', 'temperature'], ['Fuel cell', 'battery'], ['Missile', 'rocket']];
+const CHIP_OPTIONS = [['–', 0], ...[1, 2, 3, 4, 5].map(n => [`${n}★`, n])];
 
-    // Laid out as the game's screens of a hero: the hero in the middle, a skill or a piece
-    // of equipment in each corner; the weapon's modules stand in a row below.
-    function levelCard(h) {
-        const l = levels.get(h.id) || { weapon: 0, skills: [0, 0, 0, 0], modules: [0, 0, 0], gear: [0, 0, 0, 0], stars: [0, 0, 0, 0] };
-        const store = () => levels.set(h.id, l);
-        const label = (el, text) => { el.setAttribute('aria-label', `${h.name}: ${text}`); return el; };
-
-        function number(value, text, set) {
+// The fields of a card; each names its owner for a screen reader.
+function levelFields(owner, store = () => {}) {
+    const label = (el, text) => { el.setAttribute('aria-label', `${owner}: ${text}`); return el; };
+    return {
+        number(value, text, set) {
             const input = document.createElement('input');
             input.type = 'number';
             input.className = 'form-input';
             input.min = '0';
-            input.max = '100';
             input.step = '1';
             input.placeholder = '–';
             input.value = value || '';
             input.addEventListener('input', () => { set(parseInt(input.value, 10) || 0); store(); });
             return label(input, text);
-        }
-        function choice(options, value, text, set) {
+        },
+        choice(options, value, text, set) {
             const s = document.createElement('select');
             s.className = 'form-input';
             options.forEach(([t, v]) => s.add(new Option(t, v)));
             s.value = value;
             s.addEventListener('change', () => { set(Number(s.value)); store(); });
             return label(s, text);
-        }
-        function corner([text, icon], ...fields) {
-            const box = document.createElement('div');
-            box.className = 'hero-corner';
-            const tile = document.createElement('span');
-            tile.className = 'hero-corner-icon';
-            tile.append(svgIcon(icon, 24));
-            const caption = document.createElement('span');
-            caption.className = 'hero-corner-label';
-            caption.textContent = text;
-            box.append(tile, ...fields, caption);
-            return box;
-        }
+        },
+    };
+}
+
+// An icon with its fields and its name below.
+function corner([text, icon], ...fields) {
+    const box = document.createElement('div');
+    box.className = 'hero-corner';
+    const tile = document.createElement('span');
+    tile.className = 'hero-corner-icon';
+    tile.append(svgIcon(icon, 24));
+    const caption = document.createElement('span');
+    caption.className = 'hero-corner-label';
+    caption.textContent = text;
+    box.append(tile, ...fields, caption);
+    return box;
+}
+
+function tabRow(names, current, choose) {
+    const row = document.createElement('div');
+    row.className = 'hero-level-tabs';
+    row.append(...names.map(t => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'filter-chip';
+        b.classList.toggle('active', t === current);
+        b.setAttribute('aria-pressed', t === current);
+        b.textContent = t;
+        b.addEventListener('click', () => choose(t));
+        return b;
+    }));
+    return row;
+}
+
+// Returns the function that shows one hero's card (null = none; scroll = bring it into
+// view). Unticking the box only hides it; the levels stay.
+function startHeroLevels(box, current, currentCompanions) {
+    const levels = heroLevels = new Map(Object.entries(current || {}).map(([id, l]) => [Number(id), structuredClone(l)]));
+    companions = structuredClone(currentCompanions) || {
+        gorilla: { level: 0, skills: [0, 0, 0, 0], training: [0, 0, 0] },
+        drone: { level: 0, parts: [0, 0, 0, 0, 0, 0], chips: [0, 1, 2, 3].map(() => [0, 0, 0, 0]) },
+    };
+    let hero = null;
+    let companion = null;           // 'gorilla' or 'drone' while its card is open instead of a hero's
+    let tab = HERO_TABS[0];
+    let scrolling = 0;
+    // opt-in: whoever has no levels yet sees only the checkbox
+    let open = levels.size > 0 || Boolean(currentCompanions);
+
+    // Laid out as the game's screens of a hero: the hero in the middle, a skill or a piece
+    // of equipment in each corner; the weapon's modules stand in a row below.
+    function levelCard(h) {
+        const l = levels.get(h.id) || { weapon: 0, skills: [0, 0, 0, 0], modules: [0, 0, 0], gear: [0, 0, 0, 0], stars: [0, 0, 0, 0] };
+        const store = () => levels.set(h.id, l);
+        const { number, choice } = levelFields(h.name, store);
 
         const views = {
             Skills: () => HERO_SKILLS.map((skill, i) => {
@@ -431,20 +470,61 @@ function startHeroLevels(box, current) {
         const name = document.createElement('strong');
         name.className = 'hero-level-name';
         name.textContent = h.name;
-        const tabs = document.createElement('div');
-        tabs.className = 'hero-level-tabs';
-        tabs.append(...HERO_TABS.map(t => {
+        card.append(noTranslate(name), tabRow(HERO_TABS, tab, t => { tab = t; draw(); }), noTranslate(face(h)), ...views[tab]());
+        return card;
+    }
+
+    const companionTab = { gorilla: 'Skills', drone: 'Components' };
+
+    function companionCard(key) {
+        const c = companions[key];
+        const { number, choice } = levelFields(I18n.t(COMPANIONS[key][0]));
+        const tiles = (parts, values, field) => parts.map((p, i) => corner(p, field(values[i], I18n.t(p[0]), v => { values[i] = v; })));
+        const views = {
+            Skills: () => tiles(GORILLA_SKILLS, c.skills, (...a) => choice(SKILL_OPTIONS, ...a)),
+            Training: () => tiles(GORILLA_TRAINING, c.training, number),
+            Components: () => tiles(DRONE_PARTS, c.parts, number),
+            'Skill chips': () => c.chips.map((set, n) => {
+                const row = document.createElement('div');
+                row.className = 'chip-set';
+                const name = document.createElement('span');
+                name.textContent = `Set ${n + 1}`;
+                row.append(name, ...set.map((stars, i) =>
+                    choice(CHIP_OPTIONS, stars, `${I18n.t(`Set ${n + 1}`)}, ${i + 1}`, v => { set[i] = v; })));
+                return row;
+            }),
+        };
+        const card = document.createElement('div');
+        card.className = 'hero-level-card';
+        card.dataset.companion = key;
+        const name = document.createElement('strong');
+        name.className = 'hero-level-name';
+        name.textContent = COMPANIONS[key][0];
+        const level = corner(['Level', COMPANIONS[key][1]], number(c.level, I18n.t('Level'), v => { c.level = v; }));
+        level.classList.add('companion-level');
+        const parts = document.createElement('div');
+        parts.className = 'companion-parts';
+        parts.append(...views[companionTab[key]]());
+        card.append(name, tabRow(COMPANIONS[key][2], companionTab[key], t => { companionTab[key] = t; draw(); }), level, parts);
+        return card;
+    }
+
+    function companionButtons() {
+        const row = document.createElement('div');
+        row.className = 'companion-buttons';
+        row.append(...Object.entries(COMPANIONS).map(([key, [text, icon]]) => {
             const b = document.createElement('button');
             b.type = 'button';
             b.className = 'filter-chip';
-            b.classList.toggle('active', t === tab);
-            b.setAttribute('aria-pressed', t === tab);
-            b.textContent = t;
-            b.addEventListener('click', () => { tab = t; draw(); });
+            b.classList.toggle('active', key === companion);
+            b.setAttribute('aria-pressed', key === companion);
+            const caption = document.createElement('span');
+            caption.textContent = text;
+            b.append(svgIcon(icon, 18), caption);
+            b.addEventListener('click', () => { companion = key === companion ? null : key; draw(); });
             return b;
         }));
-        card.append(noTranslate(name), tabs, noTranslate(face(h)), ...views[tab]());
-        return card;
+        return row;
     }
 
     const title = document.createElement('label');
@@ -461,13 +541,16 @@ function startHeroLevels(box, current) {
     function draw() {
         const hint = document.createElement('p');
         hint.className = 'lineup-hint';
-        hint.textContent = !hero ? 'Tap a hero to see and enter its skills, equipment and weapon.'
-            : tab === 'Skills' ? 'Choose Max where the game shows Max.' : 'Enter the levels the game shows.';
-        box.replaceChildren(title, ...(open ? [hint] : []), ...(open && hero ? [levelCard(hero)] : []));
+        const skills = (companion ? companionTab[companion] : tab) === 'Skills';
+        hint.textContent = !companion && !hero ? 'Tap a hero, the gorilla or the drone to see and enter its levels.'
+            : skills ? 'Choose Max where the game shows Max.' : 'Enter the levels the game shows.';
+        const card = companion ? companionCard(companion) : hero && levelCard(hero);
+        box.replaceChildren(title, ...(open ? [companionButtons(), hint] : []), ...(open && card ? [card] : []));
     }
     draw();
     return (h, scroll = true) => {
         hero = h;
+        if (h) companion = null;
         draw();
         // On a phone the lineup is a screen away from the card. Not before a second tap could
         // have come: the hero must not slide away from under the finger.
@@ -483,7 +566,7 @@ function readTeamEditor() {
         powers: n.map(i => Math.round((parseFloat(document.getElementById(`team-power-${i}`).value) || 0) * 1e6)),
         types: n.map(i => document.getElementById(`team-type-${i}`).value),
         ...(lineup && { heroes: lineup }),
-        ...(heroLevels && { levels: Object.fromEntries(heroLevels) }),
+        ...(heroLevels && { levels: Object.fromEntries(heroLevels), companions }),
     };
 }
 
