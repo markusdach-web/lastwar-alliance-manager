@@ -115,8 +115,15 @@
 .companion-parts { grid-area: weapon; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 4px; width: 100%; }
 .companion-parts .hero-corner { width: 96px; }
 .companion-parts:has(> .hero-corner:nth-child(4):last-child) { max-width: 200px; } /* four: two by two */
-.chip-set { display: grid; grid-template-columns: 48px repeat(4, 1fr); align-items: center; gap: 6px; width: 100%; }
-.chip-set .form-input { min-width: 0; padding: 4px 2px; text-align: center; }
+/* One set of skill chips as the game draws it: top, center, and one on each side below. */
+.chip-board { display: grid; grid-template-areas: ". top ." ". center ." "left . right"; grid-template-columns: repeat(3, 96px); justify-content: center; }
+.chip-board .hero-corner:nth-child(1) { grid-area: top; }
+.chip-board .hero-corner:nth-child(2) { grid-area: center; margin-top: 8px; }
+.chip-board .hero-corner:nth-child(3) { grid-area: left; }
+.chip-board .hero-corner:nth-child(4) { grid-area: right; }
+.chip-board .hero-corner:nth-child(n+3) { margin-top: -28px; }
+.chip-board .hero-corner:nth-child(2) .hero-corner-icon { border-width: 3px; background: var(--color-info-bg); }
+.chip-board .form-input { color: var(--color-warning); }
 .hero-level-card input.form-input { appearance: textfield; }
 .hero-level-card input::-webkit-inner-spin-button { display: none; }
 

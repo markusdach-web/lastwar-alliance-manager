@@ -11,6 +11,7 @@ import (
 const (
 	companionLimit   = 999 // levels: only against typing errors
 	gorillaStarLimit = 6
+	chipStarLimit    = 10
 )
 
 // companionLevels is how far a member's gorilla and drone are; 0 = not entered.
@@ -60,8 +61,8 @@ func (c companionLevels) problem() string {
 		return fmt.Sprintf("Gorilla: a skill has 0 to %d stars", gorillaStarLimit)
 	}
 	for _, set := range c.Drone.Chips {
-		if slices.ContainsFunc(set[:], outside(heroStarLimit)) {
-			return fmt.Sprintf("Drone: a skill chip has 0 to %d stars", heroStarLimit)
+		if slices.ContainsFunc(set[:], outside(chipStarLimit)) {
+			return fmt.Sprintf("Drone: a skill chip has 0 to %d stars", chipStarLimit)
 		}
 	}
 	return ""

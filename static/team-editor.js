@@ -352,6 +352,8 @@ const COMPANIONS = {
 const GORILLA_SKILLS = [['Riot Shot', 'crosshair', 3], ["Overlord's Armor", 'shield', 1], ['Brutal Roar', 'speakerphone', 0], ['Furious Hunt', 'bolt', 2]];
 const GORILLA_TRAINING = [['Attack', 'swords'], ['Defense', 'shield'], ['Survival', 'heart']];
 const DRONE_PARTS = [['Radar', 'radar-2'], ['Engine', 'engine'], ['Armor', 'shirt'], ['Thermal imager', 'temperature'], ['Fuel cell', 'battery'], ['Missile', 'rocket']];
+// A set's four places as the game draws them; the order is the server's.
+const CHIP_PLACES = [['Top', 'focus-2'], ['Center', 'plane'], ['Left', 'bolt'], ['Right', 'hexagon']];
 const starCounts = most => Array.from({ length: most + 1 }, (_, n) => [n ? `${n}★` : '–', n]);
 
 // The fields of a card; each names its owner for a screen reader.
@@ -476,6 +478,7 @@ function startHeroLevels(box, current, currentCompanions) {
     }
 
     const companionTab = { gorilla: 'Skills', drone: 'Components' };
+    let chipSet = 0;
 
     function companionCard(key) {
         const c = companions[key];
@@ -487,15 +490,15 @@ function startHeroLevels(box, current, currentCompanions) {
                 choice(starCounts(6), c.stars[i], `${I18n.t(name)}, ${I18n.t('Stars')}`, v => { c.stars[i] = v; }))),
             Training: () => tiles(GORILLA_TRAINING, c.training, number),
             Components: () => tiles(DRONE_PARTS, c.parts, number),
-            'Skill chips': () => c.chips.map((set, n) => {
-                const row = document.createElement('div');
-                row.className = 'chip-set';
-                const name = document.createElement('span');
-                name.textContent = `Set ${n + 1}`;
-                row.append(name, ...set.map((stars, i) =>
-                    choice(starCounts(5), stars, `${I18n.t(`Set ${n + 1}`)}, ${i + 1}`, v => { set[i] = v; })));
-                return row;
-            }),
+            'Skill chips': () => {
+                const board = document.createElement('div');
+                board.className = 'chip-board';
+                const set = c.chips[chipSet];
+                board.append(...CHIP_PLACES.map((place, i) => corner(place,
+                    choice(starCounts(10), set[i], `${I18n.t(`Set ${chipSet + 1}`)}, ${I18n.t(place[0])}`, v => { set[i] = v; }))));
+                const names = c.chips.map((_, n) => `Set ${n + 1}`);
+                return [board, tabRow(names, names[chipSet], t => { chipSet = names.indexOf(t); draw(); })];
+            },
         };
         const card = document.createElement('div');
         card.className = 'hero-level-card';

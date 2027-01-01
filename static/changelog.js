@@ -3,6 +3,12 @@
 // This file is public: no member names, figures or anything else about the alliance.
 (() => {
     const DAYS = [
+        ['2027-01-01', [
+            ['better', '/profile', 'Fähigkeitschips wie im Spiel', 'Die Fähigkeitschips der Drohne sind jetzt angeordnet wie im Spiel: Set 1 bis 4 auswählen und an den vier Plätzen die Sterne eintragen, jetzt bis 10.',
+                'Skill chips as in the game', 'The drone\'s skill chips are now laid out as in the game: choose set 1 to 4 and enter the stars at the four places, now up to 10.',
+                'Puces de compétence comme dans le jeu', 'Les puces de compétence du drone sont maintenant disposées comme dans le jeu : choisis le set 1 à 4 et saisis les étoiles aux quatre emplacements, maintenant jusqu\'à 10.',
+                'Chip abilità come nel gioco', 'I chip abilità del drone sono ora disposti come nel gioco: scegli il set da 1 a 4 e inserisci le stelle nei quattro posti, ora fino a 10.'],
+        ]],
         ['2026-12-31', [
             ['new', '/profile', 'Gorilla und Drohne im Profil', 'Unter der Aufstellung kannst du jetzt auch Gorilla und Drohne eintragen: Level, Fähigkeiten und Training des Gorillas, dazu Komponenten und Fähigkeitschips der Drohne.',
                 'Gorilla and drone in the profile', 'Below the lineup you can now enter your gorilla and drone too: the gorilla\'s level, skills and training, and the drone\'s level, components and skill chips.',
