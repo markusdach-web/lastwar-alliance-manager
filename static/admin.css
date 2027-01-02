@@ -418,3 +418,11 @@
 .import-key-list .btn {
     margin-left: auto;
 }
+
+.import-key-list + .link-row {
+    flex-wrap: wrap;
+}
+
+.import-key-list + .link-row .form-input {
+    flex: 1 1 220px;
+}
