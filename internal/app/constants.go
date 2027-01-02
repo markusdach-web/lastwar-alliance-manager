@@ -3,10 +3,13 @@ package app
 import "time"
 
 const (
-	SessionMaxAge     = 86400    // 24 hours in seconds
-	MaxFileUploadSize = 50 << 20 // 50 MB
-	MaxCSVUploadSize  = 10 << 20 // 10 MB
-	MinSessionKeyLen  = 32
+	SessionMaxAge = 86400 // 24 hours in seconds
+	// SessionRememberAge is the cookie life under "Stay signed in". It can't pass 30 days
+	// without raising the cookie store's own limit, which refuses older cookies.
+	SessionRememberAge = 30 * 86400
+	MaxFileUploadSize  = 50 << 20 // 50 MB
+	MaxCSVUploadSize   = 10 << 20 // 10 MB
+	MinSessionKeyLen   = 32
 )
 
 // FileEditLogWindow throttles the "updated file" activity row written on each

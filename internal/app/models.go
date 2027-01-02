@@ -9,12 +9,11 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/gorilla/sessions"
 )
 
 // Global Variables
 var db *guardedDB
-var store *sessions.CookieStore
+var store *sessionStore
 
 // --- Database Models ---
 
@@ -181,6 +180,7 @@ type User struct {
 type Credentials struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
+	Remember bool   `json:"remember"`
 }
 
 type TrainSchedule struct {

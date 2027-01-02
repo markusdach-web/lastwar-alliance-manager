@@ -175,7 +175,7 @@ func demoLogin(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "That demo account is unavailable until the demo resets.", http.StatusConflict)
 		return
 	}
-	establishSession(w, r, user.ID, user.Username, user.MemberID, user.IsAdmin)
+	establishSession(w, r, user.ID, user.Username, user.MemberID, user.IsAdmin, false)
 	writeJSON(w, map[string]string{"message": "Login successful", "username": user.Username})
 }
 

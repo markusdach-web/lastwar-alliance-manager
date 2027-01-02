@@ -11,7 +11,7 @@ and operations, see [DEPLOYMENT.md](DEPLOYMENT.md) and [QUICKSTART.md](QUICKSTAR
 ### ⚙️ Core Management
 
 ![The member roster — a fictional alliance](img/members.png)
-- **Advanced Authentication**: Secure login/logout with rolling session management to keep active users logged in while expiring idle sessions.
+- **Advanced Authentication**: Secure login/logout with rolling session management to keep active users logged in while expiring idle sessions. Ticking **Stay signed in for 30 days** at login keeps that browser signed in for 30 days from the last visit; changing the password signs every other such browser out.
 - **Configurable Password Policies**: Admin-controlled password complexity requirements (minimum length, uppercase, lowercase, numbers, special characters).
 - **Password Security Lifecycle**: Enforce password expiration dates, track password history to prevent reuse, and trigger forced password resets.
 - **Customizable Login Banner**: Server-Side Rendered (SSR) login screen messaging configurable by Admins/R5s.

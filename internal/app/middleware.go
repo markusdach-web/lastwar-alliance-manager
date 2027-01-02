@@ -87,7 +87,7 @@ func loadSessionUser(session *sessions.Session) *AuthUser {
 		return nil
 	}
 	user := loadUserFromDB(userID)
-	if user == nil {
+	if user == nil || !rememberedStillValid(session, userID) {
 		return nil
 	}
 	user.RealIsAdmin = user.IsAdmin

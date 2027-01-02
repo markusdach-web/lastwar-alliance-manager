@@ -1024,12 +1024,13 @@ func buildRouter() *mux.Router {
 			// user who no longer resolves (deactivated or deleted) would otherwise bounce
 			// forever: every page redirects here because !IsAuthenticated, and this
 			// handler redirected straight back to "/". Clear it and render the form.
-			if loadUserFromDB(userID) != nil {
+			if loadSessionUser(session) != nil {
 				http.Redirect(w, r, "/profile", http.StatusTemporaryRedirect)
 				return
 			}
 			delete(session.Values, "user_id")
 			delete(session.Values, "authenticated")
+			setRemembered(session, false)
 			session.Save(r, w)
 		}
 

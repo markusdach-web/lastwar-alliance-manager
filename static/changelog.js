@@ -3,6 +3,12 @@
 // This file is public: no member names, figures or anything else about the alliance.
 (() => {
     const DAYS = [
+        ['2027-01-02', [
+            ['new', '', 'Angemeldet bleiben', 'Setz beim Anmelden das Häkchen „30 Tage angemeldet bleiben“, dann musst du dich auf deinem eigenen Gerät nicht jeden Tag neu anmelden. Änderst du dein Passwort, werden andere Geräte mit diesem Häkchen abgemeldet.',
+                'Stay signed in', 'Tick "Stay signed in for 30 days" when you log in and you won\'t have to log in every day on your own device. Changing your password signs out your other devices that use it.',
+                'Rester connecté', 'Coche « Rester connecté pendant 30 jours » à la connexion et tu n\'auras plus à te connecter chaque jour sur ton propre appareil. Changer ton mot de passe déconnecte tes autres appareils qui l\'utilisent.',
+                'Resta connesso', 'Spunta "Resta connesso per 30 giorni" quando accedi e non dovrai accedere ogni giorno sul tuo dispositivo. Se cambi la password, gli altri dispositivi con questa opzione vengono disconnessi.'],
+        ]],
         ['2027-01-01', [
             ['better', '/profile', 'Fähigkeitschips wie im Spiel', 'Die Fähigkeitschips der Drohne sind jetzt angeordnet wie im Spiel: Set 1 bis 4 auswählen und an den vier Plätzen die Sterne eintragen, jetzt bis 10.',
                 'Skill chips as in the game', 'The drone\'s skill chips are now laid out as in the game: choose set 1 to 4 and enter the stars at the four places, now up to 10.',

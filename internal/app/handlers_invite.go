@@ -275,6 +275,7 @@ func claimInvite(w http.ResponseWriter, r *http.Request) {
 
 	session, _ := store.Get(r, "session")
 	session.Values["authenticated"] = true
+	setRemembered(session, false)
 	session.Values["username"] = req.Username
 	session.Values["user_id"] = int(newUserID)
 	session.Values["member_id"] = memberID

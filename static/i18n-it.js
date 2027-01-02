@@ -4973,4 +4973,5 @@ window.I18N_TEXTS = {
     "Delete this access key? Whoever uses it loses access at once.": "Eliminare questa chiave di accesso? Chi la usa perde subito l'accesso.",
     "The key could not be deleted.": "Impossibile eliminare la chiave.",
     "Access key deleted.": "Chiave di accesso eliminata.",
+    "Stay signed in for 30 days": "Resta connesso per 30 giorni",
 };

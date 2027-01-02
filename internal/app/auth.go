@@ -52,7 +52,7 @@ func initSessionStore() {
 		}
 	}
 
-	store = sessions.NewCookieStore(sessionKeys.store)
+	store = &sessionStore{sessions.NewCookieStore(sessionKeys.store)}
 
 	isProduction := os.Getenv("PRODUCTION") == "true" || os.Getenv("HTTPS") == "true"
 
@@ -256,6 +256,7 @@ func login(w http.ResponseWriter, r *http.Request) {
 	if forcePasswordChange || isExpired {
 		session, _ := store.Get(r, "session")
 		session.Values["force_change_user_id"] = user.ID
+		setRemembered(session, creds.Remember)
 		session.Save(r, w)
 
 		w.Header().Set("Content-Type", "application/json")
@@ -273,7 +274,7 @@ func login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	establishSession(w, r, user.ID, user.Username, user.MemberID, user.IsAdmin)
+	establishSession(w, r, user.ID, user.Username, user.MemberID, user.IsAdmin, creds.Remember)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
@@ -284,7 +285,7 @@ func login(w http.ResponseWriter, r *http.Request) {
 
 // establishSession signs a user in on this browser: the session values the web login
 // sets. Shared by login and the demo's "Try as" login, so the two cannot drift.
-func establishSession(w http.ResponseWriter, r *http.Request, userID int, username string, memberID *int, isAdmin bool) {
+func establishSession(w http.ResponseWriter, r *http.Request, userID int, username string, memberID *int, isAdmin, remember bool) {
 	session, _ := store.Get(r, "session")
 	delete(session.Values, "force_change_user_id")
 	session.Values["authenticated"] = true
@@ -294,6 +295,7 @@ func establishSession(w http.ResponseWriter, r *http.Request, userID int, userna
 		session.Values["member_id"] = *memberID
 	}
 	session.Values["is_admin"] = isAdmin
+	setRemembered(session, remember)
 	session.Save(r, w)
 }
 
@@ -348,6 +350,7 @@ func forceChangePassword(w http.ResponseWriter, r *http.Request) {
 	session.Values["user_id"] = userID
 	session.Values["username"] = user.Username
 	session.Values["is_admin"] = user.IsAdmin
+	setRemembered(session, isRemembered(session)) // dated after the change, or it would end here
 	if user.MemberID != nil {
 		session.Values["member_id"] = *user.MemberID
 	}
@@ -361,6 +364,7 @@ func logout(w http.ResponseWriter, r *http.Request) {
 	session, _ := store.Get(r, "session")
 	delete(session.Values, "user_id")
 	delete(session.Values, "authenticated")
+	delete(session.Values, rememberKey)
 	session.Options.MaxAge = -1
 	session.Save(r, w)
 
@@ -413,6 +417,12 @@ func changePassword(w http.ResponseWriter, r *http.Request) {
 	}
 
 	db.Exec("INSERT INTO password_history (user_id, password_hash) VALUES (?, ?)", userID, string(newHash))
+
+	// This browser stays signed in; every other remembered one is signed out.
+	if session, _ := store.Get(r, "session"); isRemembered(session) {
+		setRemembered(session, true)
+		session.Save(r, w)
+	}
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"message": "Password changed successfully"})

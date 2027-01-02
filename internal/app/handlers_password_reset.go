@@ -359,6 +359,7 @@ func claimPasswordReset(w http.ResponseWriter, r *http.Request) {
 	session, _ := store.Get(r, "session")
 	delete(session.Values, "force_change_user_id")
 	session.Values["authenticated"] = true
+	setRemembered(session, false)
 	session.Values["username"] = username
 	session.Values["user_id"] = userID
 	session.Values["is_admin"] = isAdmin

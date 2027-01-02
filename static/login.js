@@ -98,7 +98,7 @@ document.getElementById('login-form')?.addEventListener('submit', async (e) => {
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ username, password }),
+            body: JSON.stringify({ username, password, remember: document.getElementById('remember').checked }),
         });
 
         if (response.ok) {
