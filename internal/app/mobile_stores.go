@@ -274,6 +274,7 @@ var mobileExcludedTables = map[string]string{
 	"login_sessions":        "system",
 	"password_history":      "system",
 	"password_reset_tokens": "system",
+	"import_keys":           "system",
 	"invite_tokens":         "system",
 	"rank_permissions":      "system: the permission matrix",
 	"settings":              "system",

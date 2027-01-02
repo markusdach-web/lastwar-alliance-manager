@@ -398,3 +398,23 @@
 .update-schema-ahead {
     color: var(--color-danger);
 }
+
+/* Access keys for VS and donations */
+.import-key-list {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+}
+
+.import-key-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.import-key-list .btn {
+    margin-left: auto;
+}

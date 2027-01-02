@@ -95,7 +95,7 @@ and a text's duplicate rows heal to one when it is next saved. Each change logs 
 duplicates, and choosing which mapping wins is a human's call.
 
 **`entity_type` values** (use these exact strings — they map to human labels in `activity.js`):
-`member`, `alias`, `user`, `prospect`, `ally`, `agreement_type`, `train_log`, `eligibility_rule`, `oc_category`, `oc_responsibility`, `oc_assignee`, `award_type`, `awards`, `file`, `file_tag`, `schedule`, `storm_assignments`, `storm_config`, `storm_group`, `storm_week`, `storm_ban`, `invite`, `password_reset_link`, `vs_points`, `power_records`, `permissions`, `settings`, `credentials`, `accountability_strike`, `strike_type`, `participation_board`, `participation_exception`, `storm_attendance`, `poll_template`, `poll_instance`, `lastrank_sync`, `lastrank_review`, `season_reward_tier`, `rank_preview`, `update`, `vs_week_minimum`, `donations`, `donation_week_minimum`, `schedule_translation`, `member_location`, `member_photo`, `hero`, `lastintel_readings`, `wiki_page`
+`member`, `alias`, `user`, `prospect`, `ally`, `agreement_type`, `train_log`, `eligibility_rule`, `oc_category`, `oc_responsibility`, `oc_assignee`, `award_type`, `awards`, `file`, `file_tag`, `schedule`, `storm_assignments`, `storm_config`, `storm_group`, `storm_week`, `storm_ban`, `invite`, `password_reset_link`, `vs_points`, `power_records`, `permissions`, `settings`, `credentials`, `accountability_strike`, `strike_type`, `participation_board`, `participation_exception`, `storm_attendance`, `poll_template`, `poll_instance`, `lastrank_sync`, `lastrank_review`, `season_reward_tier`, `rank_preview`, `update`, `vs_week_minimum`, `donations`, `donation_week_minimum`, `schedule_translation`, `member_location`, `member_photo`, `hero`, `lastintel_readings`, `wiki_page`, `import_key`
 
 When adding a new entity type, also add it to the `ENTITY_LABELS` (and `ENTITY_LABELS_PLURAL` if applicable) maps in `static/activity.js`.
 
@@ -248,6 +248,13 @@ is neither a store's nor in `mobileExcludedTables` with a reason, if a registere
 | POST | `/api/mobile/vs-league/week` | `postMobileVSLeagueWeek` | `manage_vs_points` | Week fields, days and bracket in one transaction (`upsertLeagueWeekTx`, `saveLeagueDaysTx`, `replaceLeagueMatchupsTx`, shared with the web); 409 with no active season |
 | POST | `/api/mobile/train-logs` | `postMobileTrainLog` | `manage_train` | Date, type, conductor, VIP; a retry within 10 minutes returns the first log (`duplicate`). Shares `writeTrainLogTx` with the web create and update |
 | POST | `/api/mobile/alliance-stats` | `postMobileAllianceStats` | `manage_allies` | Alliance ranking observations → history (source `mobile`) and registry identity; 409 until `alliance_tag` is set |
+
+### Import keys (`import_keys.go`)
+
+`/api/import-key/*` is opened by an admin-made key (`amk_…`, only its SHA-256 stored) instead of a
+login: member ids and names, the VS and donation lists, and the mobile commit limited to VS and
+donation categories, without aliases. The limit is that route list, not the key owner's
+permissions, so adding a route widens every key already handed out.
 
 ### Roster writes (`roster_apply.go`)
 

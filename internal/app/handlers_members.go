@@ -449,6 +449,10 @@ func clearUserReferences(q interface {
 			return err
 		}
 	}
+	// A key acts for its administrator, so it goes with the account.
+	if _, err := q.Exec(`DELETE FROM import_keys WHERE user_id IN (SELECT id FROM users WHERE `+userWhere+`)`, args...); err != nil {
+		return err
+	}
 	// The rows stay: a week's minimum is history whoever set it.
 	if _, err := q.Exec(`UPDATE donation_day_entries SET entered_by = NULL WHERE entered_by IN (SELECT id FROM users WHERE `+userWhere+`)`, args...); err != nil {
 		return err

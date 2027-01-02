@@ -654,6 +654,7 @@ func buildRouter() *mux.Router {
 	router.HandleFunc("/api/translate/batch", authMiddleware(translateBatch)).Methods("POST")
 	router.HandleFunc("/api/admin/credentials", demoBlock(authMiddleware(adminMiddleware(updateExternalCredentials)))).Methods("POST")
 	router.HandleFunc("/api/admin/credentials/{service}", demoBlock(authMiddleware(adminMiddleware(deleteExternalCredential)))).Methods("DELETE")
+	registerImportKeyRoutes(router)
 
 	// Files Implementation API
 	router.HandleFunc("/api/files", authMiddleware(requirePermission("view_files", getFilesList))).Methods("GET")

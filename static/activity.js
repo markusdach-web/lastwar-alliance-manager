@@ -42,6 +42,7 @@ const ENTITY_LABELS = {
     storm_week:       'storm week',
     storm_ban:        'storm ban',
     invite:           'invite',
+    import_key:       'access key',
     password_reset_link: 'password reset link',
     vs_points:        'VS points',
     vs_week_minimum:  'VS week minimum',

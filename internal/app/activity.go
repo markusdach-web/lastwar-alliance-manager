@@ -23,6 +23,7 @@ import (
 var neverBatched = map[string]bool{
 	"password_reset_link":     true,
 	"invite":                  true,
+	"import_key":              true,
 	"participation_board":     true,
 	"participation_exception": true,
 	// One row per alias change: a bulk save collapsed into one row naming only the

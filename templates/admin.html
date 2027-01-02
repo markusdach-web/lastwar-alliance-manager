@@ -212,6 +212,16 @@
                     </div>
 
                     <div class="settings-group settings-group-divided-top">
+                        <h4 class="icon-heading"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-key"/></svg> Access keys for VS and donations</h4>
+                        <p class="help-text">A key lets a helper save VS points and donations without signing in. It reads the member names and these two lists, and nothing else. Delete it here to end the access at once.</p>
+                        <ul class="import-key-list" id="import-key-list"></ul>
+                        <div class="link-row">
+                            <input type="text" id="import-key-name" class="form-input" maxlength="60" placeholder="What is the key for?" aria-label="What is the key for?">
+                            <button type="button" id="btn-create-import-key" class="btn btn-primary btn-sm">Create key</button>
+                        </div>
+                    </div>
+
+                    <div class="settings-group settings-group-divided-top">
                         <h4 class="icon-heading"><svg width="14" height="14" aria-hidden="true" class="svg-icon"><use href="/icons.svg#icon-info-circle"/></svg> About this install and updates</h4>
                         <p class="help-text">Which build this install is running &mdash; quote both when reporting a problem. The same pair is written to the startup log, so <code>docker compose logs alliance-manager</code> answers it without a login. <code>dev</code> means the image was built without a version stamp; <code>edge</code> means it was built from <code>main</code> rather than from a release.</p>
                         <p class="help-text">Version: <code translate="no">{{.AppVersion}}</code> &mdash; commit: <code translate="no">{{.AppCommit}}</code></p>
@@ -310,6 +320,21 @@
             </div>
             <div class="modal-actions">
                 <button type="button" id="reset-link-close" class="btn btn-primary">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Access key, shown once -->
+    <div id="import-key-modal" class="modal">
+        <div class="modal-content modal-md">
+            <h2>Your new access key</h2>
+            <p class="help-text">Copy it now: it is shown only this once.</p>
+            <div class="link-row">
+                <input type="text" id="import-key-value" class="form-input" aria-label="Access key" readonly>
+                <button type="button" id="import-key-copy" class="btn btn-secondary btn-sm">Copy</button>
+            </div>
+            <div class="modal-actions">
+                <button type="button" id="import-key-close" class="btn btn-primary">Done</button>
             </div>
         </div>
     </div>

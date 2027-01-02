@@ -31,6 +31,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Not awaited: a cold OCR service must never hold the page up.
         loadOCRServiceAbout();
         loadUpdateState();
+        initImportKeys();
         document.getElementById('btn-update-check')?.addEventListener('click', checkForUpdateNow);
         document.getElementById('btn-update-install')?.addEventListener('click', installUpdate);
         document.getElementById('btn-update-test')?.addEventListener('click', testUpdateAgent);
@@ -1412,3 +1413,83 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+
+// ---- Access keys for VS and donations (import_keys.go) ----
+
+function initImportKeys() {
+    const modal = document.getElementById('import-key-modal');
+    const value = document.getElementById('import-key-value');
+    const name = document.getElementById('import-key-name');
+    const create = document.getElementById('btn-create-import-key');
+
+    create.addEventListener('click', async () => {
+        clearFieldError(name);
+        if (!name.value.trim()) {
+            setFieldError(name, 'Enter a name for the key.');
+            return;
+        }
+        create.disabled = true;
+        try {
+            const res = await fetch('/api/admin/import-keys', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: name.value.trim() }),
+            });
+            if (!res.ok) throw new Error((await res.text()).trim());
+            value.value = (await res.json()).key;
+            name.value = '';
+            modal.style.display = 'flex';
+            loadImportKeys();
+        } catch (err) {
+            showToast(err.message || 'The key could not be created.', 'error');
+        } finally {
+            create.disabled = false;
+        }
+    });
+    document.getElementById('import-key-copy').addEventListener('click', () => {
+        copyToClipboard(value.value, () => showToast('Access key copied.'));
+    });
+    document.getElementById('import-key-close').addEventListener('click', () => {
+        modal.style.display = '';
+        value.value = '';
+    });
+    loadImportKeys();
+}
+
+async function loadImportKeys() {
+    const list = document.getElementById('import-key-list');
+    let keys;
+    try {
+        const res = await fetch('/api/admin/import-keys');
+        if (!res.ok) throw new Error();
+        keys = await res.json();
+    } catch {
+        showToast('The access keys could not be loaded.', 'error');
+        return;
+    }
+    const day = iso => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    list.replaceChildren(...keys.map(k => {
+        const li = document.createElement('li');
+        const name = noTranslate(document.createElement('strong'));
+        name.textContent = k.name;
+        const used = document.createElement('span');
+        used.className = 'help-text';
+        used.textContent = k.last_used_at ? `Last used: ${day(k.last_used_at)}` : 'Never used';
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'btn btn-danger btn-sm';
+        del.textContent = 'Delete';
+        del.addEventListener('click', async () => {
+            if (!await showConfirm('Delete this access key? Whoever uses it loses access at once.', 'Delete')) return;
+            const res = await fetch(`/api/admin/import-keys/${k.id}`, { method: 'DELETE' });
+            if (!res.ok) {
+                showToast('The key could not be deleted.', 'error');
+                return;
+            }
+            showToast('Access key deleted.');
+            loadImportKeys();
+        });
+        li.append(name, used, del);
+        return li;
+    }));
+}

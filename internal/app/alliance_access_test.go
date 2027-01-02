@@ -51,12 +51,16 @@ func TestProfileOnlyRankReachesNothingElse(t *testing.T) {
 				continue
 			}
 			w := serve(m, path, cookie)
+			want := http.StatusForbidden
+			if strings.HasPrefix(path, "/api/import-key/") {
+				want = http.StatusUnauthorized // opened by an import key, never by a session
+			}
 			if tpl == "/" {
 				if w.Header().Get("Location") != "/profile" {
 					t.Errorf("/ leads to %q, want /profile", w.Header().Get("Location"))
 				}
-			} else if w.Code != http.StatusForbidden {
-				t.Errorf("%s %s = %d, want 403", m, path, w.Code)
+			} else if w.Code != want {
+				t.Errorf("%s %s = %d, want %d", m, path, w.Code, want)
 			}
 			checked++
 		}
